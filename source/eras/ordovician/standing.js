@@ -141,8 +141,10 @@ function meshSeaLily(feath, closed, Hb, sd, lo) {
   const cupH = feath ? H * 0.075 : 0.018;
   const rCup = rS * (feath ? 2.7 : 2.3);
   const yCup = H - cupH - armLen * 0.55;
-  // the lean: never a straight stalk. One curve downstream, strongest at the top, and its own small drift sideways
-  const BEND = H * (feath ? rr(0.07, 0.16) : rr(0.11, 0.25)), BZ = BEND * rr(-0.3, 0.3);
+  // The lean: never a straight stalk. One curve downstream, strongest at the top, and its own small drift
+  // sideways. Stage L5: a third of what it was, so that what one sees bending is the gust and not the mesh. In the
+  // deepest lull this curve alone is the whole lean of the plant, a few degrees
+  const BEND = H * (feath ? rr(0.023, 0.053) : rr(0.037, 0.083)), BZ = BEND * rr(-0.3, 0.3);
   const lean = (y) => { const t = y / yCup, f = t <= 1 ? pow(t, 2.2) : 1 + 2.2 * (t - 1); return [BEND * f, y, BZ * f * min(t, 1.4)]; };
   const sides = lo ? 4 : 10;
 

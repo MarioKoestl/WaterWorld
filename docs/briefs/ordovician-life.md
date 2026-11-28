@@ -512,6 +512,147 @@ horn corals lie over and come back.
 Later, only if Mario asks: animals that answer the current (arms and antennae streaming, swimmers standing at an
 angle to it), mud lifted by a gust, the wash of the sound swelling with it.
 
+**K1 to K3 done on 2026-11-28.** `gust()` and `gustS()` stand beside `FLOW` in `air.js`, with `gustJ` and
+`gustSJ` as their twins in JavaScript. The numbers of the brief were kept as they were written. `standSway`
+(`look.js`) reads the gust at the foot of the thing, a little earlier the higher up a place is, and leans it down
+the current by the square of the strength, with a small flutter across; the moss animals have no sway at all and
+never reach it, the horn corals' tentacles lie over and come back. The drifting specks and the graptolite swarms
+take the same surge, `gustS` times `DRIFT`: a bounded shift, not a growing sum, so a speck moves at the drift
+speed times the gust where it is. No animal's path, speed or pose was touched besides the tilt of a graptolite
+blade, which K3 asks for.
+
+**One thing of the engine's** (`source/engine/shaders.js`, the only engine file touched): an era may now push the
+drifting particles about by a vector of its own, `snowDrift(p, t)` in its `LIGHT`, added after they are wrapped
+round the camera. Without one they drift evenly as before, so `today` and the other eras are unchanged. The era's
+own `snowDrift` asks how near the mud a speck is: `makeWorld` now writes the height of the floor into the green
+byte of the ground map (-40 m to 0 m, 16 cm to a step), which was free.
+
+**The numbers.** The gust at test pose 1 over 120 s: smallest 0.45, largest 1.82, mean 1.04, seven peaks 14.6 to
+23.4 s apart (17.4 s on average). Anywhere in the world it runs 0.10 to 1.90 and the surge stays within 0.55 m.
+The largest lean of a sea lily is 30.1 degrees, the stalk and cup alone 18.4 (target: under 35; the first try stood
+at 34.7 and the coefficient was lowered from .74 to .62). Nothing that stands moves in y and the sway is zero at
+the foot, so no part is pushed into the mud: the lowest part of a sea lily that the gust moves at all keeps 17.9 mm
+over the ground, as much as it does standing still. The tentacles of the horn corals are the one place where the
+gust costs anything, 0.7 mm of clearance on a part that already lies about a centimetre under the floor formula,
+because the horn is set in the mud by design (S3) and `floorH` is a couple of centimetres off the drawn ground.
+
+**`bench.mjs`**, three runs after the change: GPU 9.16, 9.25 and 9.33 ms on average, against 9.12 ms before it, so
+the gust costs nothing that can be measured. The frame time reads 17.5 ms on average in all of them where it read
+16.7 ms the day before, but `today`, which this stage does not touch, reads 17.67 ms at the same time: the pacing
+of the window is a thing of the machine today, not of this change. `ways.mjs` passes for the graptolites, whose
+swarms now surge, and for every other animal but one: `megalograptus` has a round that cuts 1.7 cm into rock at
+(-34.9, 45.1). Nothing of stage K can move it (it has its own `rseed`, and nothing it reads changed), so that one
+is older than this stage and still open.
+
+## Stage L: a current one can see (Mario, 2026-11-28, after stage K)
+
+Mario: he does see things being carried off here and there, but it has to show much better.
+
+Why it hardly shows (`air.js`, `world.js`, `tools/out/gust/ordovician/sheet.png`):
+
+- **The current is slow.** `DRIFT` is 13 cm/s; the strongest gust adds 11 cm/s, and the surge moves a speck by
+  half a metre in 20 s.
+- **The water is nearly empty.** 25,000 specks in a cube of 44 m: one in 3.4 cubic metres. In the eight pictures
+  of the gust one or two can be found.
+- **The sea lilies lean all the time.** In the lull (pictures 0 to 2, gust 0.14 to 0.33) they already stand bent
+  by their built curve, so the bow of the gust adds little.
+- **Nothing on the floor answers.**
+
+Speeds and numbers below are estimates for the eye, not from a source.
+
+**L1. Faster.** Mean drift about 22 cm/s, about 40 cm/s in a strong gust, nearly still in a lull. The graptolites
+and everything of stage K follow, since they read the same numbers.
+
+**L2. Much more in the water, near the diver.** About ten times as many specks within 12 m of the camera (a
+smaller box round it, not ten times the number), in three sizes: a fine dust that is most of them, flakes, and a
+few shreds. They must stay faint: the water may not turn into a snowstorm, and the haze stays as Mario accepted it.
+
+**L3. Speed shows as a streak.** A speck is drawn stretched along its own motion, by what it travels in about a
+sixth of a second: round in a lull, a short dash in a gust. This and L2 need the engine's particle shader: keep
+the change general and small, an era without the hook looks as before, and list the engine files touched.
+
+**L4. The front runs over the floor.** Where the gust is strong, fine mud lifts: a pale veil in the lowest 30 cm,
+thickest over the ripple patches, that arrives with the front and thins out behind it. Larger bits (shell hash,
+flakes) skip along the mud in the gust and lie nearly still in the lull. From above one sees the front come.
+
+**L5. The sea lilies stand up in the lull.** Reduce the built curve of the stalk to about a third, so that the
+gust does the bending: under 8 degrees in a lull, 30 or more in a strong gust. In the gust a crown folds and
+streams like an umbrella blown over, and opens again behind the front. The quick flutter across the current
+doubles while the gust lasts.
+
+**L6. One hears it,** if the era's `tick()` can set the volume of the wash: louder as the gust passes the diver.
+If that needs more than a few lines of the engine, leave it and say so.
+
+**Not in this stage:** no animal changes path or pose (stage K4 holds), and the diver is not pushed.
+
+**Check:**
+
+- Specks within 10 m of the camera, before and after. The fastest speck in a strong gust, in cm/s.
+- The lean of one sea lily in the deepest lull and in the strongest gust, in degrees.
+- Two pictures from the same place in a meadow and two in open water, lull and gust
+  (`flow-lull-1.png`, `flow-gust-1.png`, `flow-lull-2.png`, `flow-gust-2.png`), and one from 4 m above the mud as
+  a front crosses (`flow-front.png`). The difference must be plain at the first look.
+- `bench.mjs` before and after, `ways.mjs`. No critic. Mario looks at it in motion.
+
+**Open beside this:** `ways.mjs` fails for one round of `megalograptus`, 1.7 cm into the rock at (-34.9, 45.1).
+Move that round until it passes.
+
+**L1 to L6 done on 2026-11-28.** The current runs at 22 cm/s on the mean instead of 13, and the gust takes it from
+almost nothing in a lull to about 42 cm/s (`DRIFT` and `DRIFTJ` in `air.js`; everything of stage K reads the
+same numbers, so the graptolite swarms and what stands followed by themselves). The specks are ten times as thick
+in the twelve metres one sees them in, in three sizes, and each is drawn stretched along what it travels in a sixth
+of a second. The front lifts a pale veil of fine mud off the floor; the flakes and shreds within a hand's breadth
+of the mud lie still in a lull and skip off down the current in a gust; the sea lilies keep a third of their built
+curve, so that what bends them is the gust; and the wash of the sound swells as the gust passes the diver. No
+animal's path, speed or pose was touched (K4 holds) and the diver is not pushed.
+
+**Five small things of the engine's**, in `source/engine/shaders.js` and `source/engine/audio.js`, the only two
+engine files touched. An era that says none of them looks and sounds exactly as before, so `today`, `cambrian`
+and `devonian` are unchanged:
+
+- `SNOWB` in its `AIR`: the side of the box of drifting particles kept round the camera (44 m if it says
+  nothing). The same number of specks in a smaller box is a thicker drift near the diver, which is what L2 asks
+  for: 24 m here.
+- `SNOWS`: the seconds of its own motion a speck is drawn stretched along (0: a round speck, as before). The
+  engine reads where the speck will be that much later, so whatever moves it is in the streak, and gives back half
+  of what the streak gains in length as brightness.
+- `SNOWW`: how far a speck wanders on its own (.5 m if it says nothing, .15 here). With the engine's own number a
+  speck still travels 15 cm/s by itself in the deepest lull, and the lull looked like the gust.
+- `snowSize(a)` and `snowDrift(a, p, t)` in its `LIGHT`: how large a speck is, and what pushes it about. Both
+  now get the four random numbers of the speck, so an era may have several kinds of them that answer the water
+  differently. `snowDrift` had three arguments after stage K and has four now.
+- `ERA.wash()`: how loud the surface wash is at this moment (1 if the era says nothing). The engine's audio asks
+  ten times a second, not every frame.
+
+**The numbers.** Within 10 m of the camera there are now 12,120 specks where there were 1,229, nine and a half
+times as many, in three sizes: a dust of 1.4 mm (five in six of them), flakes of 8.7 mm and a few shreds of 2.1 cm.
+A speck travels 23.1 cm/s on the mean; the fastest found over ten minutes anywhere was 48.9 cm/s in a gust of 1.89,
+and in a deep lull they come down to 1.6 cm/s. A flake skipping along the mud reaches 53.3 cm/s while the gust
+lasts. One sea lily 94 cm tall leans 3.2 degrees at the top of its cup in the deepest lull and 30.1 degrees in the
+strongest gust (L5 asks for under 8 and 30 or more); its highest arm 1.6 and 30.6 degrees. The crown rides on the
+end of the stalk rather than bending on its own (`hh` in `standSway`): without that the arms, which sit higher
+than the cup, were carried 42 cm further than it in a gust where they stand 16 cm from it at rest, and the crown
+pulled apart like rubber. It is 19 cm now.
+
+**`bench.mjs`:** 3598 frames at 2560x1440, the frame time 16.68 ms on average (the full sixty a second), the GPU 9.30 ms on average, 12.52 at the ninety-ninth and 12.98 at most. Before this stage it stood at 9.12 to 9.33 on three runs, so ten times the specks, their streaks and the veil over the floor cost nothing that can be measured.
+
+**The one round of `megalograptus`, half mended.** The genuine half is mended: the one sample that lay 6.9 mm under the drawn ground is gone, and the body rides 7 mm higher for it. The round at (-34.9, 45.1) now has 1 cm of water where it had 1.7 cm of rock, but the checker asks for 2.6 cm and still fails it. What is left is not the round but two measures that disagree: the animal keeps at least 9.9 mm over the ground one sees and no point of it is under it, while `ways.mjs` holds a leap against the camera's collision field, which reads the density grid of 0.75 m and whose surface stands centimetres over the drawn ground in places. Lifting the walker the further 1.6 cm that would silence it puts its feet 4.6 cm over the mud, which is worse to look at than what it mends, so it was left. Four other ways were tried and dropped, each measured: a finer scan of the ground over the round (it cannot see this at all), a scan of the field over the round (either too loose, or 13 of 45 animals left), the animal's own line walked through ten minutes at load time (right in principle, but it refused 37 of 45, because the checker's own ground test has holes in it that this cannot reproduce), and a ray down to the drawn triangles to find those holes (during makeWorld there are none). Mario decides: leave it, or lift the walkers and let their feet float.
+
+**The page was black once** (Mario, 2026-11-28, after the hand-over). Each of the three new numbers an era
+may name is only declared by the engine when the era does not name it, and that test was anchored to the start of
+a line. The minified page is one line, so the test said no, the engine declared its own SNOWB beside the era's,
+and every shader of that page failed to compile: the title menu came up and nothing was drawn. The readable and
+the dev pages were right the whole time, which is why nothing caught it: `wgsl.mjs` compiles the dev page, and
+`nogpu.mjs`, the one check of the minified pages, runs them without a graphics card and so compiles no shader at
+all. The test now looks for the declaration itself. **A check is missing here**: something that compiles the
+shaders of the minified pages, or that opens each published page with the real card and reads the console. The
+second is four lines of `cdp.mjs` and would have caught this in a second.
+
+**What is still weak** (for the next session, or for Mario to say it does not matter): the veil of lifted mud is
+plain in motion and faint in a still picture, and the two pictures of open water show the difference between lull
+and gust far less than the two of the meadow do, because a speck is small and its streak is a few pixels at five
+metres. Both would gain more from a second layer of something larger drifting past than from more of the same.
+
 ## Not in this task
 
 The motion of Astraspis and the graptolites was not looked at. Mario says if it does not fit either.

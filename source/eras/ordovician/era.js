@@ -56,6 +56,10 @@ const ERA = {
   load: ['Laying down lime mud…', 'Raising the ledges…', 'Scattering shells…', 'Stirring the water…', 'Letting the sunlight in…'],
   // sound: surface wash, soft clicks and crackle from the floor, no calls (there are no whales yet)
   sound: { vol: 0.75, rumble: 0.2, wash: 0.3, drone: [65.41, 98, 146.83, 220], bubbles: 0.5, chimes: 0.5, calls: 0 },
+  // Stage L6: how loud the wash is at this moment, so that one hears the gust pass as well as sees it. The engine's
+  // audio.js asks ten times a second (an era that says nothing gets 1). The number is the gust where the diver is:
+  // 0.42 in the deepest lull, 1 at the mean, 1.59 in the strongest gust
+  wash() { return 0.35 + 0.65 * gustJ(F[CX], F[CZ], F[TIME]); },
   // Once per frame: one kind of water, exposure rises with depth (the shallow parts are very bright)
   tick() {
     UB[U_ZONE] = 0;

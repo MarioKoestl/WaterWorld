@@ -49,7 +49,10 @@ function mkSound(ac) {
     let v = hypot(F[CX] - lx, F[CY] - ly, F[CZ] - lz) / dt; if (v > 60) v = 0; // ignore jumps to a viewpoint
     lt = now; lx = F[CX]; ly = F[CY]; lz = F[CZ];
     rush.gain.setTargetAtTime(0.5 * pow(min(v / 26, 1), 1.2), t, 0.3); rushF.frequency.setTargetAtTime(220 + v * 14, t, 0.3);
-    const s = clamp(1 + ly / 30, 0, 1); wash.gain.setTargetAtTime(SND.wash * (1 + 2.2 * s * s), t, 0.5);
+    // An era may say how loud its surface wash is at this moment (ERA.wash(), 1 if it says nothing): a current
+    // that comes and goes is then heard as well as seen. This runs ten times a second, not every frame
+    const s = clamp(1 + ly / 30, 0, 1), ws = ERA.wash ? ERA.wash() : 1;
+    wash.gain.setTargetAtTime(SND.wash * (1 + 2.2 * s * s) * ws, t, 0.5);
     if (SND.bubbles && t > tB) { // a burst of 1-6 bubbles: short rising blips, smaller bubbles higher and shorter
       let tt = t;
       for (let n = 1 + rnd() * rnd() * 6 | 0; n--;) { const f = rr(380, 1300); play(bub, tt, f, f * rr(1.4, 2.2), 0.05 + 40 / f, rr(0.03, 0.08), 0.006); tt += rr(0.07, 0.2); }

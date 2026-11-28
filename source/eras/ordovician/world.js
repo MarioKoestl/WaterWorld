@@ -223,15 +223,18 @@ function makeWorld(W) {
   }
   place('crinoid', 2, gy(2, 11), 11, 6, gy(6, 14), 14, 5, 0.5);
   // --- ground map (512 x 512 over the world): alpha says how much of the floor is limestone, red how firmly
-  // something stands on this patch of mud (the foot field, stage H4), both for look.js
+  // something stands on this patch of mud (the foot field, stage H4), both for look.js, and green how high the
+  // floor lies (-40 m to 0 m, so 16 cm to a step), which the drifting specks read to see how near the mud they
+  // are: the water drags there and they surge less (snowDrift in air.js, stage K3)
   for (let j = 0; j < 512; j++) for (let i = 0; i < 512; i++) {
     const x = (i + 0.5) / 512 * 384 - 192, z = (j + 0.5) / 512 * 384 - 192, o = (i + 512 * j) * 4;
-    W.gm[o] = min(255, FOOT[i + 512 * j] * 255); W.gm[o + 1] = 0; W.gm[o + 2] = 0;
+    W.gm[o] = min(255, FOOT[i + 512 * j] * 255); W.gm[o + 1] = max(0, min(255, (floorH(x, z) + 40) * 6.375)); W.gm[o + 2] = 0;
     W.gm[o + 3] = ledgeAt(x, z) * 255;
   }
-  // --- drifting particles: a few, plus shell grit near the floor
+  // --- drifting particles, and shell grit on the floor. Stage L2: 40,000 of them in a box of 24 m instead of
+  // 25,000 in one of 44 (SNOWB in air.js), which is ten times as thick in the twelve metres one sees them in
   rseed(3);
-  W.snow(25000);
+  W.snow(40000);
   // --- graptolite swarms: high and in the middle of the water, loose clouds drifting round their centres.
   // 80 swarms of 80 to 220, centres within 80 m (ordovician-life.md, stage G2). Each animal has its own ring
   // (a.w), its own height and its own pace, so a swarm is a cloud, not a ring

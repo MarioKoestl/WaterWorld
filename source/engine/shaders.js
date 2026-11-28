@@ -180,6 +180,27 @@ fn fogIn(ro: vec3f, rd: vec3f, d: f32, z: f32, sun: vec3f) -> vec3f {
 // An era may say how much of the sun a drifting particle gets at a place (snowLit in its LIGHT: so that the particles
 // light up inside the shafts). One that does not say it gets all of it everywhere
 const SNOWLIT = LIGHT.includes('fn snowLit(') ? '' : /*wgsl*/`fn snowLit(p: vec3f) -> f32 { return 1.; }`;
+// An era may push the drifting particles about by a vector of its own (snowDrift in its LIGHT: a current that comes
+// and goes, so that the specks surge with everything else the water moves). It gets the four random numbers of the
+// particle as well, so that a large bit may answer the water differently from a speck of dust. It is added on top of
+// the steady DRIFT, after the particles are wrapped round the camera, so it has to stay small and bounded. One that
+// does not say it has them drift evenly
+const SNOWDRIFT = LIGHT.includes('fn snowDrift(') ? '' : /*wgsl*/`fn snowDrift(a: vec4f, p: vec3f, t: f32) -> vec3f { return vec3f(0.); }`;
+// How large a single particle is, from its four random numbers (snowSize in the era's LIGHT: so that an era may
+// have several kinds of them, a dust and a few larger flakes). One that does not say it gets the one span of SNOWZ
+const SNOWSIZE = LIGHT.includes('fn snowSize(') ? '' : /*wgsl*/`fn snowSize(a: vec4f) -> f32 { return SNOWZ.x + SNOWZ.y * a.w * a.w * a.w; }`;
+// Two numbers an era may name in its AIR. SNOWB: the side of the box of particles that is kept round the camera,
+// in metres. The same number of them in a smaller box is a thicker drift close to the diver, and the box has to be
+// at least twice as wide as one wants to see them. SNOWS: the seconds of its own motion a particle is drawn
+// stretched along, so that a fast one is a dash and a slow one a point. 0 (the default) is a round speck as before.
+// Each test looks for the declaration itself, not for the start of a line: the minified page is one line, and a
+// test anchored to a line let the engine declare its own number beside the era's. Every shader of that page then
+// failed to compile and it drew nothing at all (Mario, 2026-11-28)
+const SNOWBD = /const\s+SNOWB\s*=/.test(AIR) ? '' : /*wgsl*/`const SNOWB = 44.;`;
+const SNOWSD = /const\s+SNOWS\s*=/.test(AIR) ? '' : /*wgsl*/`const SNOWS = 0.;`;
+// SNOWW: how far a particle wanders on its own, in metres: a slow drift of its own about a metre across, which has
+// nothing to do with the water of the era. An era whose water has a current of its own wants little of it
+const SNOWWD = /const\s+SNOWW\s*=/.test(AIR) ? '' : /*wgsl*/`const SNOWW = .5;`;
 const S_B = S_G + /*wgsl*/`
 @group(0) @binding(0) var<uniform> g: G;
 @group(0) @binding(1) var sR: sampler;
@@ -205,6 +226,11 @@ fn shadow9(p: vec3f) -> f32 {
 fn cuv(p: vec3f) -> vec2f { return p.xz - g.sun.xz * (p.y / g.sun.y); }
 ${LIGHT}
 ${SNOWLIT}
+${SNOWDRIFT}
+${SNOWSIZE}
+${SNOWBD}
+${SNOWSD}
+${SNOWWD}
 fn sunE(y: f32, z: f32) -> vec3f { return SUNC * exp(kd(z) * (min(y, 0.) / g.sun.y)) * (.5 + .5 * sat(-y / 30.)); }
 fn vol(p: vec3f) -> vec4f { return textureSampleLevel(tV, sC, (p - vec3f(-192., -56., -192.)) / vec3f(384., 60., 384.), 0.); }
 fn amb(p: vec3f, n: vec3f, sky: f32, z: f32) -> vec3f {
@@ -486,14 +512,32 @@ fn quad(i: u32) -> vec2f { return vec2f(f32(i & 1u), f32(i >> 1u)) * 2. - 1.; }
 }
 @vertex fn vsSnow(@builtin(vertex_index) vi: u32, @location(0) a: vec4f) -> VO {
   var o: VO; let q = quad(vi); let t = g.cam.w;
-  let B = 44.;
-  var p = a.xyz * B + t * DRIFT + .5 * vec3f(sin(t * .3 + a.x * 60.), sin(t * .23 + a.y * 50.), cos(t * .27 + a.z * 70.));
+  let B = SNOWB;
+  let wob = SNOWW * vec3f(sin(t * .3 + a.x * 60.), sin(t * .23 + a.y * 50.), cos(t * .27 + a.z * 70.));
+  var p = a.xyz * B + t * DRIFT + wob;
   p = g.cam.xyz + (fract((p - g.cam.xyz) / B + .5) - .5) * B;
+  let dr = snowDrift(a, p, t);
+  p += dr;
   let d = length(p - g.cam.xyz);
-  let sz = SNOWZ.x + SNOWZ.y * a.w * a.w * a.w;
-  let w = p + (g.right.xyz * q.x + g.up.xyz * q.y) * max(sz, d * .0011);
+  let sz = snowSize(a);
+  let rad = max(sz, d * .0011);
+  // The streak: where this one is a moment later (SNOWS), so that whatever moves it is in it. The box is never
+  // wrapped a second time for it: what it travels in that moment is read as a step from where it is
+  var hl = rad; var ax = vec2f(1., 0.);
+  if (SNOWS > 0.) {
+    let t2 = t + SNOWS;
+    let mv = SNOWS * DRIFT + SNOWW * vec3f(sin(t2 * .3 + a.x * 60.), sin(t2 * .23 + a.y * 50.), cos(t2 * .27 + a.z * 70.)) - wob;
+    let st = mv + snowDrift(a, p + mv, t2) - dr;
+    let s2 = vec2f(dot(st, g.right.xyz), dot(st, g.up.xyz));
+    let sl = length(s2);
+    if (sl > .00001) { ax = s2 / sl; hl = rad + sl * .5; }
+  }
+  let ay = vec2f(0. - ax.y, ax.x);
+  let sq = ax * (q.x * hl) + ay * (q.y * rad);
+  let w = p + g.right.xyz * sq.x + g.up.xyz * sq.y;
   o.cp = g.vp * vec4f(w, 1.); o.uv = q; o.wp = p;
-  let fade = ss(B * .5, B * .32, d) * ss(.6, 2.5, d) * min(1., sz / (d * .0011)) * ss(-.3, -1.5, p.y);
+  // a streak is spread over more of the picture, so half of what it gains in length it gives back in brightness
+  let fade = ss(B * .5, B * .32, d) * ss(.6, 2.5, d) * min(1., sz / (d * .0011)) * ss(-.3, -1.5, p.y) * mix(1., rad / hl, .5);
   let tw = .6 + .4 * sin(t * (1. + a.w * 2.) + a.x * 100.);
   o.pr = vec4f(fade * tw, shadow1(p) * snowLit(p), a.w, d);
   return o;

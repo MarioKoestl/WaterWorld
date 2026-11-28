@@ -381,9 +381,16 @@ fn grP(ta: f32, a: vec4f, ph: f32) -> vec3f { return a.xyz + a.w * vec3f(cos(ta)
   var p = grP(ta, i.a, ph);
   // individual wander
   p += vec3f(sin(t * .15 + s * 30.) * .4, sin(t * .12 + s * 23.) * .25, cos(t * .18 + s * 17.) * .4);
-  // the blade hangs roughly vertical, swaying gently
+  // Stage K3: the colony hangs in the water, so the gust carries it with the specks around it. The surge is read
+  // at the centre of the swarm, so a whole swarm moves together, and it is the same bounded shift along the current
+  // that the drifting particles get (gustS and gust in air.js). zooGraptolite below repeats both: change one,
+  // change the other
+  let sg = gustS(i.a.xz, t);
+  p += vec3f(DRIFT.x * sg, 0., DRIFT.z * sg);
+  // the blade hangs roughly vertical, swaying gently, and tilts down the current while the gust lasts
   let sw = t * .3 + s * 40.;
-  let Up = normalize(vec3f(.12 * sin(sw), 1., .12 * cos(sw * .8)));
+  let gf = gust(i.a.xz, t);
+  let Up = normalize(vec3f(.12 * sin(sw) + FLOW.x * (.06 + .14 * gf), 1., .12 * cos(sw * .8) + FLOW.y * (.06 + .14 * gf)));
   let fa = s * 17. + t * .08;
   let Side = normalize(cross(Up, vec3f(cos(fa), 0., sin(fa))));
   let Face = cross(Side, Up);
@@ -417,6 +424,8 @@ fn grP(ta: f32, a: vec4f, ph: f32) -> vec3f { return a.xyz + a.w * vec3f(cos(ta)
 const zooGraptolite = (a, i) => {
   const R = a[i + 3], ph = a[i + 7] * 17;
   const ta = F[TIME] * a[i + 5] + a[i + 7] * 6.3;
+  // the surge of stage K3, as vsGraptolite has it: read at the centre of the swarm
+  const sg = gustSJ(a[i], a[i + 2], F[TIME]), sx = DRIFTJ[0] * sg, sz = DRIFTJ[1] * sg;
   const t0 = ta - 3 / R, t1 = ta + 3 / R;
   const c0x = a[i] + R * cos(t0) * (1 + 0.15 * sin(2 * t0 + ph));
   const c0y = a[i + 1] + R * 0.2 * sin(3 * t0 + ph);
@@ -424,6 +433,6 @@ const zooGraptolite = (a, i) => {
   const c1x = a[i] + R * cos(t1) * (1 + 0.15 * sin(2 * t1 + ph));
   const c1y = a[i + 1] + R * 0.2 * sin(3 * t1 + ph);
   const c1z = a[i + 2] + R * sin(t1) * (1 + 0.15 * cos(2 * t1 + ph));
-  ZP[0] = c0x; ZP[1] = c0y; ZP[2] = c0z;
+  ZP[0] = c0x + sx; ZP[1] = c0y; ZP[2] = c0z + sz;
   ZP[3] = c1x - c0x; ZP[4] = c1y - c0y; ZP[5] = c1z - c0z; ZP[7] = 2;
 };

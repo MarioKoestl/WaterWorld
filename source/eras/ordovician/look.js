@@ -298,29 +298,46 @@ const LOOK = {
     gloss = mix(.075, .035, und);
   }
 `,
-  // Stage J1: one current for the whole sea (FLOW in air.js). What stands and sways bends with it and sways along
-  // it, little across it. The phase runs along the current, so a slow wave travels through the meadow and
-  // neighbours move nearly together; the seed of the instance keeps them from being exactly in step. Above aux .5
-  // (the crown of a sea lily) a part gives a little more than the stalk does.
+  // Stage J1: one current for the whole sea (FLOW in air.js). Stage K2: it comes in gusts (gust() in air.js), and
+  // this is the one clock of all of it, the drifting specks included. The lean down the current is the strength of
+  // the gust at the foot of the thing, read a little earlier the higher up the place is, so that the top follows
+  // the foot (a front travels at about 1 m/s and the crown of a sea lily is most of a second behind its holdfast),
+  // and every instance is a little out of step with its neighbours (m.y, its seed). It is the square of the
+  // strength: in a lull a sea lily stands nearly upright, in a gust it bows deep and comes back up. Across the
+  // current only a small quick flutter, and it grows with the gust. Nothing bends at its foot (h * h) and nothing
+  // moves in y, so no part of anything is ever pushed into the mud. Above aux .5 (the crown of a sea lily) a part
+  // gives half again as much as the stalk, and more while the gust lasts: the arms stream and the crown is blown
+  // over (stage L5, with a third of the stalk's built curve left in the mesh, so the bending one sees is the gust).
+  // The moss animals are short and stiff and have no sway at all (their last instance number is 0, world.js), so
+  // they never reach this.
   move: /*wgsl*/`
 fn standSway(p: vec3f, a: vec4f, m: vec4f, aux: f32, t: f32) -> vec2f {
   let h = max(p.y, 0.);
-  let ph = dot(a.xz, FLOW) * .55 + m.y * .7;
-  let s = .3 + sin(t * .45 - ph) + .4 * sin(t * .83 - ph * 1.7 + 1.3);
-  let c = .5 * sin(t * .61 - ph * .8 + 2.2);
+  let gf = gust(a.xz, t - h * 1.1 - m.y * .7);
+  let bow = gf * gf * .36;
+  let ph = dot(a.xz, FLOW) * .55 + m.y * 6.;
+  // L5: the quick flutter across the current doubles while the gust lasts
+  let fl = (sin(t * 2.3 - ph) + .5 * sin(t * 3.7 - ph * 1.6 + 1.1)) * .12 * gf * (1. + sat(gf - .9));
   // The horn corals (material 4) lie on the mud and their stone does not move at all. Only their tentacles do
-  // (aux below -0.64): they are soft and 1 to 2 cm long, they lie over down the current and wave across it, each
-  // one by its own place round the ring of them, and how high up the animal they are means nothing. Their pulling
-  // in all together belongs to stage K, which gives everything that stands one gust.
+  // (aux below -0.64): they are soft and 1 to 2 cm long, each one waves by its own place round the ring of them,
+  // and how high up the animal they are means nothing. With the gust they lie over down the current and come back
+  // up in the lull between two fronts.
   if (m.x > 3.5 && m.x < 4.5) {
     if (aux > -.64) { return vec2f(0.); }
     let tt = sat((0. - aux - .66) / .33);
     let tp = p.x * 140. + p.z * 97. + m.y * 6.;
     let w = sin(t * 1.9 - tp) + .5 * sin(t * 3.1 - tp * .7 + 1.1);
-    return (0. - m.w) * .0055 * tt * tt * (FLOW * (.7 + .5 * s) + vec2f(0. - FLOW.y, FLOW.x) * w);
+    return (0. - m.w) * .0055 * tt * tt * (FLOW * (bow * 1.5) + vec2f(0. - FLOW.y, FLOW.x) * w * (.3 + .4 * gf));
   }
-  let amt = -m.w * .1 * h * h * (1. + .45 * sat((aux - .5) * 4.));
-  return amt * (FLOW * s + vec2f(-FLOW.y, FLOW.x) * c);
+  // L5: the crown (aux above .5, and the further out along an arm the higher) gives more than the stalk, and more
+  // again while the gust lasts: in a strong one the bowl is blown over like an umbrella and the arms stream
+  // The crown rides on the end of the stalk: it does not bend on its own as the stalk does, so the square of the
+  // height is read a little lower for it (hh). Without that the arms, which sit higher than the cup, were carried
+  // half a metre further than it in a strong gust and the crown pulled apart like rubber.
+  let cr = sat((aux - .5) * 2.);
+  let hh = h * (1. - .23 * cr);
+  let amt = -m.w * 1.07 * hh * hh * (1. + (.2 + .25 * sat(gf - .8)) * cr);
+  return amt * (FLOW * bow + vec2f(0. - FLOW.y, FLOW.x) * fl);
 }
 `,
   pal: /*wgsl*/`

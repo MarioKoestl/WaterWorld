@@ -930,10 +930,13 @@ function makeMegalograptus(W) {
         for (let hv = 0.12; hv < ceil; hv += 0.25) if (W.Dw(cx2, pl[0] + hv, cz2) > 0) return false;
       }
     }
-    // a loose fit (rough ground) rides a little higher, so no point of the animal goes under a bulge of it
+    // A loose fit (rough ground) rides a little higher, so no point of the animal goes under a bulge of it
     // (M5: and 1.2 cm more. The round is a different polygon now and visits other parts of the fitted plane,
-    // where the drawn ground stands up to a centimetre higher than the plane does)
-    megas.push(sx, pl[0] + max(0, tol - 0.026) + 0.012, sz, rc * dir, pl[1], pl[2], L, n + sd);
+    // where the drawn ground stands up to a centimetre higher than the plane does).
+    // Stage L: 7 mm more, after Mario's look. One sample of one round was 6.9 mm under the drawn ground, and
+    // that is gone with it. The millimetres that ways.mjs still reports for this animal are of another kind: see
+    // the note at the end of stage L in docs/briefs/ordovician-life.md.
+    megas.push(sx, pl[0] + max(0, tol - 0.026) + 0.019, sz, rc * dir, pl[1], pl[2], L, n + sd);
     placed.push([sx, sz]);
     if (stand) still++;
     return true;
