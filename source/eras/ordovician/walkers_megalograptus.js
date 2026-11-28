@@ -898,7 +898,12 @@ const zooMega = (a, i) => {
 function makeMegalograptus(W) {
   rseed(150);
   const placed = [], megas = [], meshes = new Map();
-  const skip = new Set([GRIT, BRACH[0], BRACH[1], BRACH_DEAD]);
+  // What a walker of 40 to 78 cm cannot be stopped by, and what therefore need not be measured mesh by mesh:
+  // the grit, every lamp shell living or dead (4 to 16 mm tall), the crusts of moss animals and their broken
+  // twigs. BRACH_DEAD and the rest are arrays of kinds now, so they have to be spread into the set: a set that
+  // holds the array itself skips nothing, and isoStanding then walks every vertex of a quarter of a million
+  // shells for every attempt to place an animal (Mario, 2026-11-28: the page stopped loading)
+  const skip = new Set([GRIT, BRYO_CRUST, BRYO_DEBRIS, ...BRACH, ...BRACH_DEAD]);
   let still = 0;
   const tryPlace = (sx, sz, stand, rcW, tol) => {
     const L = mix(MW.l0, MW.l1, pow(rnd(), MW.lp));

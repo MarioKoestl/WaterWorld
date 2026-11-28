@@ -475,13 +475,17 @@ const isoStanding = (W, net, x0, z0, r, meshes, skip) => {
     for (const Li of lists) for (let i = 0; i < Li.length; i += 12) {
       const x = Li[i], y = Li[i + 1], z = Li[i + 2], sc = Li[i + 3], qx = Li[i + 4], qy = Li[i + 5], qz = Li[i + 6], qw = Li[i + 7];
       if (hypot(x - x0, z - z0) > r + 2 * sc) continue;
-      if (!meshes.has(k)) meshes.set(k, new Float32Array(k.mesh().vb));
-      const V = meshes.get(k); let reach = -1;
-      for (let j = 0; j < V.length; j += 4) {
-        const vx = V[j] * sc, vy = V[j + 1] * sc, vz = V[j + 2] * sc, tx = 2 * (qy * vz - qz * vy), ty = 2 * (qz * vx - qx * vz), tz = 2 * (qx * vy - qy * vx);
-        const px = x + vx + qw * tx + qy * tz - qz * ty, py = y + vy + qw * ty + qz * tx - qx * tz, pz = z + vz + qw * tz + qx * ty - qy * tx, gv = net.at(px, pz, py);
-        if (py < (gv === gv ? gv : y) + 0.05) reach = max(reach, hypot(px - x, pz - z));
+      // How far a kind reaches while it is still within a hand's breadth of its own foot. That is a number of
+      // the KIND, not of the instance (what stands here is turned about y, which does not change it), so the mesh
+      // is walked once and not once for every animal that looks for a place. Before this, one attempt walked the
+      // vertices of every shell, colony and coral around it, and the page took 20 s to load (Mario, 2026-11-28).
+      if (!meshes.has(k)) {
+        const V = new Float32Array(k.mesh().vb);
+        let lr = -1;
+        for (let j = 0; j < V.length; j += 4) if (V[j + 1] <= 0.06) lr = max(lr, hypot(V[j], V[j + 2]));
+        meshes.set(k, lr);
       }
+      const reach = meshes.get(k) * sc;
       if (reach >= 0.05) out.push([x, z, reach]);
     }
   }
@@ -507,7 +511,12 @@ const isoPlane = (W, net, x, z, R, tol, top) => {
 const ISO_SITES = [];
 function makeIsotelus(W) {
   rseed(140);
-  const skip = new Set([GRIT, BRACH[0], BRACH[1], BRACH_DEAD]);
+  // What a walker of 40 to 78 cm cannot be stopped by, and what therefore need not be measured mesh by mesh:
+  // the grit, every lamp shell living or dead (4 to 16 mm tall), the crusts of moss animals and their broken
+  // twigs. BRACH_DEAD and the rest are arrays of kinds now, so they have to be spread into the set: a set that
+  // holds the array itself skips nothing, and isoStanding then walks every vertex of a quarter of a million
+  // shells for every attempt to place an animal (Mario, 2026-11-28: the page stopped loading)
+  const skip = new Set([GRIT, BRYO_CRUST, BRYO_DEBRIS, ...BRACH, ...BRACH_DEAD]);
   const placed = [], meshes = new Map(), heapNets = [], trilos = [];
   // the crowd centres: on open mud (no meadow, no ledge), at least 9 m apart
   const sites = [[7, 10, 5.5]];

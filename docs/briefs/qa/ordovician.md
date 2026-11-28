@@ -593,3 +593,56 @@ holdfast disc, more spread between the arms. Mario's look decides whether that i
 from 3 m. The critic once per kind, with these living models: a living stalked sea lily; a living branching moss
 animal colony; a living solitary cup coral; a living lamp shell. One correction at most. Verdicts word for word.
 Then stop: Mario's look decides. Update the four research notes.
+
+**S2 to S4 done on 2026-11-28, none of them passed.** The three kinds are rebuilt, each in a file of its own
+(`standing_brachiopod.js`, `standing_bryozoan.js`, `standing_horncoral.js`), their materials are 2, 3 and 4 in
+`look.js`, their scattering is in `world.js`, and the three research notes say what was built, what was left out
+and why. The critic failed all three in round 1 and again in round 2, after the one correction: every verdict word
+for word at the end of `tools/out/qa/ordovician/verdicts.md`. Mario's look decides what is worth another round.
+
+What the four forms, the two kinds and the living and dead corals are, and what stays an estimate, is in
+`docs/research/ordovician/bryozoan.md`, `brachiopod.md` and `horncoral.md`. In short: the moss animals are bushes,
+fronds, mounds and crusts mixed on every ledge, with broken twigs under the bushes; the lamp shells are
+Rafinesquina with its straight hinge and Platystrophia with its 14 ribs and its zigzag front edge, plus dead
+valves lying hollow up or down, broken or crusted; the horn coral lies with its tip in the mud and its opening
+tilted up, a disc with a slit mouth and 36 tentacles in it, and two in five are dead (empty, broken, crusted).
+
+**Three things of the engine's and the tools' that this needed**, all general:
+
+- `shaders.js`: the era may now tilt the normal of a solid thing by a vector of its own (`nprt`), not only along
+  the model's y (`sgro`) and across one fixed line (`rip`). The growth lines of a shell rise along its own radius
+  out of the beak, which neither of the two could do. With it, the finest noise of the surface (F) became relief
+  for the first time: it was sampled for every material but used by the terrain alone.
+- `standqa.mjs`: it measured only the height of a thing, so for anything that lies flat every picture was taken
+  from a centimetre away and from 17 cm above it (the camera climbed out of the diver's collision field, which
+  keeps 12 cm from the mud whatever the thing is). It now measures the largest extent, picks the camera's angle
+  above the horizon from the shape, climbs out of the rock at the size the picture is taken at, accounts for the
+  square cut out of the middle of the window, and takes `--kind` (one exhibit is several kinds), `--crown`,
+  `--diver` and `--pitch`.
+- `world.js`: the three scatterings go over the terrain's own vertices and set down as many as the patch asks for,
+  each one scattered over the third of a metre round its vertex, on its vertex's own tangent plane. Before this
+  every one of them picked a random vertex and took its place exactly, so nothing could stand closer together than
+  the grid of the density field: a pavement of shells was one shell every three quarters of a metre. Counts now:
+  281,870 lamp shells (22,719 before), 29,517 moss animals (9,396), 3,362 horn corals (3,386).
+
+**What the critic asked for and did not get** (the brief wins, `quality-gate.md` step 4):
+
+- Lamp shells: "build the soft parts and the stalk that come out of the gape as forms of their own". S4 asks for
+  the shells and for a gape of a hair's width, nothing else; no source here says anything of the soft parts.
+- Moss animals: "far thinner twigs and more orders of branching". S2 says twigs 5 to 8 mm thick that fork three or
+  four times. The twigs taper twice as strongly now, but the thickness and the number of forks stay.
+- All three: "a shadow that touches the ground" under every one of them. Only a kind in the shadow map casts one,
+  and the shadow pass draws every instance of such a kind without culling: at a quarter of a million shells that
+  is not a trade one can make. The contact shading of the engine's `vol` is what they have.
+- Horn coral: "over a hundred thin walls in the calice" (the Atlas's figure) is nine ridges in the mesh and shade
+  between them in the shader; 26 sides cannot carry a hundred.
+
+**What is wrong in it that Claude saw itself** (for the next session, before anything else):
+
+- The horn coral sits too deep: the one correction raised its sink from 0.18-0.35 of its opening radius to
+  0.32-0.5, and at 13 cm long that buries it almost to the rim. 0.22-0.3 would be the number.
+- The frond of a moss animal is the weakest of the four forms: its blade still reads as a dark slab from the side,
+  because a face standing upright under a sun 70 degrees high catches a third of what the mud catches, and the
+  albedo is already paled by 2.15 to make up for it.
+- The lamp shells and the moss animals carry the mud's own tone almost exactly, which both critics named twice.
+  Lifting them out of it is a decision about the look of the whole floor, not about one kind.

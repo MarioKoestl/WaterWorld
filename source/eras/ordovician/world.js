@@ -6,11 +6,22 @@ const stone = (sd, sub, det) => () => meshChunk(sd, sub, det).build();
 const STONE = [4, 15, 27].map((sd) => kind({ solid: 1, shadow: 1, cells: 1, far: 70, lodFrom: 25, mesh: stone(sd, 3), lod: stone(sd, 2, 1) }));
 const GRIT = kind({ solid: 1, shadow: 1, cells: 1, far: 25, mesh: stone(9, 1) });
 
-// --- standing kinds (stage 2)
-const BRACH = [0, 1].map((t) => kind({ solid: 1, cells: 1, far: 20, lodFrom: 3, mesh: () => meshBrachiopod(t, 0).build(), lod: () => meshBrachiopod(t, 0, 1).build() }));
-const BRACH_DEAD = kind({ solid: 1, cells: 1, far: 15, mesh: () => meshBrachiopod(0, 1).build() });
-const BRYOZOAN = [0, 1, 2].map((s) => kind({ solid: 1, cells: 1, far: 35, lodFrom: 5, mesh: () => meshBryozoan(s).build(), lod: () => meshBryozoan(s, 1).build() }));
-const HORNCORAL = [0, 1, 2].map((s) => kind({ solid: 1, cells: 1, far: 35, lodFrom: 5, mesh: () => meshHornCoral(s).build(), lod: () => meshHornCoral(s, 1).build() }));
+// --- standing kinds (stage 2; the lamp shells, the moss animals and the horn corals rebuilt on 2026-11-28 after
+// sections S2 to S4 of docs/briefs/qa/ordovician.md)
+// the lamp shells: the two kinds of this region alive (0 Rafinesquina, 1 Platystrophia), and the dead valves that
+// lie between them, hollow side down or up, one broken and one with a crust of moss animals on it
+const BRACH = [0, 1].map((t) => kind({ solid: 1, cells: 1, far: 22, lodFrom: 2.5, mesh: () => meshBrach(t, 0, t, 0).build(), lod: () => meshBrach(t, 0, t, 1).build() }));
+const BRACH_DEAD = [[0, 1], [0, 4], [0, 2], [0, 3]].map(([t, p], s) => kind({ solid: 1, cells: 1, far: 18, lodFrom: 2.5, mesh: () => meshBrach(t, p, s + 3, 0).build(), lod: () => meshBrach(t, p, s + 3, 1).build() }));
+// the moss animals: four growth forms mixed on every ledge (S2), and the broken twigs under the bushes
+const BRYO_BUSH = [0, 1, 2].map((s) => kind({ solid: 1, cells: 1, far: 35, lodFrom: 5, mesh: () => meshBryoBush(s).build(), lod: () => meshBryoBush(s, 1).build() }));
+const BRYO_FROND = [0, 1].map((s) => kind({ solid: 1, cells: 1, far: 32, lodFrom: 5, mesh: () => meshBryoFrond(s).build(), lod: () => meshBryoFrond(s, 1).build() }));
+const BRYO_MOUND = [0, 1].map((s) => kind({ solid: 1, cells: 1, far: 40, lodFrom: 6, mesh: () => meshBryoMound(s).build(), lod: () => meshBryoMound(s, 1).build() }));
+const BRYO_CRUST = kind({ solid: 1, cells: 1, far: 25, lodFrom: 4, mesh: () => meshBryoCrust(0).build(), lod: () => meshBryoCrust(0, 1).build() });
+const BRYO_DEBRIS = kind({ solid: 1, cells: 1, far: 14, lodFrom: 3, mesh: () => meshBryoDebris(0).build(), lod: () => meshBryoDebris(0, 1).build() });
+// the horn corals: three living ones with the polyp in the opening, and three dead ones (an empty cup, one broken
+// across, one with a crust of moss animals)
+const HORNCORAL = [0, 1, 2].map((s) => kind({ solid: 1, cells: 1, far: 35, lodFrom: 5, mesh: () => meshHornCoral(s, 0).build(), lod: () => meshHornCoral(s, 0, 1).build() }));
+const HORN_DEAD = [1, 2, 3].map((d, s) => kind({ solid: 1, cells: 1, far: 35, lodFrom: 5, mesh: () => meshHornCoral(s, d).build(), lod: () => meshHornCoral(s, d, 1).build() }));
 // the sea lilies (qa/ordovician.md, section S1): two kinds in the same meadows, the slender one about two thirds,
 // the feathery one a third, and a few that stand with their crown closed. [feathery, closed, height in metres].
 // The arms reach about a tenth above that height, and the scale below spreads it: the slender ones end up 0.52 to
@@ -85,48 +96,110 @@ function makeWorld(W) {
   // --- brachiopod pavements on flat mud, edge to edge in patches, and a loose carpet of single shells and dead
   // halves over all the mud besides (stage G2: more wherever the mud is bare), so no stretch of mud in reach of
   // the eye is empty
+  // Since 2026-11-28 these three go over the terrain's own vertices and set down as many as the patch calls for,
+  // each one scattered over the third of a metre round its vertex. Before that every one of them picked a random
+  // vertex and took its place exactly, so nothing could ever stand closer together than the grid of the density
+  // field, 0.75 m: a pavement of shells was one shell every three quarters of a metre.
+  // The ground under a scattered one is its vertex's own tangent plane, which on this smooth mud is the drawn
+  // ground to well under a millimetre; gyExact is exact as well but far too slow for a few hundred thousand.
+  const onPlane = (k, dx, dz) => T.wp[k + 1] - (dx * T.wn[k] + dz * T.wn[k + 2]) / max(T.wn[k + 1], 0.5);
+  const howMany = (n) => (n | 0) + (rnd() < n % 1 ? 1 : 0);
+  const NV3 = T.wp.length;
   rseed(10);
-  for (let i = 0; i < 1300000; i++) {
-    const k = pickV(), x = T.wp[k], y = T.wp[k + 1], z = T.wp[k + 2];
-    if (T.wn[k + 1] < 0.88 || hypot(x, z) > 105) continue;
-    const led = ledgeAt(x, z);
+  for (let k = 0; k < NV3; k += 3) {
+    const x0 = T.wp[k], z0 = T.wp[k + 2];
+    if (T.wn[k + 1] < 0.88 || hypot(x0, z0) > 105) continue;
+    const led = ledgeAt(x0, z0);
     if (led > 0.4) continue;
-    const pav = sstep(0.3, 0.55, fbm(x * 0.04, z * 0.04, 51, 2));
-    const dead = rnd() < 0.2;
-    if (rnd() > (dead ? 0.2 : 0.16 * pav * (1 - led * 2) + 0.12 * (1 - pav)) * thin(x, z)) continue;
-    if (nearPose(x, z, 0.8) || nearFly(x, y, z, 1.5)) continue;
-    const type = rnd() > 0.5 ? 1 : 0, sc = rr(0.8, 1.3);
-    const q = dead ? qRand() : qAxis(0, 1, 0, rnd() * TAU);
-    (dead ? BRACH_DEAD : BRACH[type]).at[cellOf(x, z)].push(x, y - 0.002, z, sc, q[0], q[1], q[2], q[3], 2, rnd(), 200, 0);
+    // the pavements: patches of about ten metres where the shells lie close to each other, and a loose carpet of
+    // single shells and dead halves over all the mud besides (stage G2: more wherever the mud is bare).
+    // These two numbers are what the page can carry: at five times them (a quarter of a million shells) it would
+    // not load at all (Mario, 2026-11-28). Every instance is a plain JavaScript array of twelve numbers until
+    // finish() packs it, and that is what fills the heap, not the drawing.
+    if (nearPose(x0, z0, 1.2) || nearFly(x0, T.wp[k + 1], z0, 1.9)) continue;
+    const pav = sstep(0.5, 0.63, fbm(x0 * 0.06, z0 * 0.06, 51, 2));
+    const n = howMany((0.22 + 3.6 * pav) * (1 - led * 2) * thin(x0, z0));
+    for (let j = 0; j < n; j++) {
+      const dx = rr(-0.375, 0.375), dz = rr(-0.375, 0.375);
+      const x = x0 + dx, z = z0 + dz, y = onPlane(k, dx, dz);
+      const dead = rnd() < 0.3;
+      // sizes from half to full (S4). Every mesh rests on y = 0, and a shell lying on the mud is never level: a
+      // few degrees of tilt about its beak dig one end of it in, the dead ones more than the living
+      const sc = rr(0.5, 1), ta = rnd() * TAU;
+      const u = rnd();
+      const plat = !dead && rnd() > 0.5;
+      // the tilt turns the shell about its beak, so the far end of it rises and dips by the whole length of the
+      // shell: on a flat kind 4 mm tall, a tenth of a radian puts that end under the mud and the ground cuts
+      // through the shell. The plump kind is 1.5 cm tall and can take three times as much
+      const q = qMul(qAxis(0, 1, 0, rnd() * TAU), qAxis(cos(ta), 0, sin(ta), rr(0, plat ? 0.2 : 0.06)));
+      const kd = dead ? BRACH_DEAD[u < 0.36 ? 0 : u < 0.72 ? 1 : u < 0.88 ? 2 : 3] : BRACH[plat ? 1 : 0];
+      // how deep it has settled: a fifth of its own height. One fixed depth of 3.5 mm buried a Rafinesquina,
+      // which is 3 mm tall, out of sight altogether
+      // a dead valve lying hollow side up has its floor a millimetre over the ground, so it may sink only
+      // half as deep: deeper and the mud comes through the hollow
+      const sink = (plat ? 0.003 : dead ? 0.0005 : 0.0011) * sc;
+      kd.at[cellOf(x, z)].push(x, y - sink, z, sc, q[0], q[1], q[2], q[3], 2, rnd(), 120, 0);
+    }
   }
   place('brachiopod', 3, gy(3, 3), 3, 8, gy(8, 8), 8, 2, 0.3);
   place('brachiopod', 8, gy(8, 58), 58, 14, gy(14, 62), 62, 2, 0.3);
-  // --- bryozoan thickets: every limestone ledge covered edge to edge, four times as many (stage G2)
+  // --- bryozoan thickets: every limestone ledge covered edge to edge, four times as many (stage G2), and since
+  // 2026-11-28 (S2) the four growth forms mixed on every one of them. The bushes and the fronds stand up out of
+  // the rock, the mounds and the crusts lie on it and are laid over with its slope; a frond spreads its fan across
+  // the current (how a colony that filters the water stands: our conclusion, no source), the rest turn any way
   rseed(20);
-  for (let i = 0; i < 600000; i++) {
-    const k = pickV(), x = T.wp[k], y = T.wp[k + 1], z = T.wp[k + 2];
-    if (T.wn[k + 1] < 0.86 || hypot(x, z) > 105) continue;
-    const led = ledgeAt(x, z);
-    if (led < 0.25 || rnd() > 0.45 * led * thin(x, z)) continue;
-    if (nearPose(x, z, 0.6) || nearFly(x, y, z, 1.2)) continue;
-    const sc = rr(0.8, 1.3), q = qAxis(0, 1, 0, rnd() * TAU);
-    BRYOZOAN[rnd() * 3 | 0].at[cellOf(x, z)].push(x, y, z, sc, q[0], q[1], q[2], q[3], 3, rnd(), 80, 0);
-    foot(x, z, 0.45 * sc, 0.4);
+  for (let kk = 0; kk < NV3; kk += 3) {
+    const x0 = T.wp[kk], z0 = T.wp[kk + 2];
+    if (T.wn[kk + 1] < 0.86 || hypot(x0, z0) > 105) continue;
+    const led = ledgeAt(x0, z0);
+    if (led < 0.25) continue;
+    if (nearPose(x0, z0, 1) || nearFly(x0, T.wp[kk + 1], z0, 1.6)) continue;
+    const nB = howMany(0.95 * led * thin(x0, z0));
+    for (let j = 0; j < nB; j++) {
+    const k = kk;
+    const ddx = rr(-0.375, 0.375), ddz = rr(-0.375, 0.375);
+    const x = x0 + ddx, z = z0 + ddz, y = onPlane(k, ddx, ddz);
+    const sc = rr(0.8, 1.3), u = rnd();
+    const lay = qFromY(T.wn[k], T.wn[k + 1], T.wn[k + 2]);
+    let kd, q;
+    if (u < 0.45) { kd = BRYO_BUSH[rnd() * 3 | 0]; q = qAxis(0, 1, 0, rnd() * TAU); }
+    else if (u < 0.67) { kd = BRYO_FROND[rnd() * 2 | 0]; q = qAxis(0, 1, 0, FLOWA + PI / 2 + rr(-0.5, 0.5)); }
+    else if (u < 0.76) { kd = BRYO_MOUND[rnd() * 2 | 0]; q = qMul(lay, qAxis(0, 1, 0, rnd() * TAU)); }
+    else { kd = BRYO_CRUST; q = qMul(lay, qAxis(0, 1, 0, rnd() * TAU)); }
+    kd.at[cellOf(x, z)].push(x, y, z, sc, q[0], q[1], q[2], q[3], 3, rnd(), u < 0.67 && u >= 0.45 ? 230 : 80, 0);
+    foot(x, z, 0.45 * sc, u < 0.67 ? 0.4 : 0.25);
+    // the broken twigs that lie under a bush (S2)
+    if (u < 0.45 && rnd() < 0.55) for (let j = 1 + (rnd() < 0.4 ? 1 : 0); j > 0; j--) {
+      const an = rnd() * TAU, rd = rr(0.02, 0.09);
+      const dx = x + cos(an) * rd, dz = z + sin(an) * rd;
+      const dq = qMul(qFromY(T.wn[k], T.wn[k + 1], T.wn[k + 2]), qAxis(0, 1, 0, rnd() * TAU));
+      BRYO_DEBRIS.at[cellOf(dx, dz)].push(dx, y, dz, rr(0.8, 1.3), dq[0], dq[1], dq[2], dq[3], 3, rnd(), 80, 0);
+    }
+    }
   }
   place('bryozoan', -18, gy(-18, -48), -48, -15, gy(-15, -52), -52, 2, 0.3);
   // --- horn corals: about 3,000, in loose fields on the mud, thickest toward the ledge edges (stage G2)
   rseed(30);
-  for (let i = 0; i < 300000; i++) {
-    const k = pickV(), x = T.wp[k], y = T.wp[k + 1], z = T.wp[k + 2];
-    if (T.wn[k + 1] < 0.9 || hypot(x, z) > 105) continue;
-    const led = ledgeAt(x, z);
+  for (let k = 0; k < NV3; k += 3) {
+    const x0 = T.wp[k], z0 = T.wp[k + 2];
+    if (T.wn[k + 1] < 0.9 || hypot(x0, z0) > 105) continue;
+    const led = ledgeAt(x0, z0);
     if (led > 0.5) continue;
-    const fld = sstep(0.5, 0.6, fbm(x * 0.05, z * 0.05, 57, 2));
-    if (rnd() > (0.11 + 0.22 * fld) * (0.5 + led) * thin(x, z)) continue;
-    if (nearPose(x, z, 0.5) || nearFly(x, y, z, 1)) continue;
-    const sc = rr(0.85, 1.15), q = qAxis(0, 1, 0, rnd() * TAU);
-    HORNCORAL[rnd() * 3 | 0].at[cellOf(x, z)].push(x, y, z, sc, q[0], q[1], q[2], q[3], 4, rnd(), 60, 0);
+    const fld = sstep(0.5, 0.6, fbm(x0 * 0.05, z0 * 0.05, 57, 2));
+    if (nearPose(x0, z0, 0.9) || nearFly(x0, T.wp[k + 1], z0, 1.4)) continue;
+    const nH = howMany((0.09 + 0.18 * fld) * (0.5 + led) * thin(x0, z0));
+    for (let j = 0; j < nH; j++) {
+    const dx = rr(-0.375, 0.375), dz = rr(-0.375, 0.375);
+    const x = x0 + dx, z = z0 + dz, y = onPlane(k, dx, dz);
+    // it lies on its side with its tip sunk and its opening tilted up (S3): the mesh carries all of that, so only
+    // the way it looks is free, with a little roll about its own axis. Two in five are dead: an empty cup, one
+    // broken across, one with a crust of moss animals. The living ones sway their tentacles (standSway in look.js)
+    const sc = rr(0.85, 1.15), u = rnd();
+    const q = qMul(qAxis(0, 1, 0, rnd() * TAU), qAxis(0, 0, 1, rr(-0.3, 0.3)));
+    const kd = u < 0.6 ? HORNCORAL[rnd() * 3 | 0] : HORN_DEAD[u < 0.8 ? 0 : u < 0.92 ? 1 : 2];
+    kd.at[cellOf(x, z)].push(x, y, z, sc, q[0], q[1], q[2], q[3], 4, rnd(), 60, u < 0.6 ? -0.5 : 0);
     foot(x, z, 0.3 * sc, 0.35);
+    }
   }
   place('horncoral', 38, gy(38, -18), -18, 42, gy(42, -22), -22, 2, 0.3);
   // --- the sea lily meadows: 3 to 6 a square metre on about a quarter of the floor (stage G2). More picks land on

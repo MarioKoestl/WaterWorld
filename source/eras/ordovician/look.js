@@ -3,7 +3,11 @@
 // ============================================================================
 // See today's look.js for what the engine reads from LOOK and what a piece can use.
 // Materials: 0 terrain, 1 loose stone, 2 lamp shells, 3 moss animals, 4 horn coral, 5 the slender sea lily, 6 the
-// feathery one. The floor is pale lime mud where it is flat, and grey limestone where ledges show through. The
+// feathery one. Materials 2, 3 and 4 were rebuilt on 2026-11-28 with the kinds themselves (sections S2 to S4 of
+// docs/briefs/qa/ordovician.md): each of them reads off the aux of the vertex which part of the animal a place is
+// and, where it means something, how far it lies along it. The bands are written at the top of the kind's own
+// file, standing_brachiopod.js, standing_bryozoan.js and standing_horncoral.js.
+// The floor is pale lime mud where it is flat, and grey limestone where ledges show through. The
 // ground map (gm.a) says how much limestone a place has. Shell debris is scattered on the mud as lighter patches.
 // LOOK.move is this era's own: one current for the whole sea moves what stands and sways.
 const LOOK = {
@@ -104,38 +108,141 @@ const LOOK = {
     bump = mix(.45, .65, rock);
     hgt = mix(.4 + .55 * hgt, hgt, rock);
   } else if (mat == 2) {
-    // brachiopod shell: cream to grey-brown
+    // the finest grain as relief, not as tone: the shells, the colonies and the coral all carry it within a metre
+    nprt += F.n * (.45 * ss(1.3, .15, dist));
+    // Lamp shells (section S4 of qa/ordovician.md). The aux says which kind this is and how far the shell had
+    // grown at the place: the rings of equal aux ARE the growth lines, the rays across them the radial ones.
+    // 0.10 to 0.54 the outside of a Rafinesquina, 0.56 to 1.00 that of a Platystrophia, 0.02 to 0.07 a crust of
+    // moss animals, -0.08 to -0.18 the edge of the shell, below -0.30 the inside of a dead valve.
     let lp = i.op - sd * 37.;
-    let ao = abs(i.ao);
-    var sh = mix(vec3f(.42, .40, .36), vec3f(.52, .48, .42), sd);
-    let gl = sin(ao * 80. + B.c * 6.) * .5 + .5;
-    sh *= .92 + .12 * gl * ao;
-    let rib = select(0., sin(atan2(lp.z, lp.x) * 14.) * ao * .4, sd > .5);
-    sh *= 1. + rib * .1;
-    let inner = select(0., 1., i.ao < 0.);
-    sh *= 1. - .3 * inner;
-    alb = sh * (.85 + .2 * ao + .1 * C.c) * (.9 + .2 * A.c);
-    hgt = .7 + .3 * rib; bump = .35; gloss = .05;
+    let ao = i.ao;
+    let pl = select(0., 1., ao > .55 || ao < -.62);
+    let onCrs = (1. - ss(.055, .085, ao)) * ss(.005, .02, ao);
+    let ins = ss(-.24, -.3, ao);
+    let edg = ss(-.055, -.08, ao) * (1. - ins);
+    // how far the shell had grown here: 0 at the beak, 1 at the margin
+    let tg = sat(select(select((ao - .1) / .44, (ao - .56) / .44, pl > .5),
+                        select((-ao - .3) / .25, (-ao - .7) / .25, pl > .5), ins > .5));
+    // the angle round the beak, which is the origin of the mesh: the radial lines fan out from it
+    let fan = atan2(lp.x, abs(lp.z) + .0004);
+    // calcite in cream and grey-brown, each shell a little different in tone (S4), and tone at three sizes
+    var sh = mix(vec3f(.255, .24, .21), vec3f(.35, .325, .275), sd);
+    sh *= .93 + .14 * ss(.3, .7, A.c);
+    sh *= .95 + .1 * B.c;
+    sh *= .96 + .09 * C.c;
+    // the growth lines: closer together the older the shell is. The two halts are in the mesh, these are the fine
+    // ones between them
+    let gq = (tg * .55 + tg * tg * .45) * 150. + (B.h - .5) * 7. + (A.h - .5) * 4.;
+    let gn = ss(2.4, .4, dist);
+    // some of the lines are stronger than their neighbours, as the shell grew faster and slower
+    let gs = .55 + .9 * ss(.38, .62, B.c);
+    sh *= 1. - .15 * gs * sat(0. - cos(gq)) * gn;
+    // and the shell is banded along its growth, broadly and unevenly: one colour word must not describe it
+    sh *= .88 + .2 * ss(.3, .7, A.c) * (.5 + .5 * sin(tg * 6.5 + (B.c - .5) * 7.));
+    // Rafinesquina has fine lines fanning out from the hinge, about a millimetre apart at the margin, and the
+    // growth lines run round them. Platystrophia carries its 14 ribs in the mesh instead, so nothing is drawn on
+    // top of them
+    let fq = fan * 78. + (A.h - .5) * 1.6 + (C.h - .5) * 2.2;
+    let fin = (1. - pl) * ss(1.4, .25, dist) * ss(.08, .32, tg);
+    sh *= 1. - .07 * sat(0. - cos(fq)) * fin;
+    // the beak and the hinge are the oldest part and worn, the margin the newest and palest
+    sh *= .9 + .18 * tg;
+    // the inside of a dead valve is in its own shade and darker, with the muscle scars as two dull patches, and
+    // the edge of the shell shows its layers and is palest of all
+    sh = mix(sh, sh * vec3f(.44, .45, .43) * (.85 + .3 * ss(.35, .65, B.c)), ins * .95);
+    sh = mix(sh, sh * 1.42, edg * .9);
+    // a crust of moss animals over a stretch of a dead shell
+    sh = mix(sh, mix(vec3f(.4, .385, .33), vec3f(.49, .46, .39), ss(.35, .7, A.c)) * (.9 + .25 * C.h), onCrs);
+    // the lines are form, not paint: the growth lines rise along the shell's own radius out of the beak, the
+    // radial ones across it, and each tilts the light its own way (nprt, the engine's hook in shaders.js)
+    let rdir = normalize(vec3f(lp.x, 0., lp.z) + vec3f(1e-5, 0., 0.));
+    let adir = vec3f(0. - rdir.z, 0., rdir.x);
+    nprt += rdir * (sin(gq) * .17 * gs * gn * (1. - ins)) + adir * (sin(fq) * .06 * fin);
+    alb = sh;
+    hgt = .4 + .3 * sat(cos(gq) * .5 + .5) * gn + .3 * (A.h * .5 + B.h * .3 + C.h * .2) - .3 * ins;
+    bump = mix(mix(.17, .5, onCrs), .22, ins);
+    vao = .8 + .2 * ss(.3, .75, B.h);
+    gloss = mix(.055, .02, ins);
   } else if (mat == 3) {
-    // bryozoan: stony twigs with pinprick pores
-    var by = mix(vec3f(.32, .30, .27), vec3f(.40, .38, .34), sd);
-    by *= .82 + .22 * i.ao;
-    by *= 1. - .15 * ss(.45, .55, A.c) * i.ao;
-    alb = by * (.9 + .2 * B.c);
-    hgt = .65 + .35 * A.h; bump = .55; gloss = .04;
+    nprt += F.n * (.7 * ss(1.6, .15, dist)) + C.n * (.3 * ss(3.5, .4, dist));
+    // Moss animals (S2): four growth forms, one surface. A colony is a skin of tissue over a stony skeleton, so
+    // plain pale warm tones, each colony its own from its seed. aux: 0.10 at the foot to 1.00 at the growing tips,
+    // 0.02 to 0.07 the worn base and the underside, below -0.25 the broken core of a snapped twig.
+    let ao = i.ao;
+    let core = ss(-.2, -.3, ao);
+    let wrn = (1. - ss(.055, .085, ao)) * (1. - core);
+    let tip = ss(.7, .99, ao);
+    var by = mix(vec3f(.27, .255, .215), vec3f(.37, .345, .285), sd);
+    by *= .93 + .16 * ss(.3, .7, A.c);
+    by *= .93 + .14 * B.c;
+    by *= .95 + .1 * C.c;
+    // a face that stands upright catches about a third of what the flat mud catches, so a frond whose blade stands
+    // on edge is a black slab unless it is paler than the mud to start with
+    by *= mix(2.15, 1., sat(abs(on.y) * 1.7));
+    // and the colony is darker where it is old and low, paler where it is growing
+    by *= .76 + .4 * ss(.1, .9, ao);
+    by *= 1. + .07 * sign(on.z) * (1. - abs(on.y));
+    // and a colony is not the mud it stands on: warmer, and darker in every hollow of its surface
+    by *= vec3f(1.06, .99, .9);
+    by *= .82 + .3 * ss(.35, .75, C.h);
+    // the low bumps a few millimetres apart that every form of this animal carries, and the pores as the finest
+    // grain, which is only there within half a metre
+    let mon = ss(.36, .74, C.h);
+    let por = ss(.52, .86, F.c);
+    by *= 1. - .3 * (1. - mon) * ss(3.5, .3, dist);
+    by *= 1. - .1 * por * ss(.9, .12, dist);
+    // the growing tips are new and pale, the old base is worn and dusted with mud, the broken core is dark
+    by = mix(by, by * vec3f(1.15, 1.1, 1.03), tip * .8);
+    by = mix(by, by * vec3f(.66, .68, .66), wrn * .85);
+    by = mix(by, by * .34, core);
+    alb = by;
+    hgt = .4 + .34 * C.h + .26 * A.h - .3 * core;
+    // along a twig the bumps tilt the light as well, which is what makes a round twig read as a knobbly one
+    sgro += (C.h - .5) * .28 * ss(2.2, .3, dist);
+    bump = mix(.3, .16, core);
+    vao = .76 + .24 * ss(.3, .75, B.h);
+    gloss = .035;
   } else if (mat == 4) {
-    // horn coral: ringed stone, tentacles and cup interior
-    let lp = i.op - sd * 37.;
-    let isTent = select(0., 1., i.ao < 0.);
-    let ao = abs(i.ao);
-    var hc = mix(vec3f(.36, .33, .28), vec3f(.48, .44, .38), sd);
-    let rng = sin(lp.z * 1500.) * .5 + .5;
-    hc *= .88 + .18 * rng;
-    hc *= .9 + .15 * ao + .15 * B.c;
-    let cup = vec3f(.25, .24, .22) * (.85 + .3 * A.c);
-    let tent = vec3f(.52, .48, .42) * (.85 + .3 * C.c);
-    alb = mix(hc, mix(cup, tent, ss(-.6, -.3, i.ao)), isTent);
-    hgt = mix(.7 + .3 * rng, .5, isTent); bump = mix(.6, .2, isTent); gloss = mix(.04, .08, isTent);
+    nprt += F.n * (.5 * ss(1.3, .15, dist));
+    // Horn coral (S3). aux: 0.10 to 1.00 the outside of the horn from the tip to the lip, 0.02 to 0.07 a crust of
+    // moss animals, -0.05 to -0.09 the lip, -0.16 to -0.30 the hollow of the calice, -0.35 to -0.46 the fleshy
+    // disc, -0.53 to -0.60 the mouth and its gullet, below -0.66 the tentacles.
+    let ao = i.ao;
+    let q = 0. - ao;
+    let onCrs = (1. - ss(.055, .085, ao)) * ss(.005, .02, ao);
+    let onLip = ss(.035, .055, q) * (1. - ss(.115, .14, q));
+    let onCup = ss(.115, .14, q) * (1. - ss(.31, .34, q));
+    let onDsc = ss(.31, .34, q) * (1. - ss(.48, .515, q));
+    let onMth = ss(.48, .515, q) * (1. - ss(.6, .64, q));
+    let onTnt = ss(.6, .64, q);
+    let soft = ss(.3, .34, q);
+    let tt = sat((q - .66) / .33);
+    let tg = sat((ao - .1) / .88);
+    // the horn: stone, the rings themselves in the mesh. Pale grey-brown, each one a little different, darker and
+    // muddier towards the tip, which lies in the mud
+    var hc = mix(vec3f(.25, .23, .195), vec3f(.35, .32, .265), sd);
+    hc *= .92 + .16 * ss(.3, .7, A.c);
+    hc *= .95 + .1 * B.c;
+    hc *= .95 + .11 * C.c;
+    hc *= mix(.74, 1.06, ss(.04, .42, tg));
+    hc *= 1. - .14 * (1. - ss(.45, .8, F.c)) * ss(1.2, .2, dist);
+    // the lip is the youngest edge of the stone and reads palest
+    var c4 = mix(hc, hc * 1.26, onLip);
+    // the hollow of the calice: deep shade, and the thin walls in it as the mesh's own ridges
+    c4 = mix(c4, hc * vec3f(.4, .41, .4), onCup);
+    // the furrows between the lengthwise ridges of the wall, deepest towards the opening
+    c4 *= 1. - .14 * (1. - ss(.35, .75, C.h)) * (1. - soft) * ss(2.5, .3, dist);
+    // the fleshy disc, the raised lips of the slit mouth and the dark gullet behind them, and the tentacles,
+    // paler towards their tips: tissue, not stone, so a warmer and plainer tone with no pattern in it
+    let fl = mix(vec3f(.315, .225, .17), vec3f(.4, .295, .215), sd) * (.88 + .24 * ss(.35, .7, B.c));
+    c4 = mix(c4, fl * (.72 + .34 * ss(.4, .75, C.h)) * vec3f(1.06, .94, .88), onDsc);
+    c4 = mix(c4, fl * mix(.95, .22, ss(.52, .58, q)), onMth);
+    c4 = mix(c4, fl * (.84 + .22 * tt) * (.86 + .26 * ss(.35, .7, C.c)), onTnt);
+    alb = c4;
+    hgt = mix(.45 + .3 * A.h + .25 * C.h, .55 + .3 * B.h, soft) - .25 * onCup;
+    bump = mix(.34, .14, soft);
+    vao = mix(.78 + .22 * ss(.3, .75, B.h), .85, soft) * (1. - .3 * onCup);
+    gloss = mix(.035, .1, soft);
   } else {
     // Sea lilies (5 the slender kind, 6 the feathery one): tissue over a skeleton, not stone. Plain pale warm
     // tones, each kind a family of its own, each animal its own shade from the seed of its instance; no source
@@ -201,6 +308,17 @@ fn standSway(p: vec3f, a: vec4f, m: vec4f, aux: f32, t: f32) -> vec2f {
   let ph = dot(a.xz, FLOW) * .55 + m.y * .7;
   let s = .3 + sin(t * .45 - ph) + .4 * sin(t * .83 - ph * 1.7 + 1.3);
   let c = .5 * sin(t * .61 - ph * .8 + 2.2);
+  // The horn corals (material 4) lie on the mud and their stone does not move at all. Only their tentacles do
+  // (aux below -0.64): they are soft and 1 to 2 cm long, they lie over down the current and wave across it, each
+  // one by its own place round the ring of them, and how high up the animal they are means nothing. Their pulling
+  // in all together belongs to stage K, which gives everything that stands one gust.
+  if (m.x > 3.5 && m.x < 4.5) {
+    if (aux > -.64) { return vec2f(0.); }
+    let tt = sat((0. - aux - .66) / .33);
+    let tp = p.x * 140. + p.z * 97. + m.y * 6.;
+    let w = sin(t * 1.9 - tp) + .5 * sin(t * 3.1 - tp * .7 + 1.1);
+    return (0. - m.w) * .0055 * tt * tt * (FLOW * (.7 + .5 * s) + vec2f(0. - FLOW.y, FLOW.x) * w);
+  }
   let amt = -m.w * .1 * h * h * (1. + .45 * sat((aux - .5) * 4.));
   return amt * (FLOW * s + vec2f(-FLOW.y, FLOW.x) * c);
 }
