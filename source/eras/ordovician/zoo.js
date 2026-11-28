@@ -48,10 +48,14 @@ const ZOO = {
     facts: [['Length', 'up to 78 cm'], ['Colour', 'brown and black, read from the fossils'], ['Tail', 'a spike between two grasping blades']],
     text: 'Sea scorpions are new in this sea. They are not true scorpions, but relatives of them, and of spiders and horseshoe crabs. This one swept the floor with two long, spiny arms, like a rake. Droppings found with it hold pieces of trilobites, and of its own kind. Later relatives will become the largest arthropods that ever lived.',
   },
+  // Digital Atlas of Ordovician Life, "Pycnocrinus" (twenty arms, pinnules); Dry Dredgers, J. Kallmeyer, "A
+  // Beginners Guide To Identifying Cincinnatian Crinoids" (a very small cup on a stem approaching a metre, arms
+  // that branch in equal halves, no pinnules); Cincinnati Museum Center, "A World-Class Crinoid Fossil Assemblage"
+  // (over 500 on one slab, fastened to algae and to each other's stalks, the arms spread to the bottom current)
   crinoid: {
     name: 'Sea lilies', sub: 'animals, not flowers', size: 1,
-    facts: [['Height', '30 cm to 1 m'], ['Relatives', 'starfish and sea urchins'], ['Food', 'caught from the passing water']],
-    text: 'A stalk, a cup and a crown of feathery arms: it looks like a flower and is a relative of the starfish. The arms spread into a bowl against the current and pass food down to the mouth in the middle. Whole meadows of them stood in this sea. A few hundred kinds still live in the oceans today.',
+    facts: [['Height', '20 cm to 1 m'], ['Relatives', 'starfish and sea urchins'], ['Food', 'caught from the passing water']],
+    text: 'A stalk, a cup and a crown of arms: it looks like a flower and is a relative of the starfish. Two kinds stand here, a short feathery one and a tall slender one. The arms spread into a bowl turned against the current and pass food down to the mouth in the middle. One slab from this sea holds over 500 of them. A few hundred kinds still live in the oceans today.',
   },
   // Digital Atlas of Ordovician Life, "Grewingkia canadensis"
   // (https://www.ordovicianatlas.org/atlas/cnidaria/anthozoa/rugosa/streptelasmatidae/grewingkia/grewingkia-canadensis/):

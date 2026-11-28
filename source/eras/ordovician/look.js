@@ -2,9 +2,10 @@
 // ordovician: what surfaces and leaves look like
 // ============================================================================
 // See today's look.js for what the engine reads from LOOK and what a piece can use.
-// Materials: 0 terrain and 1 loose stone. The floor is pale lime mud where it is flat, and grey limestone where
-// ledges show through. The ground map (gm.a) says how much limestone a place has. Shell debris is scattered on the
-// mud as lighter patches. No living material in stage 1.
+// Materials: 0 terrain, 1 loose stone, 2 lamp shells, 3 moss animals, 4 horn coral, 5 the slender sea lily, 6 the
+// feathery one. The floor is pale lime mud where it is flat, and grey limestone where ledges show through. The
+// ground map (gm.a) says how much limestone a place has. Shell debris is scattered on the mud as lighter patches.
+// LOOK.move is this era's own: one current for the whole sea moves what stands and sways.
 const LOOK = {
   mats: /*wgsl*/`
   let gm = textureSample(tM, sC, i.wp.xz / 384. + .5);
@@ -20,6 +21,10 @@ const LOOK = {
   let rpat = textureSample(tD, sR, i.wp.xz * .045 + .71).a;
   let bur = textureSample(tD, sR, i.wp.xz * .8 + .13).a;
   let fur = textureSample(tD, sR, i.wp.zx * .5 + .43).a;
+  // stage J: the warp of the ripple phase, and the mask that picks which of the two sets rules
+  let wA = textureSample(tD, sR, i.wp.xz * .085 + .19).a;
+  let wB = textureSample(tD, sR, i.wp.xz * .44 + .63).a;
+  let wSel = textureSample(tD, sR, i.wp.xz * .032 + .29).a;
   let ca = caus(i.wp, dist);
   var hgt = A.h * .4 + B.h * .4 + C.h * .2;
   var bump = .6; var gloss = .04; var alb = vec3f(0.); var sgro = 0.; var flu = 0.; var vao = 1.;
@@ -41,16 +46,30 @@ const LOOK = {
     let lines = ss(.12, .0, fract(st)) * (1. - abs(n0.y)) * ss(50., 25., dist) * rock;
     alb = mix(mud, lm, rock);
     alb *= 1. - .35 * lines;
-    // ripple marks (H2, hand size): patches on about a third of the level mud, crests 7 to 12 cm apart that
-    // wind and fork (the warp from nz), their direction turning slowly (from big); faded before they shimmer
-    let rth = big * 6.28;
+    // Ripple marks (H2, hand size), stage J: one current for the whole sea (FLOW), the crests across it and
+    // RIPK apart. The phase is ONE smooth field: a constant times the way along the current, plus a warp of
+    // noise alone. Before this the direction and the spacing were read from noise at every place and then
+    // multiplied by the place itself, so far out a small change of the noise turned the phase by many crests
+    // and they followed its contour lines: rings round its hills, stairs along its slopes. Never multiply a
+    // noise with the place. The winding comes from the warp, worth about one crest spacing.
     let rp = ss(.55, .66, rpat) * (1. - rock) * ss(.93, .97, n0.y);
-    let rphase = (i.wp.x * cos(rth) + i.wp.z * sin(rth)) * (70. + (big2 - .5) * 30.) + nz * 9.;
+    let warp = (wA - .5) * 10. + (wB - .5) * 5.6;
+    // a second set, turned 15 degrees and a sixth wider, and a broad smooth mask that says which of the two
+    // rules where: in the seam between them the crests fork and end
+    let FD2 = vec2f(FLOW.x * .966 - FLOW.y * .259, FLOW.x * .259 + FLOW.y * .966);
+    let ph1 = RIPK * dot(i.wp.xz, FLOW) + warp;
+    let ph2 = RIPK / 1.16 * dot(i.wp.xz, FD2) + warp * .8 + 2.1;
+    // the profile is not a sine: the side up-current is gentle and the one down-current steep, as a current
+    // builds them. How high and how sharp varies from patch to patch
+    let rsharp = .22 + .34 * ss(.30, .70, big2);
+    // the two sets are laid over each other, not their phases blended: blending phases bends the crests into
+    // a hard crease where the mask turns, while laying the heights over each other lets them simply fork and die
+    let rprof = mix(sin(ph1 - rsharp * sin(ph1)), sin(ph2 - rsharp * sin(ph2)), ss(.40, .60, wSel));
     let rmask = rp * ss(26., 8., dist);
-    rip = sin(rphase) * rmask * 1.4;
+    rip = rprof * rmask * 1.4 * (.75 + .62 * ss(.35, .75, big));
     // tone follows the relief (H3): crests paler, troughs darker and greyer
-    alb *= 1. + .10 * cos(rphase) * rmask;
-    alb = mix(alb, vec3f(dot(alb, vec3f(.33, .34, .33))) * .86, sat(-cos(rphase)) * rmask * .38);
+    alb *= 1. + .10 * rprof * rmask;
+    alb = mix(alb, vec3f(dot(alb, vec3f(.33, .34, .33))) * .86, sat(0. - rprof) * rmask * .38);
     // pits of burrowers with a low rim, alone and in clusters, and short crooked furrows (H2, finger size),
     // on the smooth mud between the ripple patches; gone before 10 m
     let nearf = ss(10., 4., dist) * (1. - rock) * (1. - rp);
@@ -64,7 +83,7 @@ const LOOK = {
     let shells = ss(.55, .72, big2 * .6 + C.c * .5) * (1. - rock);
     alb = mix(alb, MUD1 * 1.12, shells * .25);
     // grain (H2): pale specks of broken shell and darker grains within 3 m, more in troughs and pits (H3)
-    let tr = sat(sat(-cos(rphase)) * rmask + pit);
+    let tr = sat(sat(0. - rprof) * rmask + pit);
     let gnear = ss(5., 1.5, dist) * (1. - rock);
     let spk = ss(.74, .88, F.c) * gnear * (.5 + .9 * tr + 1.5 * shells);
     let dgr = ss(.26, .12, F.c) * gnear * (.4 + .8 * tr);
@@ -118,18 +137,73 @@ const LOOK = {
     alb = mix(hc, mix(cup, tent, ss(-.6, -.3, i.ao)), isTent);
     hgt = mix(.7 + .3 * rng, .5, isTent); bump = mix(.6, .2, isTent); gloss = mix(.04, .08, isTent);
   } else {
-    // crinoid: stalk of stacked discs, cup, feathery arms
+    // Sea lilies (5 the slender kind, 6 the feathery one): tissue over a skeleton, not stone. Plain pale warm
+    // tones, each kind a family of its own, each animal its own shade from the seed of its instance; no source
+    // names a colour. Tone at three sizes, and darker creases (section S of qa/ordovician.md).
     let lp = i.op - sd * 37.;
-    let isArm = ss(.52, .58, i.ao);
-    var cr = mix(vec3f(.42, .40, .36), vec3f(.50, .47, .42), sd);
-    let disc = sin(lp.y * 1500.) * .5 + .5;
-    let discAmt = (1. - isArm) * ss(.03, .4, i.ao);
-    cr *= .88 + .18 * disc * discAmt;
-    cr *= 1. - .08 * ss(.44, .52, i.ao) * (1. - isArm);
-    cr = mix(cr, vec3f(.46, .40, .34) * (.85 + .3 * C.c), isArm);
-    alb = cr * (ss(.02, .08, i.ao) * .5 + .5) * (.9 + .2 * B.c);
-    hgt = .65 + .35 * disc * discAmt; bump = mix(.5, .25, isArm); gloss = .05;
+    let ao = i.ao;
+    let feath = select(0., 1., mat == 6);
+    let und = ss(-.4, -.75, ao);
+    let stalk = ss(.1, .14, ao) * (1. - ss(.44, .48, ao));
+    let cup = ss(.45, .48, ao) * (1. - ss(.53, .57, ao));
+    let arm = ss(.55, .59, ao);
+    let pin = ss(.9, .93, ao);
+    let hf = 1. - ss(.03, .12, ao);
+    var cr = mix(vec3f(.5, .44, .36), vec3f(.6, .525, .425), sd);
+    cr = mix(cr, mix(vec3f(.56, .46, .345), vec3f(.66, .55, .41), sd), feath);
+    cr *= .94 + .12 * ss(.3, .7, A.c);
+    cr *= .95 + .1 * B.c;
+    cr *= .96 + .08 * C.c;
+    // the columnals: the stalk is a stack of fine discs, about 2.6 mm apart (an estimate), with a slow wander so
+    // that they are not a ruler. The groove between two of them is darker, and it tilts the light along the stalk
+    // (they are 2.6 mm apart, so they are gone before half a metre: a sine that fine turns to moire bands along
+    // the stalk as soon as one period is near a pixel)
+    let cq = lp.y * 2400. + (B.h - .5) * 1.4;
+    let cfd = stalk * ss(.55, .12, dist);
+    // (the slope of one disc: it bulges by about a twentieth of a millimetre over 2.6 mm, so .14, not more. At .4
+    // the stalk came out banded black and white like a snake)
+    // (mostly in the tone, little in the light: a stalk stands upright under a sun 70 degrees high, so it catches
+    // the sun at a grazing angle and the smallest tilt of the normal swings it from dark to bright)
+    cr *= 1. - .1 * sat(-cos(cq)) * cfd;
+    sgro += sin(cq) * .07 * cfd;
+    // The stem is bare plates of calcite and reads paler than the soft arms. It needs to be: standing upright
+    // under this sun it catches about a third of what the mud catches, and a stem as dark as the arms is a black
+    // thread against the mud.
+    cr = mix(cr, cr * 1.45, stalk);
+    // the arms deeper and a little warmer than the stem, the cup paler, the inside of the crown darker
+    cr = mix(cr, cr * vec3f(1.05, .95, .87), arm * .8);
+    cr = mix(cr, cr * 1.3, cup);
+    cr *= 1. - .2 * pin * ss(.35, .75, C.h);
+    // deeper inside the fan than at the tips of the arms, and the plates of the arms as a fine relief, so that an
+    // arm is not one smooth rod of one tone
+    cr *= 1. - .24 * arm * (1. - ss(.6, .88, ao));
+    cr *= 1. - .14 * arm * ss(.35, .8, C.h);
+    // the foot is half in the mud and dusted with it
+    cr = mix(cr, cr * vec3f(.72, .74, .7), hf * .75);
+    cr *= .93 + .14 * ss(.25, .75, A.h);
+    // the stone or the dead shell the foot grips: grey, so that it is plainly not the animal
+    let stn = mix(vec3f(.19, .185, .165), vec3f(.3, .285, .25), ss(.35, .65, A.c)) * (.86 + .28 * B.c) * (.8 + .4 * ss(.25, .8, C.h));
+    alb = mix(cr, stn, und);
+    hgt = .5 + .5 * (A.h * .5 + B.h * .3 + C.h * .2);
+    // a low bump: a stalk is 3 mm thick, and a relief as strong as a stone's turns it into dark and pale patches
+    bump = mix(mix(.22, .36, arm + pin), .55, und);
+    vao = .72 + .28 * ss(.25, .72, B.h);
+    gloss = mix(.075, .035, und);
   }
+`,
+  // Stage J1: one current for the whole sea (FLOW in air.js). What stands and sways bends with it and sways along
+  // it, little across it. The phase runs along the current, so a slow wave travels through the meadow and
+  // neighbours move nearly together; the seed of the instance keeps them from being exactly in step. Above aux .5
+  // (the crown of a sea lily) a part gives a little more than the stalk does.
+  move: /*wgsl*/`
+fn standSway(p: vec3f, a: vec4f, m: vec4f, aux: f32, t: f32) -> vec2f {
+  let h = max(p.y, 0.);
+  let ph = dot(a.xz, FLOW) * .55 + m.y * .7;
+  let s = .3 + sin(t * .45 - ph) + .4 * sin(t * .83 - ph * 1.7 + 1.3);
+  let c = .5 * sin(t * .61 - ph * .8 + 2.2);
+  let amt = -m.w * .1 * h * h * (1. + .45 * sat((aux - .5) * 4.));
+  return amt * (FLOW * s + vec2f(-FLOW.y, FLOW.x) * c);
+}
 `,
   pal: /*wgsl*/`
 fn pal(h: f32) -> vec3f { return vec3f(.8, .9, .85); }

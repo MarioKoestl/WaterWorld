@@ -1,8 +1,8 @@
 # Second check: the Ordovician (Claude)
 
-**Open now: `megalograptus` (section M, a rebuild), `isotelus` (I) and `astraspis` (A), at the end of this file.** The
-two cephalopods passed Mario's look on 2026-11-25 (ten arms, no hood, living skin: `ordovician-life.md`, stages E and
-F). Sections 1 to 6 below are their history and are not to be worked off any more.
+**Open now: what stands (section S, a rebuild of four kinds) and whatever of M, I and A Mario has not yet passed,
+all at the end of this file.** The two cephalopods passed his look on 2026-11-25 (`ordovician-life.md`, stages E
+and F). Sections 1 to 6 below are their history and are not to be worked off any more.
 
 ## 1. Round 0: what the pictures show
 
@@ -496,3 +496,100 @@ parts of the tail do not hang on to it. (2) At the landing long thin pieces sudd
 
 Then eight pictures from below through the kick and the cruise (`swim-below-0..7.png`) and eight of the landing
 from the side, 0.25 s apart (`land-0..7.png`). `ways.mjs`. No critic. Mario looks.
+
+## S. What stands: `crinoid`, `bryozoan`, `horncoral`, `brachiopod` (2026-11-28)
+
+Built on 2026-11-23, before the gate, never judged, and in every picture by the thousand. All ten exhibits exist
+now; these four are the weakest. Read in `standing.js`, and the sea lilies seen in `isotelus/body.png`:
+
+- **Sea lily:** a dead straight pole, a knob, five bare tubes. No feather anywhere. From a distance: poles with
+  claws.
+- **Moss animal:** two or three twigs that fork once, 5.6 mm thick. Only one of the forms the brief names.
+- **Horn coral:** a cone with ring bumps from one even sine, eight three-sided sticks for tentacles.
+- **Lamp shell:** an oval dome, twice. No hinge line, the ribs half a millimetre high.
+
+**What the sources say** (checked 2026-11-28; the Atlas is the Digital Atlas of Ordovician Life):
+
+- Sea lilies of two kinds lived here. Feathery ones: Pycnocrinus has ten arms that branch at once to twenty,
+  Glyptocrinus twenty arms from the cup (Atlas, "Pycnocrinus",
+  https://ordovicianatlas.org/atlas/echinodermata/crinoidea/monobathrida/glyptocrinidae/pycnocrinus); a slab of
+  over 500 Glyptocrinus shows the pinnules on the arms, and the animals probably stood in a dense patch, fastened
+  to algae and to each other's stalks, the arms spread to catch what the bottom current carried (Cincinnati Museum
+  Center, "A World-Class Crinoid Fossil Assemblage",
+  https://www.cincymuseum.org/2020/01/20/a-world-class-crinoid-fossil-assemblage/).
+- Slender ones: Cincinnaticrinus has a very small cup on a stem approaching a metre, arms that branch several
+  times in equal halves, and no pinnules (Dry Dredgers, J. Kallmeyer, "A Beginners Guide To Identifying
+  Cincinnatian Crinoids", https://drydredgers.org/crinoids_disparida.htm). Iocrinus: arms branching up to eight
+  times (Atlas, "Iocrinus"). Ectenocrinus: stems of 460 to 500 mm, in a formation of the same age farther east
+  (https://www.cambridge.org/core/product/15291594E21F7EE49E2B91E7AFC7B3D7/core-reader).
+- Moss animals grew as free mounds, as branches, or as crusts on the shells of other animals (Atlas, "Bryozoa",
+  https://www.ordovicianatlas.org/atlas/bryozoa/). Its page "Colony Growth Forms" names branching colonies with a
+  round cross-section (Parvohallopora ramosa), leaf-like flattened ones (Homotrypa flabellaris) and crusts. For
+  one genus it gives 5 to 10 mm as the diameter (Atlas, "Amplexopora").
+- Not checked today: horn coral and lamp shells (the notes in `docs/research/ordovician/` stand), the thickness
+  of any stalk, the height of the feathery sea lilies, every soft part, every colour.
+
+**One current for the whole sea.** `ordovician-life.md`, stage J, sets one direction of flow. Everything that
+bends, leans or fans out here does so by that direction, each with its own small deviation.
+
+**S1. Sea lilies, two kinds in the same meadows.** Estimates marked (e).
+
+- *Feathery* (after Glyptocrinus), about a third of them: 0.2 to 0.4 m high (e); a stalk 3 to 4 mm thick (e); a
+  cup like a small bud with low ribs; twenty arms, each with a row of fine side branches on both sides, close
+  together, so that an arm reads as a feather and the crown as a soft brush.
+- *Slender* (after Cincinnaticrinus), about two thirds: 0.5 to 1 m high; a stalk 2 to 3 mm thick (e), a cup
+  hardly wider than the stalk; five arms that fork four or five times into ever thinner twigs, no feather.
+- **The stalk is never straight.** It bends downstream in one curve, more toward the top, each one its own.
+  Segments show as fine rings from close up, not as beads.
+- **The crown is a bowl turned against the current** (how living stalked sea lilies feed; general knowledge, not
+  looked up today): the arms spread and curve back at the tips. A few stand with the crown closed.
+- **Foot:** a small disc on a shell or a stone, or the stalk wound round a neighbour's stalk (the source). None
+  grows out of bare mud like a nail.
+- **Motion:** the whole stalk sways with the current, the crown tilts with it, the arms give a little, the
+  feathery ones more. Neighbours move nearly together, as a field of grass does, with a slow wave running through
+  the meadow. Nothing in step exactly.
+- Tens of thousands stand: a near mesh of 2,500 vertices at most, a far one of 150, the near one within about 8 m.
+  The side branches of the feathery arms may be flat strips with a toothed edge. `bench.mjs` decides.
+
+**S2. Moss animals, four forms** in place of one, mixed on every ledge:
+
+- bushes: twigs 5 to 8 mm thick that fork three or four times, 5 to 15 cm high, the tips blunt;
+- fronds: upright wavy leaves 2 to 4 mm thick, lobed, 5 to 10 cm high;
+- mounds: low uneven domes, 3 to 30 cm across (the brief), a few on every ledge;
+- crusts: thin patches on stones, on dead shells, on some horn corals.
+- Surface: low bumps a few millimetres apart on all of them (e), the pores as the finest grain, seen only within
+  half a metre. Broken twigs lie under the bushes.
+
+**S3. Horn coral.** The living model for the soft part is a living solitary cup coral.
+
+- The horn: bent a little, its growth rings uneven (some strong, some faint, the spacing differs), fine
+  lengthwise lines between them. It lies on its side, the tip sunk in the mud, the opening tilted up.
+- In the opening a fleshy disc with a slit mouth in the middle and 30 to 40 short tapering tentacles in two rows
+  at its edge (e: the soft parts are not known). They sway and curl; now and then all pull in for a few seconds.
+- Dead ones: empty cups showing the fine walls inside, some broken, some with a crust of moss animals.
+
+**S4. Lamp shells.** From above, a pavement of shells is what the diver sees: outline and ribs must be right.
+
+- Rafinesquina: the outline of a D, with a straight hinge as its widest line; nearly flat, one valve gently
+  hollow, the other gently domed; fine lines fanning from the hinge, and growth lines round them.
+- Platystrophia: a plump shell with a short straight hinge and about 14 sharp ribs that meet at the front edge in
+  a zigzag line. The ribs are form: 1 to 2 mm high.
+- Living ones gape a hair's width at the front. Sizes from half to full. Each a little different in tone; some
+  carry a crust. Dead valves lie hollow side up or down, some broken.
+
+**Surface and light for all four:** tone at three sizes and darker creases, as stage F did for the animals,
+through the materials of `look.js`. Stone-grey is wrong for the living: a sea lily, a coral disc and the skin of a
+moss animal colony are tissue over skeleton. Plain, pale, warm tones, no pattern (no source for any colour).
+
+**S1 done on 2026-11-28, not passed.** The two kinds are built (`meshSeaLily` in `standing.js`, materials 5 and 6
+in `look.js`, `LILY` in `world.js`, the sway in `LOOK.move`). The visual critic failed it twice, once before and
+once after the one correction: both verdicts word for word at the end of `tools/out/qa/ordovician/verdicts.md`,
+what was built and what was left out in `docs/research/ordovician/crinoid.md`. What it still asks for: a plated
+calyx with a socket per arm, joint rims and a pinnule fringe along every arm, root branches in place of the
+holdfast disc, more spread between the arms. Mario's look decides whether that is worth another round.
+`standqa.mjs` is new: `turntable.mjs --qa` frames the whole zoo patch of something that stands, not one of them.
+
+**The gate:** `--qa` per kind (`body`, `head`, `diver`, `skin`), and for the sea lilies one picture of a meadow
+from 3 m. The critic once per kind, with these living models: a living stalked sea lily; a living branching moss
+animal colony; a living solitary cup coral; a living lamp shell. One correction at most. Verdicts word for word.
+Then stop: Mario's look decides. Update the four research notes.

@@ -8,6 +8,10 @@
 // bump, gloss, alb, emi, vao, flu and rip.
 // Materials here: 0 terrain and 1 loose rock (layered rock, with sand, the magenta cover and the purple tint on the
 // terrain, read from the ground map gm), 2 the whale fluke, 3 the wood of the ship, 4 sponges, 5 corals.
+// LOOK.move (not here, it is optional): WGSL with a function standSway(p, a, m, aux, t) -> vec2f, how far in x and
+// z the water moves a vertex of something that stands and sways (the last number of its instance below 0). Without
+// it the engine's own wobble is used (W_SOLID in engine/shaders.js). The Ordovician has one: one current for the
+// whole sea.
 // LOOK.pal: the colour of a sparkling speck among the leaves, for a random number h.
 // LOOK.types: the cases of the switch over the leaf type in W_LEAF. Each sets col (colour), pr (x chance to sparkle,
 // y translucency, z iridescence, w glow), spc (colour of the sparkle), shp (shape of the outline), wav and fls (how it

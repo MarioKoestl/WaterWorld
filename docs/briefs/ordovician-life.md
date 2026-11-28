@@ -424,6 +424,94 @@ What `world.js` and `walkers_megalograptus.js` hold (read 2026-11-27):
 over 6 m or more, their sizes over 2.5 m or more). `ways.mjs` and `bench.mjs` (it stood at GPU 9.2 ms on average
 with the 200 giants).
 
+## Stage J: one current, and ripples without rings (2026-11-28)
+
+In Mario's pictures of 2026-11-27 the ripples of stage H are even parallel stripes, stairs and closed rings like
+targets. The cause is in `look.js`, and it comes from this brief (H2 asked for a "direction turning slowly from
+place to place"):
+
+```
+let rth = big * 6.28;
+let rphase = (i.wp.x * cos(rth) + i.wp.z * sin(rth)) * (70. + (big2 - .5) * 30.) + nz * 9.;
+```
+
+Direction and spacing are read from noise at every place and then multiplied by the place itself. A small change
+of `big` far from the middle of the world turns the phase by many crests, so the crests follow the contour lines
+of the noise: rings round its hills, stairs along its slopes, denser the farther out.
+
+**J1. One current.** One direction of flow for the whole sea, a constant of the era (for example from the
+north-west; choose it so that the crests lie well in poses 1 and 5). Ripple crests run across it. The sea lilies
+lean with it (`qa/ordovician.md`, section S). That one current made all of it is our conclusion, not from a
+source.
+
+**J2. The phase is one smooth field.**
+
+- `phase = k * dot(p.xz, D) + warp`, with `D` the constant direction and `k` constant (crests about 9 cm apart).
+- The winding comes only from `warp`: a smooth noise with features of 1.5 m and more, worth at most about one
+  crest spacing (6 to 8 rad). Never multiply a noise with the place.
+- Forks and ends: a second set, turned by 12 to 18 degrees and about 15 % wider, and a broad smooth mask that
+  says which of the two rules where; in the seam between them crests fork and end.
+- The profile is not a sine: a rounded crest with a gentle side up-current and a steeper one down-current.
+- Height and sharpness vary from patch to patch. Patches cover about a third of the level mud, as now.
+- Fade with distance as now.
+
+**Check:** three pictures from 3 m above the mud looking straight down, one of them 60 m from the middle
+(`ripple-1..3.png`), and the six pose pictures. In none of them a closed ring, a stair or a stretch of more than
+2 m with ruler-straight even stripes. No critic. Mario looks.
+
+## Stage K: the current comes in gusts (Mario, 2026-11-28)
+
+Mario: currents that move the animals and plants would make everything look more alive. Agreed with him: only
+what stands and what drifts. Swimmers and walkers keep their paths, and the diver is not pushed.
+
+What is there (read 2026-11-28): `FLOW` in `air.js`; `standSway` in `look.js` already sends waves down the current;
+the particles drift at a steady 13 cm/s (`DRIFT`). What is missing: each of these has its own clock. A sea lily
+bends while the specks beside it sail on evenly. One gust must move all of it together.
+
+**K1. One function says how strong the current is** at a place and a time, in WGSL beside `FLOW`, with a twin in
+JavaScript for the zoo and the tools. Fronts travel down the current at about 1 m/s. A start (Claude's arithmetic,
+not compiled): about 0.1 in a lull, 1 on average, up to 1.9 in a gust.
+
+```
+fn gust(p: vec2f, t: f32) -> f32 {
+  let u = dot(p, FLOW); let v = dot(p, vec2f(-FLOW.y, FLOW.x));
+  let a = sin(t * .31 - u * .33 + .6 * sin(v * .11 + t * .05));  // fronts 19 m apart, one in 20 s, bent sideways
+  let b = sin(t * .53 - u * .61 + v * .17 + 1.7);                // a shorter set across them: 10 m, 12 s
+  let c = sin(t * .083 + u * .02);                               // the slow swell: 76 s
+  return max(1. + .45 * a + .25 * b + .2 * c, .1);
+}
+```
+
+**K2. What stands** (`standSway`): the lean down the current is the gust's strength at the foot, taken a little
+later the higher up the place is (the top follows the foot), and each instance a little off. In a lull a sea lily
+stands nearly upright; in a gust it bows deep and its arms stream; then it comes back up. Across the current a
+small quick flutter that grows with the gust. Short stiff things (moss animals) do not move; the tentacles of the
+horn corals lie over and come back.
+
+**K3. What drifts.**
+
+- Particles: their speed down the current follows the gust where they are. They have no memory, so add the
+  surge as a bounded shift along `FLOW` from the same phases (the integral of the gust's excess for something
+  that drifts at the mean speed), not as a growing sum. Slower within half a metre of the mud. This needs a small
+  hook in the engine's particle shader: an era may give its own drift function. Keep it general and small
+  (`era-common.md`), and list the engine files touched.
+- Graptolites hang in the water: the same surge moves a whole swarm together with the specks around it, and each
+  blade tilts a little down the current while the gust lasts. The zoo line follows.
+
+**K4. Nothing else.** No animal changes its path, speed or pose in this stage.
+
+**Check:**
+
+- Print the gust at pose 1 over 120 s: smallest, largest, and the seconds between its peaks.
+- The largest lean of a sea lily in degrees (target: under 35), and no part of anything that stands ever under
+  the mud.
+- Eight pictures of one meadow from the side, 1.5 s apart, as a front passes (`gust-0..7.png`), and a line in the
+  hand-over on what one sees move from picture to picture.
+- `bench.mjs` before and after. No critic. Mario looks at it in motion.
+
+Later, only if Mario asks: animals that answer the current (arms and antennae streaming, swimmers standing at an
+angle to it), mud lifted by a gust, the wash of the sound swelling with it.
+
 ## Not in this task
 
 The motion of Astraspis and the graptolites was not looked at. Mario says if it does not fit either.

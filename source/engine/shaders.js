@@ -229,7 +229,18 @@ fn qrot(q: vec4f, v: vec3f) -> vec3f { return v + 2. * cross(q.xyz, cross(q.xyz,
 // What a surface looks like is the era's: LOOK.mats is spliced into the fragment shader between the texture samples
 // and the lighting. The material number of an instance (i.m.x) is the era's too, except 0, the terrain, and 1, loose
 // rock, which the engine itself uses
-const W_SOLID = S_B + /*wgsl*/`
+// What the water does to what stands and sways (the last number of its instance below 0): the era may say it
+// itself with a standSway() of its own in LOOK.move (one current of a direction, a surge, a swell). Without one
+// what stands wobbles from its foot, in waves that run through all that stands near it. p is the vertex in the
+// model, scaled, a the instance's place and scale, m its last four numbers (material, seed, texture scale, sway),
+// aux which part of the thing this is, t the scene time. It returns how far the vertex moves in x and z.
+const MOVE = LOOK.move || /*wgsl*/`
+fn standSway(p: vec3f, a: vec4f, m: vec4f, aux: f32, t: f32) -> vec2f {
+  let h = max(p.y, 0.); let ph = dot(a.xz, vec2f(.11, .07)) + m.y * 2.;
+  return -m.w * h * h * .25 * (vec2f(sin(t * .5 + ph), cos(t * .37 + ph * 1.3)) + .3 * vec2f(sin(t * 1.3 + ph * 3.), cos(t * 1.1 + ph * 2.)));
+}
+`;
+const W_SOLID = S_B + MOVE + /*wgsl*/`
 struct VI { @location(0) p: vec3f, @location(1) n: vec4f, @location(2) a: vec4f, @location(3) b: vec4f, @location(4) c: vec4f };
 struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) n: vec3f, @location(2) op: vec3f, @location(3) on: vec3f,
   @location(4) @interpolate(flat) m: vec4f, @location(5) @interpolate(flat) q: vec4f, @location(6) ao: f32 };
@@ -241,11 +252,7 @@ struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) n
   // the last number of an instance: above 0 it bobs up and down by that much. Below 0 it sways in the current: it
   // bends from its foot, further the higher up, in waves that run through all that stands near it
   w.y += sin(g.cam.w * .3 + i.c.y * 40.) * max(i.c.w, 0.);
-  if (i.c.w < 0.) {
-    let h = max(i.p.y, 0.) * sc; let ph = dot(i.a.xz, vec2f(.11, .07)) + i.c.y * 2.;
-    let sw = -i.c.w * h * h * .25 * (vec2f(sin(g.cam.w * .5 + ph), cos(g.cam.w * .37 + ph * 1.3)) + .3 * vec2f(sin(g.cam.w * 1.3 + ph * 3.), cos(g.cam.w * 1.1 + ph * 2.)));
-    w.x += sw.x; w.z += sw.y;
-  }
+  if (i.c.w < 0.) { let sw = standSway(i.p * sc, i.a, i.c, i.n.w, g.cam.w); w.x += sw.x; w.z += sw.y; }
   o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = qrot(i.b, i.n.xyz); o.op = i.p * i.a.w + i.c.y * 37.; o.on = i.n.xyz;
   o.m = i.c; o.q = i.b; o.ao = i.n.w;
   return o;

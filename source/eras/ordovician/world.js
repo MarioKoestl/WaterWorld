@@ -11,7 +11,12 @@ const BRACH = [0, 1].map((t) => kind({ solid: 1, cells: 1, far: 20, lodFrom: 3, 
 const BRACH_DEAD = kind({ solid: 1, cells: 1, far: 15, mesh: () => meshBrachiopod(0, 1).build() });
 const BRYOZOAN = [0, 1, 2].map((s) => kind({ solid: 1, cells: 1, far: 35, lodFrom: 5, mesh: () => meshBryozoan(s).build(), lod: () => meshBryozoan(s, 1).build() }));
 const HORNCORAL = [0, 1, 2].map((s) => kind({ solid: 1, cells: 1, far: 35, lodFrom: 5, mesh: () => meshHornCoral(s).build(), lod: () => meshHornCoral(s, 1).build() }));
-const CRINOID = [0, 1, 2].map((s) => kind({ solid: 1, shadow: 1, cells: 1, far: 60, lodFrom: 10, mesh: () => meshCrinoid(s).build(), lod: () => meshCrinoid(s, 1).build() }));
+// the sea lilies (qa/ordovician.md, section S1): two kinds in the same meadows, the slender one about two thirds,
+// the feathery one a third, and a few that stand with their crown closed. [feathery, closed, height in metres].
+// The arms reach about a tenth above that height, and the scale below spreads it: the slender ones end up 0.52 to
+// 0.98 m high, the feathery ones 0.21 to 0.39 m (section S1: 0.5 to 1 m and 0.2 to 0.4 m)
+const LILYV = [[0, 0, 0.55], [0, 0, 0.65], [0, 0, 0.76], [0, 1, 0.7], [1, 0, 0.22], [1, 0, 0.29]];
+const LILY = LILYV.map(([f, c, h], s) => kind({ solid: 1, shadow: 1, cells: 1, far: 60, lodFrom: 8, mesh: () => meshSeaLily(f, c, h, s).build(), lod: () => meshSeaLily(f, c, h, s, 1).build() }));
 
 // --- swimmer kinds (stage 3). Every swimmer has a simpler far mesh and is not drawn beyond 70 m (stage
 // G3: the haze ends the view at about 40 m)
@@ -124,20 +129,24 @@ function makeWorld(W) {
     foot(x, z, 0.3 * sc, 0.35);
   }
   place('horncoral', 38, gy(38, -18), -18, 42, gy(42, -22), -22, 2, 0.3);
-  // --- crinoid meadows: 3 to 6 a square metre on about a quarter of the floor (stage G2). More picks land on a
-  // meadow vertex than there are vertices in it: the jitter spreads them over the mud between the grid columns
-  // (sunk 2 cm, and only on nearly level ground, so no holdfast hangs in the water)
+  // --- the sea lily meadows: 3 to 6 a square metre on about a quarter of the floor (stage G2). More picks land on
+  // a meadow vertex than there are vertices in it: the jitter spreads them over the mud between the grid columns
+  // (only on nearly level ground, and the foot is set on the ground as it is drawn, sunk 2 mm, so that the stone
+  // under it is half buried and no holdfast hangs in the water)
   rseed(40);
   for (let i = 0; i < 3000000; i++) {
-    const k = pickV(), x0 = T.wp[k], y = T.wp[k + 1], z0 = T.wp[k + 2];
+    const k = pickV(), x0 = T.wp[k], y0 = T.wp[k + 1], z0 = T.wp[k + 2];
     if (T.wn[k + 1] < 0.92 || hypot(x0, z0) > 105 || rnd() > 0.38) continue;
     if (ledgeAt(x0, z0) > 0.6) continue;
     if (rnd() > meadowAt(x0, z0) * thin(x0, z0)) continue;
     const x = x0 + rr(-0.28, 0.28), z = z0 + rr(-0.28, 0.28);
-    if (nearPose(x, z, 0.6) || nearFly(x, y, z, 1.5)) continue;
-    const sc = rr(0.85, 1.15), q = qAxis(0, 1, 0, rnd() * TAU);
-    CRINOID[rnd() * 3 | 0].at[cellOf(x, z)].push(x, y - 0.02, z, sc, q[0], q[1], q[2], q[3], 5, rnd(), 15, -0.6);
-    foot(x, z, 0.3, 0.3);
+    if (nearPose(x, z, 0.6) || nearFly(x, y0, z, 1.5)) continue;
+    // which of the six: 60 % slender and open, 5 % slender with the crown closed, 35 % feathery
+    const u = rnd(), v = u < 0.2 ? 0 : u < 0.4 ? 1 : u < 0.6 ? 2 : u < 0.65 ? 3 : u < 0.83 ? 4 : 5;
+    // every one leans downstream: its turn starts from the current (FLOWA, air.js), with its own deviation
+    const sc = rr(0.9, 1.12), q = qAxis(0, 1, 0, FLOWA + rr(-0.38, 0.38));
+    LILY[v].at[cellOf(x, z)].push(x, gyExact(x, z) - 0.0025, z, sc, q[0], q[1], q[2], q[3], LILYV[v][0] ? 6 : 5, rnd(), 90, -0.5);
+    foot(x, z, 0.35, 0.4);
   }
   place('crinoid', 2, gy(2, 11), 11, 6, gy(6, 14), 14, 5, 0.5);
   // --- ground map (512 x 512 over the world): alpha says how much of the floor is limestone, red how firmly

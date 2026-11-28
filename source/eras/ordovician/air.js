@@ -4,6 +4,12 @@
 // A bright, warm, shallow sea in clear aquamarine water. After the dusk of the Cambrian, this is the first world
 // that feels full. The surface is visible at 10 to 25 m, the flecks of sunlight land on pale mud. How it looked is
 // not known from rock. See today's air.js for what the engine reads from AIR and LIGHT.
+// Stage J1 in JavaScript: the same current as FLOW below, for what is placed at load time. The sea lilies lean
+// with it (qa/ordovician.md, section S): their meshes bend towards their own +x, and the turn of every instance
+// starts from FLOWA, the yaw about +y that carries model +x into the current (a turn by a about +y takes +x to
+// (cos a, 0, -sin a)). Keep these two numbers equal to FLOW.
+const FLOWJ = [0.722, -0.692];
+const FLOWA = atan2(-FLOWJ[1], FLOWJ[0]);
 const AIR = /*wgsl*/`
 // scatter (SIG) and absorption (KD) per metre: red swallowed fast, green and blue last, so that the water reads
 // aquamarine at distance, greener the further one looks. Visibility about 60 m
@@ -20,8 +26,14 @@ const AMB0 = vec3f(.004, .012, .014);
 const RAYC = vec3f(.06, .05, .01);
 // drifting particles: a few, and shell grit near the floor
 const SNOWC = vec3f(.8, .9, .8);
-const DRIFT = vec3f(.10, -.05, .08);
+const DRIFT = vec3f(.092, -.05, -.089);
 const SNOWZ = vec2f(.005, .022);
+// Stage J1: the one current of this sea. Everything the water moves follows it: the drifting particles above,
+// and the ripple marks of the floor, whose crests run across it (look.js). It flows towards the south-east, and
+// it is chosen so that the crests lie across the view in test poses 1 and 5. That one current made all of the
+// ripples is our conclusion, not from a source. RIPK: the crests are TAU / RIPK = 9 cm apart
+const FLOW = vec2f(.722, -.692);
+const RIPK = 70.;
 // how far the haze takes its brightness from the skylight
 const SKYD = 60.;
 const SKYO = .8;
