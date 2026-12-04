@@ -9,7 +9,11 @@ const GONIATITE = kind({ mesh: () => meshGoniatite().build(), wgsl: S_GONIATITE,
 const CLADOSELACHE = kind({ mesh: () => meshCladoselache().build(), wgsl: S_CLADOSELACHE, vs: 'vsCladoselache', fs: 'fsCladoselache' });
 const STETHACANTHUS = kind({ mesh: () => meshStethacanthus().build(), wgsl: S_STETHACANTHUS, vs: 'vsStethacanthus', fs: 'fsStethacanthus' });
 const CTENACANTHUS = kind({ mesh: () => meshCtenacanthus().build(), wgsl: S_CTENACANTHUS, vs: 'vsCtenacanthus', fs: 'fsCtenacanthus' });
-const DUNKLEOSTEUS = kind({ mesh: () => meshDunkleosteus().build(), wgsl: S_DUNKLEOSTEUS, vs: 'vsDunkleosteus', fs: 'fsDunkleosteus' });
+// (beyond 15 m its simpler mesh. It swims a wide round, so it says itself where it is; the dead one lies where its
+// first three floats say)
+const DUNKLEOSTEUS = kind({ mesh: () => meshDunkleosteus().build(), lod: () => meshDunkleosteus(1).build(), lodFrom: 15,
+  where: (a, i) => { if (abs(a[i + 5]) < 0.001) { ZP[0] = a[i]; ZP[1] = a[i + 1]; ZP[2] = a[i + 2]; } else zooDunkleosteus(a, i, 0); },
+  wgsl: S_DUNKLEOSTEUS, vs: 'vsDunkleosteus', fs: 'fsDunkleosteus' });
 const TITANICHTHYS = kind({ mesh: () => meshTitanichthys().build(), wgsl: S_TITANICHTHYS, vs: 'vsTitanichthys', fs: 'fsTitanichthys' });
 
 function makeWorld(W) {
@@ -141,17 +145,19 @@ function makeWorld(W) {
   deadOnFloor(ctenacanthusArr, 1, 1.4, 1.8, 0.041, 526);
   CTENACANTHUS.data = new Float32Array(ctenacanthusArr);
 
-  // --- Dunkleosteus: three armoured giants, each on its own wandering path (devonian-giants-motion.md)
+  // --- Dunkleosteus: three armoured giants, each on its own wandering path (qa/devonian.md, D6 and D7). Three sizes,
+  // from the largest known to a typical adult (E2024: 3.0 to 3.4 m typical, about 4.1 m the largest), and each its
+  // own pace: the smaller, the quicker (the factors are a choice)
   rseed(380);
-  const dunkleArr = [], dunkleZoo = [];
+  const dunkleArr = [], dunkleZoo = [], dunkleSize = [4.1, 3.5, 3.1], dunklePace = [1, 1.3, 1.65];
   for (let i = 0; i < 3; i++) {
     const a = rr(0, TAU), r0 = rr(12, 40);
     const cx = cos(a) * r0, cz = sin(a) * r0;
     const cy = rr(-8, -16), R = rr(20, 30);
-    const spd = rr(0.35, 0.55) * (rnd() < 0.5 ? 1 : -1);         // cruising speed in m/s, the sign is the direction
+    const spd = rr(0.35, 0.55) * (rnd() < 0.5 ? 1 : -1) * dunklePace[i];   // cruising speed in m/s, the sign is the direction
     const sd = rnd(), sd2 = rnd();
-    dunkleArr.push(cx, cy, cz, R, sd, spd, 4.1, sd2);
-    dunkleZoo.push(cx, cy, cz, R, sd, spd, 4.1, sd2);
+    dunkleArr.push(cx, cy, cz, R, sd, spd, dunkleSize[i], sd2);
+    dunkleZoo.push(cx, cy, cz, R, sd, spd, dunkleSize[i], sd2);
   }
   deadOnFloor(dunkleArr, 1, 4.1, 4.1, 0.070, 527);
   DUNKLEOSTEUS.data = new Float32Array(dunkleArr);

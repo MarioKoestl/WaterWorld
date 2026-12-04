@@ -336,3 +336,122 @@ TL = total length from snout to tail tip. Numbers from E2024 text unless marked.
 - Anal fin: very small or absent.
 - Tail span: about 0.26 TL (the depth of the trunk).
 - Gill opening: one large cleft, not slits.
+
+---
+
+## Version 3 (2026-12-03): the head, the strike, the surface
+
+After `docs/briefs/qa/devonian.md`, section D. Body stations behind the head and all fins are unchanged. Lengths in
+body lengths (TL), s is the distance from the snout, y the height. (e) is our estimate.
+
+### Middle forms (recipe step 1 of `quality-gate.md`; 2 to 10 % of the body)
+
+Taken from E2024 Fig. 3 and Fig. 4 and from the three living models of the brief. Each is modelled in the mesh.
+
+1. The cheek plate: a raised field from s 0.055 to 0.17, y -0.064 to +0.037, with a furrow round it (Fig. 3;
+   depth of the furrow e).
+2. The orbit: a round hollow at s 0.045, y +0.022, with a swollen rim, and in it the ring of bone, 0.027
+   across (E2024: 0.024 TL, the ring fills the orbit and is cupped; how far it stands out is e).
+3. The lower jaw: deep, with a roll of lip along the mouth and the jaw muscle as a swelling behind the corner
+   of the mouth (bulldog profile: D3; sturgeon and snapping turtle for the soft parts, e).
+4. The blades: above two cusps a side (0.031 and 0.015 tall), below one tall cusp a side (0.024) with a low
+   step behind it, and a cutting edge back to the corner of the mouth at s 0.09 (Fig. 3 and 4: 0.037 above,
+   0.025 below; the edge half under the lip is e).
+5. The gill cleft: a slanted gap between the two shields from the nape (s 0.193) down and forward behind the
+   cheek, 0.006 wide at rest, with a sleeve of skin inside that carries four gill arches (E2024, "Branchial
+   Opening": one cleft, the slits show when the head moves; the sleeve and its depth of 0.016 are e).
+6. The rear rim of the trunk armour: a low step that runs from s 0.37 at the back down and forward to s 0.24 at
+   the belly, in a curve along the plates (Fig. 4; step height 0.004 e).
+7. The nape: the crest of the head shield and the keel of the plate of the back behind it (Fig. 3).
+8. The inside of the mouth: a ribbed roof, a floor with a pad, a throat with four constrictions for the gill
+   arches (not in a source: e, after the mouth of a large bony fish).
+
+### What is from a source and what is not
+
+- From E2024: sizes (three animals of 3.1, 3.5 and 4.1 m, inside "typical adults 3.0 to 3.4 m, the largest
+  about 4.1 m"), the blunt snout with the mouth at the very front, the long cheek, the orbit and its ring, the
+  one cleft, the smooth armour, the naked skin behind it, two pairs of nostrils.
+- From Anderson and Westneat (2009) and the Field Museum's release of 2006: the skull lifts about its joint with
+  the trunk armour while the jaw drops. In the model the skull lifts 20 degrees and the jaw 65 degrees against
+  the skull, which is 45 degrees against the water (both figures e, from the brief), in 0.08 s (the source:
+  0.02 s), held 0.1 s, shut in 0.12 s.
+- Estimates: the colour (dark grey-brown above, paler below, no pattern), the seams between the plates (a
+  schematic after Fig. 3, as fine meandering grooves), scratches and a healed bite on the armour, everything
+  inside the mouth and the cleft, chewing after a strike, the jaw working now and then, the pace of the three
+  animals (the smaller the quicker).
+- A difference between the brief and the figure: D3 asks for the lower cusp to pass in front of the upper ones,
+  and it is built so. In E2024 Fig. 3 the lower cusp lies behind the first upper cusp. Mario decides.
+- The snout is 2 to 9 % narrower than in version 2 (half widths 0.042, 0.057, 0.074, 0.086 at s 0.012, 0.025,
+  0.050, 0.080), so the open mouth is not wider than tall (D4). No figure of E2024 shows the head from the
+  front at a scale one can measure: e.
+
+## Version 3, corrections D-2 (2026-12-03)
+
+After `docs/briefs/qa/devonian.md`, D-2. Where this differs from the list above, this holds.
+
+- The cusps: the lower cusp (0.024 tall, s 0.028 to 0.054) lies BEHIND the first upper cusp (0.031, s 0.003 to
+  0.030), in the gap before the second upper one (0.010, s 0.048 to 0.078): E2024, Fig. 3. The low step behind
+  the lower cusp is gone. The cutting edge shows from the cusps back to about s 0.064 and has run out at 0.086
+  (e).
+- The blades grow out of the edges of the jaws: each begins at the vertices of the lip and ends at those of the
+  inside of the mouth, 0.007 to 0.0135 thick at its foot (e), and the blades of the two sides are one across the
+  tip of the snout. Their tone is that of the jaw, paler only toward the worn edge (e).
+- The cheek: one soft swelling instead of a raised field with a furrow (the furrow drew two straight bars). The
+  line of the lips goes on behind the corner of the mouth as a groove to the joint of the jaw at s 0.14 (e).
+- The gill opening (E2024, "Branchial Opening"): no gap. Head shield and trunk shield meet at their joint high
+  on the side (y +0.026 to +0.052); above it their rims lie on each other and the crest of the nape runs out
+  before the rim. Below it the rear edge of the cheek lies over the opening like a gill cover: the skin goes in
+  under it by up to 0.016 and comes out again to the trunk, 0.004 wide at the joint and 0.012 low on the side
+  (all e).
+- The inside of the mouth: one funnel from the lips to a round gullet 0.048 across at s 0.18, ending in the dark
+  at 0.21; the ridges of the roof (5 %) and four gill arches (6 %) as relief (e). The web of skin in the corner
+  of the mouth begins at s 0.050.
+- The seams: only the large plates of Fig. 3, as broad shallow grooves 0.005 to 0.008 wide (schematic, e): on the
+  roof of the head the one between the middle and the side plates and the middle line between the central
+  plates, behind the cheek plate, on the trunk the lower edge of the plate of the back and the one between the
+  upper and the lower side plates, the belly in two halves.
+- The eye: the ring of bone is under skin and has nearly its tone; the iris is dark (e).
+- A far mesh: 6,900 triangles instead of 59,000, drawn beyond 15 m from where the animal is at that moment.
+
+## Version 4, the head from the skull outward, D-3 (2026-12-04)
+
+After `docs/briefs/qa/devonian.md`, D-3. Where this differs from the lists above, this holds.
+
+Measured off E2024, Fig. 3C (https://palaeo-electronica.org/content/images/1343/figure3.jpg, 800 px wide): the
+scale bar of 50 cm is 175.5 px, so 1 px is 0.285 cm, and for the fish of 3.4 m 0.00084 body lengths. Read by eye
+on an enlarged copy with a grid, good to 2 or 3 px. The figure draws the mouth open by about 40 degrees; the
+model column is the mouth shut. Model figures are for a fish of 3.4 m.
+
+| Measure | Fig. 3C | Model |
+|---|---|---|
+| Head: tip of the snout to the joint with the trunk shield | 61.0 cm | 68.0 cm |
+| Eye: its middle behind the tip of the snout | 12.1 cm | 12.2 cm |
+| Eye: its middle under the roof of the head | 9.7 cm | 9.5 cm |
+| Eye: its middle above the lower edge of the skull | 12.5 cm | 13.3 cm |
+| Eye: across | ring 7.0 cm (text: orbit 8.1 cm) | 8.2 cm |
+| Hook (ASG): from the rim of the snout to its point | 16.2 cm | 17.0 cm |
+| Hook: from front to rear at its root | 5.1 cm | 4.9 cm |
+| Second blade (PSG): long, and deep below the cheek | 14.2 cm, 3.6 cm | 15.6 cm, 4.0 cm |
+| Lower jaw: front of the fang to the joint | 45.9 cm | 43.6 cm |
+| Lower jaw: deep at the fang, across its length | 12.8 cm | 14.0 cm |
+| Fang of the lower jaw: above the notch behind it | 6.3 cm | 5.3 cm |
+| Lower edge of the skull against the level | 39 degrees | 38 degrees |
+
+- The head is 11 % longer than in the figure: the joint of skull and trunk shield (s 0.193) was not moved,
+  because the trunk armour begins there and the body was to stay. In Fig. 4 it lies at about 0.186.
+- The pieces: the roof of the head shield stands out 0.0055 over the cheek plate along a ridge from the brow to
+  the joint (y 0.036 to 0.046); the cheek plate has a rim 0.0045 thick along its lower edge; the lower jaw is a
+  piece of its own, set back 0.010 behind the snout and 0.008 and more narrower on each side (all e).
+- The lower edge of the skull is the line of the mouth: straight from under the snout (s 0.012, y 0.001) to the
+  joint of the jaw (s 0.118, y -0.083). No lips. The jaw turns about that joint.
+- Hooks and fangs are solids. That each pair stands close to the middle (hooks 0.014, fangs 0.015 from it) is an
+  assumption: no view from the front in the paper. Their thickness from side to side (hook 0.016, fang 0.012 at
+  the root) is e.
+- The bare bone of the lower jaw: 0.017 tall above the gum, from the fang back to s 0.066, with a second cusp at
+  0.032, a low one at 0.041 and a rear peak at 0.052 (positions from Fig. 3C, the low one after Fig. 4).
+- A pad on the floor of the mouth, 0.015 tall (e, not from a source): without it one looks through the mouth from
+  side to side at the notch.
+- At rest the mouth is open by 3.7 degrees (Fig. 4 draws about 20). The strike is unchanged.
+- The cheek seam of the shader is gone (the plate is a form now). The far mesh has 7,700 triangles, the near one
+  62,300.
+

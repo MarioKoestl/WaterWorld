@@ -123,3 +123,6 @@ These change the engine. One Claude Code instance at a time, in this order.
   stage B gives the two cephalopods their motion (shell tip first, one jet one cycle, every arm by itself). One
   session per stage. The cephalopods themselves passed Mario's look on 2026-11-24 (`qa/ordovician.md`, 5b). Mario,
   2026-11-24.
+- [ ] **21. The Devonian at the quality of the Ordovician.** `qa/devonian.md`. First section D: Dunkleosteus,
+  version 3 (the head new, the shader new, the strike with the skull lifting, three sizes). Built with Fable. Then
+  the other animals, one section each. Mario, 2026-12-03.

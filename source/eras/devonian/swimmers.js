@@ -70,7 +70,8 @@ function slab(m, root, d, c, u, len, wide, thick, aux, NS = 5) {
 // ---------------------------------------------------------------- shaders
 // What all of them share comes first, with the first kind in world.js. No ground formula: everything swims in open
 // water. dodge, skin, skinRelief and skinWet work as in the Cambrian (see swimmers.js there), without the height of
-// the mud and the wall
+// the mud and the wall. skinTone, skinLive and eyeIris are those of the Ordovician (qa/devonian.md, D8): change them
+// there too
 const S_SEA = /*wgsl*/`
 fn dodge(c: vec3f, r: f32, lv: f32, h: f32) -> vec3f {
   let v = c - g.cam.xyz; let d = length(vec3f(v.x, max(abs(v.y) - h, 0.), v.z));
@@ -94,6 +95,54 @@ fn skinWet(alb: vec3f, n: vec3f, ns: vec3f, wp: vec3f, gl: f32, wet: f32) -> vec
   let E = sunE(wp.y, z) * shadow4(wp + n * .3);
   return alb * (E * sat(dot(n, g.sun.xyz)) * .65 + amb(wp, vec3f(n.x, abs(n.y) * .55 + .25, n.z), vol(wp).g, z) * 1.1 + side(wp, n, 1., z) * .8)
     + E * (pow(sat(dot(n, H)), 40.) * gl + pow(sat(dot(ns, H)), 70.) * wet);
+}
+// The tone of a living skin at three sizes (ordovician-life.md F1), for every soft animal: large (darker above,
+// paler below, a soft change), middle (uneven blotches, lighter and darker, a little warmer and cooler) and fine
+// (a dust of small dark dots, denser in the dark blotches). Plain browns and greys only: this is the unevenness
+// every skin has, not a pattern (L5). q: the point in the animal's own space, in D or body lengths, so nothing
+// repeats and nothing lines up. dv: 1 on the upper side, -1 below. tip: 1 where the dust thins out (arm tips).
+// sd: the animal's seed, so no two are the same
+fn skinTone(alb: vec3f, q: vec3f, dv: f32, tip: f32, sd: f32) -> vec3f {
+  var c = alb * (1. - .20 * sat(dv) + .14 * sat(0. - dv));
+  let b = fbm(q * 1.9 + vec3f(sd * 23.1), 3) - .5;
+  c *= (1. + .45 * b) * vec3f(1. + .12 * b, 1., 1. - .14 * b);
+  let dt = ss(.26, .10, wor(q * 14. + vec3f(sd * 31.))) * sat(.55 - 1.4 * b) * (1. - tip);
+  c *= 1. - .35 * dt;
+  return c;
+}
+// The light of a living skin (F1): diffuse that wraps round the form a little, the moving light patches of the
+// floor on what faces up, light through the thin parts (thin: arms' outer half, the funnel) when they stand
+// against the sun, a faint rim in the water's colour, and a broad weak highlight broken by the fine noise fnz.
+// gls: a small sharp gloss on the smooth normal, for the eye's ball alone
+fn skinLive(alb: vec3f, n: vec3f, ns: vec3f, wp: vec3f, thin: f32, fnz: f32, gls: f32) -> vec3f {
+  let L = g.sun.xyz; let V = normalize(g.cam.xyz - wp); let z = zone(wp); let vv = vol(wp);
+  let E = sunE(wp.y, z) * shadow4(wp + n * .3);
+  let Ec = E * (.55 + .45 * caus(wp, length(g.cam.xyz - wp)).x * sat(n.y * .7 + .3));
+  let wr = sat((dot(n, L) + .4) / 1.4);
+  let fillN = vec3f(n.x, abs(n.y) * .55 + .25, n.z);
+  var c = alb * (Ec * wr * wr * .62 + amb(wp, fillN, vv.g, z) * 1.05 + side(wp, n, 1., z) * .75);
+  c += Ec * vec3f(.9, .62, .38) * thin * sat(0. - dot(n, L)) * (.35 + .65 * sat(0. - dot(V, L))) * .8;
+  c += amb(wp, vec3f(0., 1., 0.), vv.g, z) * pow(1. - sat(dot(ns, V)), 3.5) * .3;
+  let H = normalize(V + L);
+  c += Ec * (pow(sat(dot(n, H)), 12.) * (.05 + .10 * fnz) + pow(sat(dot(ns, H)), 160.) * gls);
+  return c;
+}
+// The iris and pupil of a soft cephalopod's eye (F2), painted on the smooth ball from its own normal ns (in the
+// animal's space: normalize(op - centre)). ax: the ball's outward axis. pr: the pupil's angular radius in radians.
+// A round black pupil, an iris in uneven brown and dull gold with fine lines running outward, darker at its rim
+fn eyeIris(ns: vec3f, ax: vec3f, sd: f32, pr: f32) -> vec3f {
+  let ca = sat(dot(ns, ax));
+  let rr = acos(ca);
+  let e1 = normalize(cross(ax, vec3f(0., 0., 1.)));
+  let e2 = cross(ax, e1);
+  let az = atan2(dot(ns, e2), dot(ns, e1));
+  let wob = fbm(vec3f(cos(az) * 2.1, sin(az) * 2.1, sd * 7.), 2);
+  let ln = .5 + .5 * sin(az * 44. + wob * 9.);
+  var c = mix(vec3f(.21, .13, .07), vec3f(.46, .35, .15), fbm(vec3f(cos(az) * 3.1 + sd * 11., sin(az) * 3.1, rr * 9.), 3));
+  c *= .70 + .45 * ln * ss(pr * .8, pr * 1.5, rr);
+  c *= 1. - .55 * ss(pr * 2.0, pr * 3.0, rr);
+  c = mix(c, vec3f(.012, .010, .008), ss(pr * 1.12, pr * .88, rr));
+  return c;
 }
 `;
 

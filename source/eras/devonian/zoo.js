@@ -43,6 +43,8 @@ const ZOO = {
   // Not checked yet: Ctenacanthus 1.8 m (corrected from 1.5 m), the spines
   dunkleosteus: {
     name: 'Dunkleosteus', sub: 'Dunkleosteus terrelli \xb7 a hunter in armour', size: 4.1,
+    // for the checks (tools/turntable.mjs --qa): where its eye is on its line, and when it strikes next
+    qaEye: [0.964, 0.066, 0.021, 0.027], qaStrike: dunkNextSnap,
     facts: [['Length', 'about 3.4 m, the largest about 4.1 m'], ['Armour', 'bone plates on head and chest'], ['Teeth', 'none: blades of bone']],
     text: 'The top hunter of its sea. It has no teeth: its jaw bones are blades. Only the armour of head and chest becomes a fossil, so its length was long a guess, and books said up to 10 m. A study of 2023 compared a thousand kinds of fish and found about 4 m, stout as a tuna.',
   },

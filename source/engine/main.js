@@ -283,7 +283,8 @@ for (const k of KINDS) { if (!k.solid) k.n = k.data.length / 8; if (k.n) k.buf =
 // where the animal is. ord: the order, kept from frame to frame. far: how far each one is. out: the instances in order
 for (const k of GLASS) { k.ord = new Uint16Array(k.n); for (let i = 0; i < k.n; i++) k.ord[i] = i; k.far = new Float32Array(k.n); k.out = new Float32Array(k.n * 8); }
 // An animal kind with a simpler mesh (lod) for far ones: render() splits its instances by the distance of their
-// first three floats from the camera, from lodFrom metres on the simpler mesh is drawn. out: near ones at the
+// first three floats from the camera (or of the place its `where` gives), from lodFrom metres on the simpler mesh
+// is drawn. out: near ones at the
 // front of the buffer, far ones behind
 const ALOD = KINDS.filter((k) => !k.solid && !k.glass && k.lm);
 for (const k of ALOD) { k.out = new Float32Array(k.n * 8); k.nNear = k.n; k.nFar0 = k.n; }
@@ -449,7 +450,9 @@ function render() {
     const k = ALOD[i], d = k.data, out = k.out, lf = k.lodFrom * k.lodFrom, fr = k.far || 0, n = k.n; if (!n) continue;
     let a = 0, b = n * 8;
     for (let j = 0; j < n; j++) {
-      const o = j * 8, x = d[o] - cx, y = d[o + 1] - cy, z = d[o + 2] - cz, dd = x * x + y * y + z * z;
+      const o = j * 8; let x = d[o] - cx, y = d[o + 1] - cy, z = d[o + 2] - cz;
+      if (k.where) { k.where(d, o); x = ZP[0] - cx; y = ZP[1] - cy; z = ZP[2] - cz; }
+      const dd = x * x + y * y + z * z;
       if (dd < lf) { for (let q = 0; q < 8; q++) out[a + q] = d[o + q]; a += 8; }
       else if (!fr || dd < (fr + d[o + 3]) * (fr + d[o + 3])) { b -= 8; for (let q = 0; q < 8; q++) out[b + q] = d[o + q]; }
     }

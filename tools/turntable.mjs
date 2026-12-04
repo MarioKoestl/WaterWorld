@@ -26,6 +26,12 @@
 //         judge what the limbs do. For an animal that stays on the ground it says so and takes none.
 // --feel: with --qa, eight pictures feel-0..7.png of the same individual while it walks (the moment it is
 //         lowest), --every seconds apart, from the front and above, for the motion of the limbs in front.
+// A strike: where the ZOO entry of the exhibit has qaStrike (a function of the era: the scene time at which the next
+//         strike of an individual begins), --qa also takes front-shut.png (the head from the front a second before
+//         it), head-top.png (the head from above, at the same moment), front-open.png (0.13 s into it) and
+//         strike-0..7.png (from the side, 0.04 s apart from its start). It also takes head.png anew, exactly from
+//         the side and level (the view in which a skull is drawn, to lay one over the other), and quarter.png, the
+//         head from the front quarter, both a second before the strike.
 // --every, --span: seconds between the eight --feel pictures (default 0.5) and over all eight of --swim
 //         (default 0.9, about one stroke).
 // Output: tools/out/turntable/<name>/<id>-front.png ... -diver.png, <id>-angle-level-walk1.jpg ... and <id>.html, a
@@ -64,6 +70,10 @@ const inpage = (id) => {
     return [...a, b[0] - a[0], b[1] - a[1], b[2] - a[2], r];
   };
   const at = (o, i, t) => { F[TIME] = t; return line(o, i); };
+  // the same with the camera far away, so the line is where the animal is when it gives way to nobody
+  const atFar = (m, i, t) => { const s = [F[CX], F[CY], F[CZ]]; F[CX] = F[CZ] = 0; F[CY] = 1e4; const l = at(ZA[m], i, t); [F[CX], F[CY], F[CZ]] = s; return l; };
+  // when the next strike of the individual i of the mover m begins, at or after the scene time T (the era says)
+  const strike = (m, i, T) => ZOO[id].qaStrike(ZA[m].list, i * 8, T);
   // Every individual of the exhibit at the scene time T: its number n, its line l, whether it moves, and how far it
   // goes in a tenth of a second (way). The animals (m: which mover, i: which of its list). Where there is none,
   // what stands: the twelve places nearest to ref (x, z), or to the first test pose, or the one place `one`. The
@@ -163,7 +173,7 @@ const inpage = (id) => {
     at(o, i, T0);
     return [bt, hi - lo, lt, st0, ...l];
   };
-  return { k, ids: ZK, name: k < 0 ? '' : ZOO[id].name, qaEye: k < 0 ? null : ZOO[id].qaEye || null, tanh: TANH, near: NEAR, sun: ERA.sun, all, chosen, at: (m, i, T) => at(ZA[m], i, T), cam, rock, free, draw, drawNoDodge, bz: (m, i) => m >= 0 ? ZA[m].list[i * 8 + 6] : 0, headLen, peak };
+  return { k, ids: ZK, name: k < 0 ? '' : ZOO[id].name, qaEye: k < 0 ? null : ZOO[id].qaEye || null, qaStrike: k >= 0 && !!ZOO[id].qaStrike, atFar, strike, tanh: TANH, near: NEAR, sun: ERA.sun, all, chosen, at: (m, i, T) => at(ZA[m], i, T), cam, rock, free, draw, drawNoDodge, bz: (m, i) => m >= 0 ? ZA[m].list[i * 8 + 6] : 0, headLen, peak };
 };
 
 await needCard();
@@ -175,7 +185,7 @@ const js = JSON.stringify, tt = (call) => c.w('__tt.' + call);
 const end = async (code, say) => { if (say) console.log(say); const logs = c.news(); console.log(logs.length ? 'console:\n' + logs.join('\n') : 'console: no messages'); await c.done(); process.exit(code); };
 // into the scene as with a captured mouse, frame loop stopped, full resolution and full draw distance
 await c.w(`ui(false); body.className = 'g p'; frame = () => {}; F[TIME] = ${time}; pix = PIXMAX; det = 1; dynT = -Infinity; resize(); zooOff(); window.__tt = (${inpage})(${js(id)}); 0`);
-const I = await c.ev('({ k: __tt.k, ids: __tt.ids, name: __tt.name, qaEye: __tt.qaEye, tanh: __tt.tanh, near: __tt.near, sun: __tt.sun })');
+const I = await c.ev('({ k: __tt.k, ids: __tt.ids, name: __tt.name, qaEye: __tt.qaEye, qaStrike: __tt.qaStrike, tanh: __tt.tanh, near: __tt.near, sun: __tt.sun })');
 if (I.k < 0) await end(1, `${id}: no entry of ZOO has this id. There are: ${I.ids.join(', ')}`);
 await sleep(2600); // the menu's blur fades out
 console.log('canvas', await c.w("W + 'x' + H"));
@@ -339,7 +349,37 @@ if (qa) {
       await tt(`draw(${T})`); await sleep(320); await c.shot(qaF(`${stem}-${k}.png`), qClip);
     }
   };
-  let gotSwim = false, gotFeel = false;
+  let gotSwim = false, gotFeel = false, gotStrike = false;
+  // A strike (see the head of this file). The camera follows the frame of the animal as it is without a viewer, and
+  // the animal is drawn as if the viewer were far away: so it gives way to no camera, and what moves in the
+  // pictures is what the animal does with itself (its jolt too). along, up: what the camera looks at, from the
+  // middle of the animal; dist: how far away it is; az, el: round from its front and up
+  if (I.qaStrike && animal) {
+    const sT = await tt(`strike(${e.m}, ${e.i}, ${time})`);
+    // (sunny: from the side of the animal that the sun shines on at that moment, not the one of the first pictures)
+    const sShot = async (f, T, az, el, dist, along, up, sunny) => {
+      const l = await tt(`atFar(${e.m}, ${e.i}, ${T})`), cc = mid(l), hh = unit(l.slice(3, 6)), hz = unit([hh[0], 0, hh[2]]), aa = Math.asin(hh[1]);
+      const uu = [-Math.sin(aa) * hz[0], Math.cos(aa), -Math.sin(aa) * hz[2]], fr = [hh, cross(hh, uu), uu];
+      const sd = sunny && Array.isArray(I.sun) ? (fr[1][0] * I.sun[0] + fr[1][1] * I.sun[1] + fr[1][2] * I.sun[2] < 0 ? -1 : 1) : lit;
+      const aim = add(add(cc, hh, along), uu, up), far = add(cc, fr[1], 1.5 * bz * sd);
+      await tt(`cam(${qps(dist)}, ${js(add(aim, turn(fr, az * sd, el), dist))}, ${js(aim)}, null, 0, 0)`);
+      await tt(`drawNoDodge(${T}, ${far[0]}, ${far[1]}, ${far[2]})`);
+      await sleep(350); await c.shot(qaF(f), qClip);
+    };
+    // (the picture is the middle of the window: qh of its ph pixels. From the front it is 0.42 body lengths high,
+    // from the side 0.70 wide, round the head)
+    const dFr = 0.21 * bz / I.tanh * ph / qh, dSd = 0.35 * bz * qh / qw / I.tanh * ph / qh;
+    await sShot('front-shut.png', sT - 1, 14, 5, dFr, 0.44 * bz, -0.03 * bz);
+    await sShot('head-top.png', sT - 1, 0, 84, dFr, 0.36 * bz, 0);
+    // (the head exactly from the side, 0.6 body lengths wide at its middle, and from the front quarter)
+    const dHd = 0.30 * bz * qh / qw / I.tanh * ph / qh;
+    await sShot('head.png', sT - 1, 90, 0, dHd, 0.40 * bz, -0.02 * bz, true);
+    await sShot('quarter.png', sT - 1, 38, 8, 0.8 * dHd, 0.43 * bz, -0.02 * bz, true);
+    await sShot('front-open.png', sT + 0.13, 14, 5, dFr, 0.44 * bz, -0.03 * bz);
+    for (let k = 0; k < 8; k++) await sShot(`strike-${k}.png`, sT + k * 0.04, 90, 0, dSd, 0.31 * bz, 0);
+    gotStrike = true;
+    console.log(`strike: it begins at scene time ${sT.toFixed(2)} s. front-shut 1 s before it, front-open 0.13 s into it, both from ${cm(dFr)}; strike-0..7 from the side, 0.04 s apart from its start, from ${cm(dSd)}`);
+  }
   if ((swim || feel) && animal) {
     const pk = await tt(`peak(${e.m}, ${e.i}, ${time}, 120, .5)`), sT = pk[0], rise = pk[1], wT = pk[2], fT = pk[3];
     // --feel: while it walks, from the front and above, so the limbs in front are what one sees
@@ -394,7 +434,8 @@ if (qa) {
   }
   const fig = (f, label) => `<figure><a href="${f}"><img src="${f}" alt="${label}"></a><figcaption>${label}</figcaption></figure>`;
   const row8 = (stem, label) => `<h3>${label}</h3><div>` + Array.from({ length: 8 }, (_, k) => fig(`${stem}-${k}.png`, `${k}`)).join('') + '</div>';
-  writeFileSync(qaF('qa.html'), `<!doctype html><meta charset="utf-8"><title>QA: ${id}</title>\n<style>body{margin:0;padding:14px;background:#0b1013;color:#c8d3d8;font:14px/1.4 system-ui,sans-serif}h2,h3{margin:14px 0 8px}div{display:flex;gap:10px;flex-wrap:wrap}img{max-width:520px}</style>\n<h2>${I.name} (${id}), body ${cm(bz)}</h2>\n<div>${fig('body.png', 'body')}${fig('head.png', 'head')}${fig('diver.png', 'diver')}${fig('skin.png', 'skin')}${I.qaEye && animal ? fig('eye.png', 'eye') : ''}${gotSwim ? fig('swim-side.png', 'swimming, from the side') + fig('swim-below.png', 'swimming, from below and behind') : ''}</div>\n${gotFeel ? row8('feel', `walking, from the front and above, ${every} s apart`) : ''}\n${gotSwim ? row8('swim', `swimming, from the side, ${every2} s apart from the crouch`) + row8('swim-top', 'the same flight from above') + row8('swim-below', 'from below, through the kick and the cruise') + row8('land', 'the landing from the side, 0.25 s apart') : ''}`);
+  writeFileSync(qaF('qa.html'), `<!doctype html><meta charset="utf-8"><title>QA: ${id}</title>\n<style>body{margin:0;padding:14px;background:#0b1013;color:#c8d3d8;font:14px/1.4 system-ui,sans-serif}h2,h3{margin:14px 0 8px}div{display:flex;gap:10px;flex-wrap:wrap}img{max-width:520px}</style>\n<h2>${I.name} (${id}), body ${cm(bz)}</h2>\n<div>${fig('body.png', 'body')}${fig('head.png', 'head')}${fig('diver.png', 'diver')}${fig('skin.png', 'skin')}${I.qaEye && animal ? fig('eye.png', 'eye') : ''}${gotSwim ? fig('swim-side.png', 'swimming, from the side') + fig('swim-below.png', 'swimming, from below and behind') : ''}</div>\n${gotStrike ? `<h3>the strike</h3><div>${fig('front-shut.png', 'from the front, mouth shut')}${fig('quarter.png', 'the head from the front quarter')}${fig('head-top.png', 'the head from above')}${fig('front-open.png', 'from the front, in the strike')}</div>` + row8('strike', 'the strike from the side, 0.04 s apart') : ''}
+${gotFeel ? row8('feel', `walking, from the front and above, ${every} s apart`) : ''}\n${gotSwim ? row8('swim', `swimming, from the side, ${every2} s apart from the crouch`) + row8('swim-top', 'the same flight from above') + row8('swim-below', 'from below, through the kick and the cruise') + row8('land', 'the landing from the side, 0.25 s apart') : ''}`);
   console.log('page', qaF('qa.html'));
   await end(0);
 }

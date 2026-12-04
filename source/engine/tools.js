@@ -18,6 +18,9 @@
 // An animal (it brings its own shaders, see W_ANIM in shaders.js):
 //   wgsl     its vertex and fragment shader, vs and fs their names
 //   lod, lodFrom   as above: from that distance of its first three floats the simpler mesh is drawn
+//   where    with lod, for an animal that swims far from its first three floats: a function like the `at` of zooMove
+//            (zoo.js). where(data, o) writes the place of the animal at o, at this moment, into ZP[0..2], and the
+//            distances are taken from there. It runs in every frame: it must not allocate
 //   far      with lod only: an animal whose first three floats, widened by its fourth (how far one animal strays
 //            from them), lie further than this from the camera is not drawn at all
 //   glass    1: it is see-through. It is drawn after everything solid and laid over it, far ones first: for that
