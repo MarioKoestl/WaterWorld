@@ -9,7 +9,12 @@
 // the zoo line less than NEAR over it): the terrain as it is drawn, its triangles, exact to well under a millimetre,
 // asked straight up and down: how high a point is over the drawn ground under it, or how deep inside the rock it is.
 // The collision field is centimetres off there, too much for an animal that walks on the mud or swims just over it.
-//   node tools/ways.mjs [era] [--room 1.25] [--minutes 10]
+//   node tools/ways.mjs [era] [--room 1.25] [--minutes 10] [--reach <metres>] [--only <zoo id>]
+// --reach: also how much water each animal keeps round it, to the floor and to rock in any direction: the least on
+//          its whole way, one number per animal, looked for up to that many metres. (The collision field knows the
+//          rock no further than 1 m: for this the tool feels its way out in shells 0.75 m apart, in 26 directions,
+//          from the middle of each line of the animal. It takes longer the further it has to look.)
+// --only:  only the animals of this exhibit.
 // THIS NEEDS THE REAL SEA FLOOR, which the graphics card makes: look at `node tools/chrome.mjs status` first.
 // era: default today. Needs `npm run build:dev` and a running test Chrome.
 // For each kind it prints the nearest it comes to rock (away from the ground), and near the ground how high its line
@@ -25,7 +30,7 @@ import { harness } from './harness.mjs';
 
 const args = process.argv.slice(2), opt = (n) => { const i = args.indexOf(n); return i < 0 ? null : args[i + 1]; };
 const plain = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1] || '').startsWith('--')), era = plain[0] || 'today';
-const room = +(opt('--room') || 1.25), minutes = +(opt('--minutes') || 10), NEAR = 0.1;
+const room = +(opt('--room') || 1.25), minutes = +(opt('--minutes') || 10), NEAR = 0.1, reach = +(opt('--reach') || 0), only = opt('--only');
 await needCard();
 const c = await connect(), ok = checker();
 await c.desktop();
@@ -68,15 +73,27 @@ const rows = JSON.parse(await c.w(`(() => {
   };
   // the flight path as it is flown, and the viewpoints where they stand (flyPts ends with the viewpoints at a made-up height)
   const fly = flyPts.slice(0, flyPts.length - ERA.views.length), views = ERA.views.map((p) => [p[0], p[1], p[2]]);
+  // how much water there is round a point in every direction, up to ${reach} m: what the field says where it knows
+  // the rock (within 1 m), else the first shell on which a point of it does, and how far that point is from the rock.
+  // (Only inside the grid of the world: beyond it the field has no water, also above the surface)
+  const inGrid = (x, y, z) => x > OX + 1 && x < OX + NX * VS - 1 && y > OY + 1 && y < OY + NY * VS - 1 && z > OZ + 1 && z < OZ + NZ * VS - 1;
+  const DIRS = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) if (a || b || d) { const l = Math.hypot(a, b, d); DIRS.push([a / l, b / l, d / l]); }
+  const clear = (x, y, z) => {
+    const d = -R(x, y, z); if (d < 0.99) return d;
+    for (let s = 0.75; s < ${reach} + 0.75; s += 0.75) { let m = 1e9; for (const q of DIRS) if (inGrid(x + q[0] * s, y + q[1] * s, z + q[2] * s)) { const e = -R(x + q[0] * s, y + q[1] * s, z + q[2] * s); if (e < 0.99) m = Math.min(m, s + e); } if (m < 1e9) return Math.min(m, ${reach}); }
+    return ${reach};
+  };
   for (const o of ZA) {
+    if (${JSON.stringify(only)} && ZK[o.k] !== ${JSON.stringify(only)}) continue;
     // rock, rockAt: away from the ground, the nearest to rock; gn, n: how many of the checks were near the ground, of
     // all; gLine: the lowest a point of the line is over the drawn ground; gUnder, gDeep: how many points were under
     // it, and the deepest
     const r = { id: ZK[o.k], n: o.list.length / 8 * o.parts, rock: -9, rockAt: '', low: 1e9, lowAt: '', lowDrawn: false, fly: 1e9, view: 1e9, rad: 0,
-      checks: 0, gn: 0, gLine: 1e9, gLineAt: '', gUnder: 0, gDeep: 0, gDeepAt: '' };
+      checks: 0, gn: 0, gLine: 1e9, gLineAt: '', gUnder: 0, gDeep: 0, gDeepAt: '', clear: [], clearAt: [] };
     for (let i = 0; i < o.list.length; i += 8) for (let p = 0; p < o.parts; p++) for (let t = 0; t < ${minutes * 60}; t += 0.5) {
       F[TIME] = t; o.at(o.list, i, p);
       const rad = ZP[7] * ${room}; r.rad = ZP[7];
+      if (${reach}) { const a = i / 8, c = clear(ZP[0] + ZP[3] / 2, ZP[1] + ZP[4] / 2, ZP[2] + ZP[5] / 2); if (!(r.clear[a] <= c)) { r.clear[a] = c; r.clearAt[a] = t; } }
       // sideways: level, across the line (or along x where the line stands upright)
       let sx = -ZP[5], sz = ZP[3]; const sl = Math.hypot(sx, sz); if (sl > 1e-6) { sx /= sl; sz /= sl; } else { sx = 1; sz = 0; }
       // near the ground: the middle of the line less than ${NEAR} m over the drawn ground (or in it)
@@ -111,7 +128,7 @@ const rows = JSON.parse(await c.w(`(() => {
   F[TIME] = t0;
   return JSON.stringify(out);
 })()`));
-if (!rows.length) console.log('This era has no animals that move.');
+if (!rows.length) console.log(only ? `This era has no animals of the exhibit ${only}.` : 'This era has no animals that move.');
 for (const r of rows) {
   // rock() counts in metres from the rock, below zero in water, and knows no more than one metre either way. The room
   // asked for away from the ground: 5 cm, or a quarter of the radius for an animal so small that it is meant to swim
@@ -122,6 +139,7 @@ for (const r of rows) {
   if (r.gn) parts.push(`near the ground in ${(share * 100).toFixed(0)} % of the checks: ` + (r.gUnder ? `${r.gUnder} points UNDER the drawn ground, the deepest ${(-r.gDeep * 1000).toFixed(1)} mm${r.gDeepAt}` : `no point under the drawn ground, its line at least ${(r.gLine * 1000).toFixed(1)} mm over it${r.gLineAt}`));
   ok(`${r.id}: ${r.n} paths in open water${r.gn ? ' and on top of the ground' : ''}, with ${room} times its radius of ${r.rad.toFixed(3)} to the sides and above`, fine, parts.join('; '));
   console.log(`      lowest over the ground: ${r.lowDrawn ? (r.low * 1000).toFixed(1) + ' mm (drawn ground)' : (r.low * 100).toFixed(0) + ' cm'}${r.lowAt}`);
+  if (r.clear.length) console.log(`      water round it, the least on its way (looked for up to ${reach} m): ` + r.clear.map((c, a) => `animal ${a}: ${c >= reach ? reach + ' m or more' : c.toFixed(1) + ' m after ' + r.clearAt[a] + ' s'}`).join(', '));
   console.log(`      nearest to the flight path: ${r.fly.toFixed(1)}, to a viewpoint: ${r.view.toFixed(1)}${Math.min(r.fly, r.view) < r.rad + 1.5 ? '   <-- it can come in front of the lens' : ''}`);
 }
 const logs = c.news(); console.log(logs.length ? 'console:\n' + logs.join('\n') : 'console: no messages');

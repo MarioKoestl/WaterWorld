@@ -455,3 +455,109 @@ model column is the mouth shut. Model figures are for a fish of 3.4 m.
 - The cheek seam of the shader is gone (the plate is a form now). The far mesh has 7,700 triangles, the near one
   62,300.
 
+## Version 4, corrections D-4 (2026-12-04)
+
+After `docs/briefs/qa/devonian.md`, D-4. Where this differs from the lists above, this holds.
+
+- The hooks are blades: 0.0145 from front to rear and 0.0096 thick at the root (e), their section a lens with a
+  ridge in front and a sharp edge behind. The left one is 7 % shorter with its point chipped off (e).
+- The fangs of the lower jaw, measured off Fig. 3C again: 0.0134 from front to rear at the base (16 px), their
+  point 0.0185 above the notch behind them (22 px, 6.3 cm). They stand 0.0065 from the middle, nearer to it than
+  the hooks (0.014), and right behind them (e: no view from the front in the paper).
+- The lower jaw is two bones that run together to the front: 0.038 wide at the fangs (not more than one and a
+  half times the distance between the hooks, 0.028), widening from s 0.03 to the width of the cheeks at 0.085
+  (e). Its bone stands out of the skin by 0.0065 down to a lower edge 0.011 to 0.015 above the under side of the
+  jaw; under that edge is the skin of the throat, which hangs 0.003 to 0.004 lower than before (e).
+- The second blade of the upper jaw (PSG) is a piece of its own: a plate from s 0.022 to 0.057 that hangs from
+  the roof of the mouth along the outside of the lower jaw, its front edge steep, 0.0115 below the edge of the
+  skull at its deepest (Fig. 3C: 14.2 cm long, 3.6 cm deep; the model 11.9 and 3.9 cm), 0.006 thick at the root
+  (e). The edge of the skull itself carries only a rim.
+- The cheek plate is a field that stands out by 0.0026 with a low step all round it; the rim of the orbit stands
+  out by 0.0042 (e).
+- The gill opening is 0.002 wide at the joint and 0.013 low on the side (e).
+- Bone is matte and stained brown, pale only where it is worn: toward the points and along the cutting edges (e).
+- Which way is "out" at the edge of the lower jaw is taken from that edge as it runs from ring to ring, not from
+  the skin the jaw was cut from: at one ring that pointed backward and pushed the floor of the mouth through the
+  skin, as small dark flaps outside the jaw. The floor of the mouth leaves its edge going in before it goes down.
+- Shut, the gill opening shows one soft shade under the rear edge of the cheek, over the outer 45 % of the
+  slope. Its dark inside with the gill arches shows only where the skin there is pulled to more than about twice
+  its area at rest (the head lifted for the strike) (e).
+
+## Version 4, the plates of the jaws, D-6 (2026-12-05)
+
+Sources: Lebedev, Engelman and others 2023 (Diversity 15(5):648, read through a summary) and the skeletal drawing
+from the front on Wikimedia Commons, both named in `docs/briefs/qa/devonian.md`, D-6. All widths below are read
+off that drawing by eye (e).
+
+- The front upper plate is a broad, thick triangle: 0.025 wide at its root (half its height), 0.0145 from front
+  to rear; the roots of the two meet at the middle line, their points are 0.017 apart. A second, smaller point
+  at its outer rear, 0.017 long, its root one with the root of the large one; the second plate follows behind.
+- The lower plate is one piece: its front end is the point (0.021 above the gum, broad at its foot), behind the
+  notch one bevel with two low points toward the rear. No separate fang. The point closes between the two
+  points of the upper plate of its side.
+- The gill opening at rest is 0.0015 wide at the joint and 0.006 low on the side (e).
+- Jaw (all e, chosen to be seen): a hunt every 18 to 30 s; the mouth begins to open 0.6 s before the snap, is
+  wide for 0.3 s and shuts in 0.18 s; a yawn every 40 to 80 s; between them it works by up to 12 degrees.
+
+## Version 4, the plates as a beak of bone, D-7 (2026-12-05)
+
+How much bone showed in life is not known (E2024: "partially exposed"). Chosen here: more than in its figure 4,
+so that the mouth reads as a beak. All measures are estimates (e), in body lengths.
+
+- The skin of the snout ends at a gum line 0.0085 above the edge of the skull in front, 0.005 at the corners;
+  below it bare bone from corner to corner, with a seam at the middle.
+- Behind the front plates the edge of the skull carries a hanging blade, 0.0135 at s 0.034, 0.007 at the corner.
+- The lower jaw is bare bone for 0.018 below its gum line in front (about two thirds of its depth there),
+  thinning to a rim of 0.002 by s 0.06. The lower point stands 0.0185 above the notch (Fig. 3C: 6.3 cm).
+- A front plate has two nearly flat outer faces meeting in a ridge and a hollowed inner side, 0.019 from front
+  to rear at the root; the left one is 6 % narrower and shorter. Bone is darkest at the gum, streaked, pitted.
+
+
+## Version 4, the jaw in a loop, D-8 (2026-12-05)
+
+Two rounds with the critic (`docs/briefs/qa/devonian.md`, D-8). **It failed both rounds** (round 2: J2 to J6
+yes; the verdicts are in `tools/out/qa/devonian/verdicts.md`), and the loop ended there: the jaw is not done.
+References, in `tools/out/ref/dunkleosteus/` with `SOURCES.txt`: E2024 figures 3 and 4 (CC BY 4.0) and the
+skeletal drawing from the front on Wikimedia Commons (user EvolutionIncarnate, own work, CC0: a user's
+reconstruction, after which specimens is not said). All measures are in body lengths; (e) is an estimate.
+
+Chosen:
+
+- **The mouth is shut at rest.** The mesh is the shut mouth, the rest opening of D-3 is gone, the jaw works by up
+  to 6 degrees (D-6 had 12). Snap, chewing and yawn as before.
+- **A front upper plate (ASG) is one solid that wraps the blunt snout**, from the seam at the middle to x 0.038,
+  hanging flush from the edge of the skull, 0.0068 thick at its root (e). Its lower outline: plain at -0.018 to
+  -0.019 between the two points; ONE point per plate, its outer lower corner, at x 0.0206 down to -0.044 (the
+  16 cm of Fig. 3C; the left one 0.0035 shorter); behind the point the outline rises in one straight line to a
+  notch, where the plate ends 0.006 below the edge of the skull. Where the point stands across the jaw is read
+  off the drawing from the front by eye (e). The small second point (D-6: at the outer rear; in the drawing:
+  near the middle) was built in round 1, read as a tooth of its own, and is left out: what is left of it is the
+  notch.
+- **The pair of plates spans 0.076, about 38 % of the head's width; the drawing has about 29 %.** The snout of
+  the model is blunter than the drawn one, and the plate follows it. Known difference, not corrected.
+- **The upper blade behind the notch** (PSG and what follows to the corner of the mouth) hangs 0.006 at the
+  notch and 0.0135 from s 0.018, less toward the corner (e, as in D-7). Flat outer face, edge at the outer side.
+- **The lower jaw is as wide as the skull**, less 0.006 to 0.008 for the blades (D-4's narrow V is withdrawn, as
+  D-6 said), blunt in front and 0.0055 behind the front plates (e: no source for the gap).
+- **The lower plate (IG) is a deep solid blade**: the skin of the jaw ends 0.030 below the line of the mouth
+  along the front half (Fig. 3C: the plate 9 cm deep in front, 0.027) and the plate runs out to nothing at
+  s 0.075 (thin rear part: Lebedev and others 2023); 0.039 round the front. Its edge stands 0.008 to 0.010 above
+  the lower edge of the upper plates and inside them. It rises into a point at the corner of the jaw, in the
+  notch behind the upper point. That point is lower than in Fig. 3C: it cannot be higher than the roof of the
+  mouth of the model (e). Between the two upper points the lower plate is high too, hidden behind them; behind
+  each upper point its edge is low, so that the point passes it when the mouth opens. That low place is a
+  need of the model (the joint of the jaw lies low, so the jaw front swings forward as it opens), not a source.
+- **Bone**: one tone from the gum line to the edge on solids and on the skin next to them, dark only at the
+  gum, short uneven streaks, stains, finer pits, no gloss; the snout over the gum line paler and matte; the
+  front of the lower jaw painted as bone down to the chin (the drawing has the lower plates tall there). How
+  much bone showed in life is not known (E2024: "partially exposed"): a choice, as in D-7.
+
+What the critic still found in round 2, uncorrected: dark slots beside the far point and a seam where plate and
+head meet; the lower jaw reads as a smooth lip without a cutting rim, and has no forward blade rising to meet
+the upper point as the IG of Fig. 3C has; the upper point is a straight strip from the side, not a curved hook;
+the upper blade has a hard bright edge and the chin field is smooth like wax; the lower rim, open, looks like
+a ribbon. Also open: the far mesh and the passing of the plates on opening were checked only in a software
+preview.
+
+A fault older than D-8, found and corrected: two of the four blades of the jaws were wound inward (the test for
+it compared two rows of vertices that lie on each other).

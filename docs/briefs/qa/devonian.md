@@ -263,3 +263,371 @@ From the side (`head.png`), where it is weakest:
 
 No critic. The same three pictures, and `head.png` once more with the camera a little below the animal. Then
 Claude in the chat, then Mario, who has yet to see it swim and strike in the game.
+
+### D-5. The motion (Mario, 2026-12-04, after seeing it in the game)
+
+Mario: the jaw moves oddly fast. The swimming is far too static. The range it moves in has to change. And he
+wants specks in the water with a current, as in the Ordovician (section W below). Everything in one go, without a
+stop between: D-4, D-5 and W, in that order.
+
+Why, read in `vsDunkleosteus` and `world.js` (not run):
+
+- **Jaw:** the snap opens in 0.08 s and is over after 0.3 s, as D5 above asked. On the screen that is a flicker.
+  The chewing after it takes 0.7 s a stroke.
+- **Static:** it cruises at 0.35 to 0.9 m/s with one tail beat per half body length: one beat in 4 to 5 s for the
+  large one. The front swings by 2 degrees. Depth changes by 1.5 m. It never glides, never turns hard.
+- **Range:** each one circles a ring of 20 to 30 m radius for ever, in a sea 300 m across and 47 m deep.
+
+All measures below are estimates for the eye, not from a source.
+
+**The jaw.** Nothing in it moves a full stroke in under 0.15 s.
+
+1. The snap: the mouth opens over the last 0.25 s of the chase (skull up, jaw down, cover and cheeks flaring),
+   stays wide for 0.3 s while the animal rams on, shuts in 0.18 s, and the body jolts. (The source has the opening
+   far faster. This is chosen so that one sees it.)
+2. Chewing after it: two or three strokes of 1.6 to 2.2 s, each smaller.
+3. Between hunts: the jaw works slowly, 3 to 4 s for a stroke of a few degrees. Once in one to three minutes a
+   yawn: wide open over 1.5 s, held 1 s, shut over 1.5 s, with the skull lifting.
+4. It breathes all the time: cheek and gill cover move a little, once in 3 to 4 s.
+
+**The swimming.**
+
+5. Cruising at 0.8 to 1.3 m/s, each its own, with the slow swells of speed it has. The stride stays half a body
+   length, so the large one beats once in about 2 s.
+6. The tail shows it: the tip of the tail fin sweeps 0.16 to 0.20 body lengths from side to side, the stalk
+   bends, the fin lags behind the stalk, and the stiff front swings 3 to 4 degrees against it. Print the sweep
+   as built now and after.
+7. It is never the same for long: a glide of 2 to 4 s without a beat every 20 to 40 s; long waves in depth with
+   the nose following the slope; a bank of up to 20 degrees into a turn; the pectoral fins trimming by up to 8
+   degrees; now and then a tight turn of 2 to 3 body lengths in radius where the tail works hard (the source:
+   good at tight turns).
+8. Everything from smooth functions of the time (nothing jumps), each animal with its own clocks.
+
+**The range.**
+
+9. Each one roams most of the sea on a long closed path that wanders: 400 to 700 m long, so a round takes six to
+   ten minutes; within 110 m of the middle; between 6 and 32 m deep and never closer than 4 m to the floor or to
+   rock; passing within 15 m of the start pose about once a round. The three paths differ and cross.
+10. The path bends no tighter than 2.5 body lengths, except in the tight turns of point 7.
+11. The speed over the ground is the speed the tail beats for: print the largest difference between the two
+    along a whole round (target: under 15 %).
+12. The hunts happen along the path as now. The zoo line follows all of it. `ways.mjs` passes.
+
+**Check:** the numbers named above; path length, round time, depth range and the nearest pass to the start for
+each animal; eight pictures of one cruising from above, 0.25 s apart (`swim-0..7.png`); the eight of the strike
+again, now 0.1 s apart.
+
+## W. The water of the Devonian: specks and a current (Mario, 2026-12-04)
+
+As stages J, K and L of `ordovician-life.md`, carried over to this sea. The engine's hooks exist (`snowDrift`,
+`snowSize`, `snowLit`, `SNOWB`, the streaks, `standSway`).
+
+Now (`air.js`, `world.js`): 14,000 specks in the engine's box of 44 m, sinking at 10 cm/s, drifting sideways at
+3.6 cm/s, no gusts.
+
+1. Copy `FLOW`, `gust`, `gustS` and their twins into this era, with a direction of its own.
+2. This is deeper, open water. The specks sink slowly (3 to 5 cm/s) and drift sideways at about 15 cm/s on
+   average. The surge of the gusts is strong in the upper 10 m and fades with depth to a third (estimate).
+3. Ten times as many within 12 m of the diver, in three sizes, faint; drawn as short streaks when they are fast.
+   The haze and the colour of the water stay as they are.
+4. The driftwood at the surface rocks and shifts with the same surge, and what hangs from it streams with it.
+   Anything else that stands or hangs in this sea takes `standSway` with the gust.
+5. No animal changes its path, speed or pose because of the current.
+
+**Check:** specks within 10 m of the camera before and after; the fastest speck in cm/s; two pictures from one
+place, lull and gust (`flow-lull.png`, `flow-gust.png`); `bench.mjs` before and after.
+
+**For all three parts:** no critic. If the context runs short, finish the part in hand, say what is left, and
+stop there. One hand-over at the end.
+
+## D-6. The "teeth" are plates, and the mouth must be seen to open (Mario, 2026-12-05)
+
+Mario, with a picture from the front: it is getting there, and the motion is not bad any more. But it has two
+teeth in front now: are those not really one large plate of bone? And the mouth no longer opens.
+
+He is right about the plates. In his picture two long thin pins hang from the upper jaw with two shorter pins
+between them, each standing free like a nail.
+
+**What the sources say** (checked 2026-12-05):
+
+- Lebedev, Engelman and others 2023, "Structure, Growth and Histology of Gnathal Elements in Dunkleosteus
+  (Arthrodira, Placodermi) ...", Diversity 15(5):648, https://mdpi.com/1424-2818/15/5/648/htm (the first half,
+  read through a summary): two plates on each side above (anterior and posterior supragnathal), one on each side
+  below (infragnathal). The points are projections of the bone of the plate, no teeth; the authors call them
+  odontoids. The lower plates are not fused in the middle and do not touch. The point at the front of the lower
+  plate closes between the points of the front upper plate. The cutting edge runs back behind the lower point;
+  the rear part of the lower plate is thin and carries the jaw muscles.
+- A skeletal drawing from the front, Wikimedia Commons, "Dunkleosteus skeletal posterior and anterior view.png"
+  (https://commons.wikimedia.org/wiki/File:Dunkleosteus_skeletal_posterior_and_anterior_view.png; who drew it and
+  after what was not checked). Claude's reading of it: each front upper plate is a broad triangle, about half as
+  wide at its root as it is tall; the two meet at the middle line at their roots, their tips a little apart, so
+  together they look like a beak split down the middle, about a quarter of the head's width. The two lower
+  plates meet at the middle in front and run back apart; seen from the front the lower jaw spans more than half
+  the head's width. So the estimate of D-4, point 3 (a lower jaw no wider than one and a half times the distance
+  between the hooks) is withdrawn.
+
+**What to build:**
+
+1. **The front upper plates** as broad, thick triangular blades as above, with the large point and a second,
+   smaller one at the outer rear (measure both off figure 3C and the drawing from the front). The root is as wide
+   as the plate and grows out of the snout; the cutting edge of the second plate follows behind it without a
+   gap. No pin anywhere.
+2. **The lower point** is the front end of the lower plate: broad at its foot, passing into the cutting edge
+   behind it in one piece, closing between the two points of the upper plate of its side. A narrow strip of
+   skin between the left and the right plate.
+3. **The cutting edge** behind the points is one worn bevel with a few low points toward the rear, not a
+   crimped rim like a pie crust.
+4. **Why does Mario not see the mouth open?** In `strike-4.png` it opens well. Two suspects, check both: the far
+   mesh beyond 15 m (does jaw and skull move there? print the jaw angle of the far mesh at a snap, and make one
+   picture of a snap from 20 m); and how rare it is: one snap of 0.7 s in 35 to 55 s, one yawn in one to three
+   minutes.
+5. **Let it be seen:** a hunt every 18 to 30 s; the mouth starts to open 0.6 s before the snap, as it closes in;
+   a yawn every 40 to 80 s; between them the jaw works by up to 12 degrees instead of 6.
+6. **Still open from D-4, point 10:** the edge of the gill cover is a raised strap of even width (`head.png`).
+   No band and no welt. And the sleeve inside the cleft shows flat rectangles when it opens (`strike-4.png`):
+   soft folds, no panels.
+
+No critic. `front-shut.png`, `quarter.png`, `head.png`, the strike pictures, and the snap from 20 m. Then Claude
+in the chat, then Mario.
+
+## D-7. Still two teeth, not a beak of bone (Mario, 2026-12-05, after D-6)
+
+Mario, with a picture from the front: "nothing has changed". It has (pins became broad triangles), but his point
+stands: one still sees two fangs. Why, in his picture:
+
+- Only the points come out of dark skin. Nothing of a plate shows above them, and nothing joins them to anything.
+- To their left and right the mouth is an empty dark slot. The second upper plates are not to be seen.
+- The lower plates are a thin pale line, and the lower points low humps.
+- The points are smooth, even cones in one cream tone.
+
+How much bone showed in life is not known. E2024 has the plates "partially exposed" and draws one pale hook and
+a pale lower jaw (figure 4). The skull, and the drawing from the front named in D-6, show what Mario expects:
+blades of bone all round the mouth, the points being their corners. Chosen here, as our reconstruction: more of
+the plates shows than in figure 4, so that the mouth reads as a beak.
+
+1. **One band of bone along the whole upper jaw.** The skin of the snout ends in a gum line across the front,
+   well above the points. Below it the front plates show as plate: a band of bone about as tall as the point is
+   long, the two joined at the middle by a seam, the notch between them only in the lower part. Sideways the
+   band runs on without a break into the second plates, whose blades hang below the gum to the corners of the
+   mouth, lower toward the back. From the front: one pale edge of bone from corner to corner, with two large
+   points in the middle and a small one beside each.
+2. **The lower plates show as plates:** bare bone from the cutting edge down for more than half the jaw's depth
+   at the front, thinning to a rim by the middle of the jaw. The lower points at the height figure 3C gives
+   them, rising between the upper points and seen from the front.
+3. **No empty slot beside the points** when the mouth rests: upper and lower blade nearly meet all along, as
+   shears do. The few degrees of rest opening stay.
+4. **Faces, not cones.** A front plate has a nearly flat outer face, a ridge, and a hollowed inner side; its
+   point leans a little inward and back. The two are not mirror images to the millimetre.
+5. **Bone that has worked:** matte, stained ivory to brown, darkest at the gum, with fine lengthwise streaks and
+   pits, paler only where it is worn at edge and tip, a chip here and there.
+
+**Check:** a table of the model against the drawing from the front: width of the pair of front plates against
+the width of the head (drawing: about a quarter), root width against height of a plate (about a half), height of
+bare bone on the lower jaw. `front-shut.png`, `quarter.png`, `head.png`. No critic. Claude in the chat, then
+Mario.
+
+## D-8. The jaw in a loop (Mario, 2026-12-05, after D-7)
+
+Mario, with a picture from the front quarter: still the two teeth; it does not get better; we need an agent that
+checks it itself. Agreed. This part runs as "The loop" of `quality-gate.md`.
+
+First, what cannot change: the animal has two large points above. Each front upper plate ends in one, in every
+skull and in both drawings. They will stay. What makes them teeth in the model, in Mario's picture:
+
+- **The mouth stands open,** so the points hang free in front of a dark hole. That came from D-3, point 7, and
+  from the 12 degrees of D-6. In the skull drawings the jaw is shut and the points lie on the lower plates, bone
+  on bone.
+- **Each point is a narrow dagger** with dark gaps beside it; the small second points stand as teeth of their own.
+- **The band of bone above is 3 cm** and the same tone as the lip, so one does not read it as the plate.
+
+**The target:**
+
+1. **At rest the mouth is shut.** The lower plates lie up against the upper ones. The upper points lie outside,
+   in front of the lower plates; the lower points sit between them. No dark hole. D-3, point 7 is withdrawn; the
+   working strokes go back to 6 degrees. Snap, chewing and yawn open it as now.
+2. **Plate and point are one shape:** from the gum line the outline of a front plate runs down and inward in
+   one line to the tip, without a shoulder where "the tooth begins". The small second point is a notch in that
+   outline, not a tooth beside it.
+3. **Shut, the front of the mouth is one field of bone:** upper plates over lower plates, edges meeting like
+   shears from corner to corner.
+4. **The snout over the gum line** between the nostrils and the plates: thin skin over bone, paler and matte, so
+   that the plate seems to go on upward under it. The nostrils stay where they are.
+5. Bone as D-7, point 5. The pits finer: they read as coarse dots.
+
+**Reference pictures** into `tools/out/ref/dunkleosteus/` with `SOURCES.txt`:
+
+- E2024, figures 3 and 4 (CC BY 4.0, Russell K. Engelman, Palaeontologia Electronica 27(3):a45):
+  https://palaeo-electronica.org/content/images/1343/figure3.jpg and `figure4.jpg` beside it.
+- The drawing from the front named in D-6: check its licence and author on its page on Wikimedia Commons first;
+  save it only if the licence allows, else leave it out and say so.
+
+**Questions of the brief for the critic** (they decide the verdict; pictures: `front-shut.png`, `quarter.png`,
+`head.png`, and `front-open.png` for the last question):
+
+- J1. From the front, mouth shut: does one read two or four separate teeth standing in a dark mouth?
+- J2. Is there dark space beside or between the points with the mouth shut?
+- J3. Does any point look set into the jaw (a shoulder, a seam, another tone at its root) instead of being the
+  corner of a plate?
+- J4. Are the lower plates hard to find as plates of bone?
+- J5. Next to the references: does the outline of the jaws differ plainly from the skull's? Name the largest
+  difference.
+- J6. Does the bone look like plastic, wax or soap?
+- J7. Mouth open: do the plates look like loose teeth round a hole?
+
+Two rounds at most (Mario, 2026-12-05). Living models as in section D. Run `ways.mjs` and `bench.mjs` once at the end.
+
+## T. `titanichthys` at the quality of the Dunkleosteus (Mario, 2026-12-05)
+
+Mario, 2026-12-05: he is happy with the Dunkleosteus now. Titanichthys is next: it does not look nice either and
+is to be raised the same way. Built with Fable, as a loop ("The loop" in `quality-gate.md`), two rounds at most.
+
+Claude has not seen the present animal: the turntable pictures on disk are of 2026-11-19 and do not show it
+close. The table below is read from `swimmers_titanichthys.js` and `world.js` (not run). So the work starts
+with T0.
+
+**This section wins** over `titanichthys-build.md`, `titanichthys-feeding.md` and `devonian-giants-motion.md`
+where they differ. The measures of the mesh and of `docs/research/devonian/titanichthys.md` stay.
+
+### What the sources say (checked 2026-12-05 through summaries of the text, so these are paraphrases)
+
+BR2017 is Boyle and Ryan 2017, "New information on Titanichthys (Placodermi, Arthrodira) from the Cleveland Shale
+(Upper Devonian) of Ohio, USA", Journal of Paleontology 91(2), https://doi.org/10.1017/jpa.2016.136 (copyright
+The Paleontological Society: no picture of it may be saved).
+
+- "Diagnosis": the head shield large and flattened from above, its length 0.5 to 0.54 of its width; thin plates,
+  1 to 10 mm; the lower jaw bones long and slender for the head, without cusps and without denticles.
+- "CMNH 50319. Head shield": largest width 1116 mm. The paper calls this animal a subadult.
+- "Inferognathal": about 610 mm long, slightly bowed, the front part curving down and inward; no denticles and
+  no wear marks from meeting the upper plates.
+- "Superognathals": one rear upper plate is known, sickle-shaped, about 0.5 mm thick, about 16 % as long as the
+  lower jaw bone. No front upper plate is known for certain.
+- "CMNH 5068. Sclerotic": the bony ring of the eye about 35 mm across outside (if it had four plates), about
+  13 mm inside. The species diagnosis names proportionally small orbits.
+- The diagnosis gives adults of over 5 m. Engelman 2023 puts the genus at about 4.1 m (after Wikipedia,
+  "Titanichthys", lead; the paper itself not read today). The model keeps 4.1 m.
+
+C2020 is Coatham, Vinther, Rayfield and Klug 2020, "Was the Devonian placoderm Titanichthys a suspension
+feeder?", Royal Society Open Science 7:200272, https://pmc.ncbi.nlm.nih.gov/articles/PMC7277245.
+
+- Abstract: the jaws were ill suited for biting and crushing and well suited for ram feeding with a gaping mouth.
+- "Introduction": jaws long and narrow, no teeth, no shearing surface, fit only to funnel water into the mouth;
+  the orbits small for the skull; no filter structure has ever been found (gill arches of placoderms are rarely
+  preserved).
+- "Placoderm specimens": a left lower jaw bone of Ti. termieri, 96 cm without its tip; the front part thicker,
+  the rear a blade that is narrow from side to side and tall.
+- "Discussion": the lower jaw bone more than twice as long as that of a Dunkleosteus of like size; long to make
+  the mouth cavity large.
+
+Not in a source: the colour, the gills and rakers, how wide the mouth opened, how fast it swam, the body behind
+the armour (taken from Amazichthys, as before).
+
+### The present animal against the Dunkleosteus as Mario passed it
+
+| | Dunkleosteus now | Titanichthys now (read in the code) |
+|---|---|---|
+| Skin and light | `skinTone`, `skinLive`, `skinRelief` of `S_SEA` | its own `titanCrackle` and `titanLight` of 2026-11-19 |
+| Tone | uneven at three sizes | one plain slate tone, the recipe that read as plastic elsewhere |
+| Eye | `eyeIris` | its own small dot in a ring |
+| Sizes | 3.1, 3.5 and 4.1 m | both 4.1 m |
+| Range | a path of 400 to 700 m through most of the sea | a ring of 22 to 32 m radius, 6 to 14 m deep |
+| Pace | 0.8 to 1.3 m/s, a beat per half body length | 0.40 to 0.60 m/s, a beat per 0.7: one beat in about 6 s |
+| Far mesh | yes, from 15 m | none: 28,000 triangles at any distance |
+| Zoo line | | allocates in every frame (reported 2026-12-04) |
+
+### What to build
+
+Lengths in body lengths (TL). Marked (e) is our estimate.
+
+**T0. Before.** Render the animal as it is with `--qa` into `tools/out/qa/devonian/titanichthys/before/` and
+leave those pictures alone afterwards. Add to the table above what the pictures show and the code did not.
+
+**T1. Surface and light.** Write `fsTitanichthys` new, on the functions `fsDunkleosteus` uses now, with this
+animal's own numbers. `titanCrackle` and `titanLight` go. Colour (e, no source): a dark slate grey above passing
+softly into a paler belly, armour and skin nearly one tone, no pattern; plainly not the brown of the
+Dunkleosteus. The plates are thin (1 to 10 mm): they show as low steps and fine seams under the skin, less than
+on the Dunkleosteus. A few scars, different on each animal (e).
+
+**T1b. The fins** (Mario, 2026-12-05: "especially the fins look plastic"). Now they are wings of one smooth tone
+with a clean rear edge. A fin is living tissue, as on a shark (e, nothing of it is preserved but outlines):
+
+- The skin of the body runs on over the root without a border: the same tone, the same relief, fading outward.
+- Thick and fleshy at the root, thin at the rear edge. Against the light the outer third lets a little light
+  through; the root does not.
+- Faint streaks along the rays in the outer half, as form, not as painted lines. The rear edge slightly uneven,
+  with a nick or two, different on each animal.
+- Matte. No broad highlight anywhere on a fin. Darker toward the tip, uneven like the skin.
+- One function for this in `S_SEA`, so that the other animals of this sea can take it later.
+- The fins of the Dunkleosteus take it too (Mario, 2026-12-05): their surface only, with its own tone. Their
+  shape, their places and their motion stay. One picture of them as `fin.png` in its folder; T-9 is asked for
+  both animals.
+
+**T2. The head** is what tells it from the Dunkleosteus: from above about twice as wide as long, 0.27 TL wide,
+low, the snout one broad blunt arc. Check the mesh against that from `head-top.png` and print length and width.
+The gill cover overlaps the trunk armour as on the Dunkleosteus (a cover, not a gap).
+
+**T3. The mouth.**
+
+- Shut: a long line from the snout to the corner far back under the head, the lips of soft skin, no bone to be
+  seen but the thin edge of the lower jaw bone at the front (e). No tooth, no cusp, no blade, no whisker.
+- Open: a scoop far wider than tall, the whole width of the head. The lower jaw drops as one broad bowl with the
+  cheeks stretched between the lips, so that nowhere one sees through between jaw and head. The lower jaw bones
+  lie along its rim: slender, the rear a tall thin blade, the front thicker and bent down and inward.
+- Inside as now (wet flesh, five gill arches with rakers, an estimate after basking sharks), with the new light.
+  One must see into it from the front and from the front quarter: no black hole, no flat disc.
+- In a feeding run the gill covers lift and the cleft stands open, wider below (e): the water has to leave.
+
+**T4. The eye.** Small, as the source has it: a bony ring 0.0085 TL across, in it a dark eye with `eyeIris`. The
+ring a little paler than the skin and standing out, so that one finds the eye from 3 m.
+
+**T5. Two animals, two sizes** (e, agreed by Mario, 2026-12-05): 3.6 m and 4.1 m, each with its own marks and a slightly
+different tone.
+
+**T6. The motion.** A slow, steady giant: no burst, no tight turn, nothing sudden.
+
+1. Each one roams most of the sea on a long closed path of its own, made as the paths of the Dunkleosteus
+   (`dunkWay`): 400 to 700 m long, within 110 m of the middle, between 4 and 22 m deep (e: a filter feeder
+   keeps to the upper water), never closer than 4 m to the floor or to rock, bending no tighter than 4 body
+   lengths. The paths differ from each other and from those of the three Dunkleosteus.
+2. Cruising at 0.7 to 0.9 m/s (agreed by Mario, 2026-12-05), each its own, with the slow swells it has. In a feeding run
+   faster by 0.2 to 0.4 m/s (Mario's choice of 2026-11-19 stays; a basking shark does the opposite). The timing of the
+   runs, the swallowing and the breathing stay as `titanichthys-feeding.md` has them.
+3. One tail beat per half body length. The tip of the tail fin sweeps 0.14 to 0.18 TL from side to side, the
+   fin lags behind the stalk, the stiff front swings 2 to 3 degrees against it. Print the sweep before and
+   after.
+4. Long waves in depth with the nose following the slope; a bank of up to 10 degrees into a turn; the pectoral
+   fins trim by a few degrees and stand further out in a run, as now.
+5. The speed over the ground is the speed the tail beats for: print the largest difference along a whole round
+   (target: under 15 %).
+6. Everything from smooth functions of the time; each animal its own clocks. The zoo line follows all of it and
+   allocates nothing per frame. `ways.mjs` passes.
+
+**T7. A far mesh** as the Dunkleosteus has one, if `bench.mjs` shows a gain.
+
+**Living models** for the critic and the builder: a basking shark for the gaping mouth, the flared gills and the
+steady pace; a whale shark for the broad flat head seen from above; the head of a sturgeon for thin bone under
+skin. The shape comes from the fossil.
+
+**Reference pictures** into `tools/out/ref/titanichthys/` with `SOURCES.txt`: figure 1 of C2020 (the lower jaw
+bone), if the page of the paper names a licence that allows it; pictures of a skull or head shield from
+`Category:Titanichthys` on Wikimedia Commons, each only if its own licence allows. None of BR2017. If nothing
+may be saved, say so and go on without.
+
+**Pictures:** `--qa` with `body`, `head`, `diver`, `skin`, `eye`, and besides `head-top.png`, `front-shut.png`,
+`front-open.png`, `quarter-open.png` (from the front quarter in a run), `fin.png` (a pectoral fin and the tail
+fin, close, lit from behind), `swim-0..7.png` from above 0.25 s apart, and eight of the start of one run from the
+side, 0.5 s apart (`run-0..7.png`).
+
+**Questions of the brief for the critic** (they decide the verdict; yes is a fault):
+
+- T-1. Does the skin look like plastic, wax, dried mud or tiles?
+- T-2. Is the body one flat tone, without light and shade showing that it is round?
+- T-3. From above: is the head narrow or deep like the head of an ordinary fish, instead of broad and flat?
+- T-4. Mouth open: is the inside a black hole or a flat coloured disc?
+- T-5. Mouth open: does the lower jaw look like a lid on a hinge (a flat paddle, a gap beside it, no cheeks)?
+- T-6. Is there anything one reads as a tooth, a fang, a blade or a whisker?
+- T-7. Does one fail to find the eye in `head.png`?
+- T-8. Beside `tools/out/qa/devonian/dunkleosteus/body.png`: does it look like the same animal again?
+- T-9. Do the fins look like moulded plastic: one smooth tone, a clean highlight, a hard border at the body?
+
+Two rounds at most. Verdicts word for word into `tools/out/qa/devonian/verdicts.md`. `ways.mjs` and `bench.mjs`
+once at the end. Update the research note. Then stop: Claude in the chat looks, then Mario.

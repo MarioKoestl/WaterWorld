@@ -125,4 +125,5 @@ These change the engine. One Claude Code instance at a time, in this order.
   2026-11-24.
 - [ ] **21. The Devonian at the quality of the Ordovician.** `qa/devonian.md`. First section D: Dunkleosteus,
   version 3 (the head new, the shader new, the strike with the skull lifting, three sizes). Built with Fable. Then
-  the other animals, one section each. Mario, 2026-12-03.
+  the other animals, one section each. Mario, 2026-12-03. Dunkleosteus passed Mario's look on 2026-12-05;
+  next is section T, Titanichthys, as a loop of two rounds.

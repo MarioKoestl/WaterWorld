@@ -9,8 +9,8 @@ const GONIATITE = kind({ mesh: () => meshGoniatite().build(), wgsl: S_GONIATITE,
 const CLADOSELACHE = kind({ mesh: () => meshCladoselache().build(), wgsl: S_CLADOSELACHE, vs: 'vsCladoselache', fs: 'fsCladoselache' });
 const STETHACANTHUS = kind({ mesh: () => meshStethacanthus().build(), wgsl: S_STETHACANTHUS, vs: 'vsStethacanthus', fs: 'fsStethacanthus' });
 const CTENACANTHUS = kind({ mesh: () => meshCtenacanthus().build(), wgsl: S_CTENACANTHUS, vs: 'vsCtenacanthus', fs: 'fsCtenacanthus' });
-// (beyond 15 m its simpler mesh. It swims a wide round, so it says itself where it is; the dead one lies where its
-// first three floats say)
+// (beyond 15 m its simpler mesh. It roams the sea on a path of its own and its first floats say nothing of where it
+// is, so it says that itself; the dead one lies where its first three floats say)
 const DUNKLEOSTEUS = kind({ mesh: () => meshDunkleosteus().build(), lod: () => meshDunkleosteus(1).build(), lodFrom: 15,
   where: (a, i) => { if (abs(a[i + 5]) < 0.001) { ZP[0] = a[i]; ZP[1] = a[i + 1]; ZP[2] = a[i + 2]; } else zooDunkleosteus(a, i, 0); },
   wgsl: S_DUNKLEOSTEUS, vs: 'vsDunkleosteus', fs: 'fsDunkleosteus' });
@@ -145,20 +145,21 @@ function makeWorld(W) {
   deadOnFloor(ctenacanthusArr, 1, 1.4, 1.8, 0.041, 526);
   CTENACANTHUS.data = new Float32Array(ctenacanthusArr);
 
-  // --- Dunkleosteus: three armoured giants, each on its own wandering path (qa/devonian.md, D6 and D7). Three sizes,
-  // from the largest known to a typical adult (E2024: 3.0 to 3.4 m typical, about 4.1 m the largest), and each its
-  // own pace: the smaller, the quicker (the factors are a choice)
+  // --- Dunkleosteus: three armoured giants, each roaming most of the sea on a long path of its own (qa/devonian.md,
+  // D-5 and D7; the paths, with the three sizes, are DUNK_WAYS in its file). Each its own pace, within 0.8 to 1.3 m/s
+  // with its swells: the smaller, the quicker (a choice). One tail beat per half body length, so the large one beats
+  // once in 2 s. Instance: where its path begins in the table, how many points it has, the metres from one to the
+  // next, the metres along it at time 0, then seed, speed (above 0: the way round is the path's), length, seed2
   rseed(380);
-  const dunkleArr = [], dunkleZoo = [], dunkleSize = [4.1, 3.5, 3.1], dunklePace = [1, 1.3, 1.65];
+  const dunkleArr = [], dunkleSpeed = [1, 1.04, 1.08], dunklePass = [50, 215, 370];
   for (let i = 0; i < 3; i++) {
-    const a = rr(0, TAU), r0 = rr(12, 40);
-    const cx = cos(a) * r0, cz = sin(a) * r0;
-    const cy = rr(-8, -16), R = rr(20, 30);
-    const spd = rr(0.35, 0.55) * (rnd() < 0.5 ? 1 : -1) * dunklePace[i];   // cruising speed in m/s, the sign is the direction
-    const sd = rnd(), sd2 = rnd();
-    dunkleArr.push(cx, cy, cz, R, sd, spd, dunkleSize[i], sd2);
-    dunkleZoo.push(cx, cy, cz, R, sd, spd, dunkleSize[i], sd2);
+    for (let q = 0; q < 6; q++) rnd();     // (what its first path drew: so its seeds stay, and with them its marks and its tone)
+    const w = DUNK_WAYS[i], sd = Math.fround(rnd()), sd2 = rnd(), len = w.n * Math.fround(w.h);
+    // it starts where it comes past the first test pose after dunklePass seconds, for the first time
+    const off = w.pass - dunkZooDist(sd, dunkleSpeed[i], dunklePass[i]);
+    dunkleArr.push(w.o, w.n, w.h, off - len * floor(off / len), sd, dunkleSpeed[i], w.size, sd2);
   }
+  const dunkleZoo = new Float32Array(dunkleArr);
   deadOnFloor(dunkleArr, 1, 4.1, 4.1, 0.070, 527);
   DUNKLEOSTEUS.data = new Float32Array(dunkleArr);
 
@@ -177,8 +178,11 @@ function makeWorld(W) {
   deadOnFloor(titanArr, 1, 4.1, 4.1, 0.085, 528);
   TITANICHTHYS.data = new Float32Array(titanArr);
 
-  // --- drifting particles: many, the water is thick with dead plankton
-  W.snow(14000);
+  // --- drifting particles: many, the water is thick with dead plankton. 23,000 of them in a box of 24 m round the
+  // diver (SNOWB in air.js) where 14,000 were in one of 44 m: ten times as thick in the twelve metres one sees
+  // them in (qa/devonian.md, section W). Their own random numbers, so that nothing else depends on how many
+  rseed(395);
+  W.snow(23000);
 
   // --- zoo: the driftwood, the fish and the floor
   zooMove('driftwood', WOOD.data, zooDrift, 8);
@@ -188,7 +192,7 @@ function makeWorld(W) {
   zooMove('cladoselache', new Float32Array(cladoselacheZoo), zooCladoselache, 8, 2);
   zooMove('stethacanthus', new Float32Array(stethacanthusZoo), zooStethacanthus, 6, 2);
   zooMove('ctenacanthus', new Float32Array(ctenacanthusZoo), zooCtenacanthus, 8, 2);
-  zooMove('dunkleosteus', new Float32Array(dunkleZoo), zooDunkleosteus, 12, 2);
+  zooMove('dunkleosteus', dunkleZoo, zooDunkleosteus, 12, 2);
   zooMove('titanichthys', new Float32Array(titanZoo), zooTitanichthys, 12, 2);
   backdrop('floor', -60, -45, -60, 60, -45, 60, 8, 80);
 }

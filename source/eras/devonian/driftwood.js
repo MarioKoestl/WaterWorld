@@ -1,8 +1,10 @@
 // ============================================================================
 // devonian: driftwood — trunks of the first trees, floating and sunk
 // ============================================================================
-// Two floating logs drift slowly near the surface. Three sunk logs lie half-buried on the floor at -45 m.
-// All five are one kind with the same mesh; the vertex shader checks i.b.y to decide floating (>0) vs sunk (0).
+// Floating logs drift slowly near the surface, sunk logs lie half-buried on the floor at -45 m (world.js says how
+// many). A floating log rocks and shifts with the gusts of the current (air.js), and the sea lilies that hang from
+// it stream with them; a sunk one lies still.
+// All are one kind with the same mesh; the vertex shader checks i.b.y to decide floating (>0) vs sunk (0).
 // Instance: a.xyz = centre of orbit (floating) or position (sunk), a.w = orbit radius (floating) or yaw (sunk).
 // b.x = initial phase (floating) or tilt (sunk), b.y = drift speed (>0 floating, 0 sunk), b.z = size, b.w = seed.
 // See CLAUDE.md, "adding an animal" — these are not animals, but the same five parts apply.
@@ -184,7 +186,7 @@ const S_WOOD = /*wgsl*/`
 // sunE, vol, shadow1). This text has not been compiled: run node tools/wgsl.mjs devonian first.
 // Instance (unchanged): a.xyz = centre of the circle it drifts on (floating) or its place (sunk), a.w = radius of the
 // circle (floating) or yaw (sunk). b.x = phase (floating) or tilt (sunk), b.y = drift speed (> 0 floating, 0 sunk),
-// b.z = size, b.w = seed. zooDrift repeats the path: it does not change.
+// b.z = size, b.w = seed. zooDrift repeats the path, with the shift of the surge (qa/devonian.md, section W).
 // lt carries aux (the shadow of the sun is taken in the fragment shader), and sd carries the seed plus 10 for a sunk
 // log. v3 (2026-11-19, driftwood-matte.md): the bark furrows are in the mesh (woodFurrow repeats them), the wood is
 // matte, the furrows and cracks lie in shade.
@@ -225,34 +227,33 @@ fn woodRotZ(p: vec3f, a: f32) -> vec3f {
   let t = g.cam.w; let sz = i.b.z; let sd = i.b.w; let lt = i.n.w;
   let floating = step(.000001, i.b.y);
   var l = i.p; var nm = i.n.xyz;
-  // ---- the crinoids: each sways about the place where it holds on, trails a little behind as the log drifts, and its
-  // arms open and close slowly like a fan that sieves the water. On a sunk log they are gone (folded into one point)
-  if (lt > .58) {
-    let k = i32(round((lt - .60) / .024)); let C = woodCri(k); let kf = f32(k);
-    var d = l - C.xyz;
-    let cupY = 0. - .02 - C.w - .025;
-    let arm = ss(cupY + .005, cupY - .03, d.y);
-    let open = 1. + .22 * sin(t * .45 + kf * 1.7 + sd * 9.) * arm;
-    d = vec3f(d.x * open, d.y, d.z * open);
-    let ax = .16 * sin(t * .50 + kf * 1.3 + sd * 7.) + .12;      // + 0.12: it trails behind the drift
-    let az = .12 * sin(t * .37 + kf * 2.1 + sd * 3.);
-    d = woodRotZ(woodRotX(d, ax), az);
-    nm = woodRotZ(woodRotX(nm, ax), az);
-    l = mix(C.xyz, C.xyz + d, floating);
-  }
-  l = l * sz;
   var T = vec3f(0., 0., 1.); var S = vec3f(1., 0., 0.); var Up = vec3f(0., 1., 0.);
   var base = vec3f(0.);
+  // where the gust is read for this log (the middle of it, on its circle) and how much of it reaches its depth
+  var gp = i.a.xz; var gy = 1.;
   if (i.b.y > 0.) {
-    // floating: drift in a slow circle near the surface, rolling and bobbing a little
+    // floating: drift in a slow circle near the surface, rolling and bobbing a little. The current of this sea
+    // comes in gusts (FLOW, gust, gustS and gustY in air.js; qa/devonian.md, section W) and the log answers them:
+    // it shifts down the current and back with the surge that carries the specks around it, but a trunk of tons
+    // follows the water late and not all the way, so by six tenths of what a speck does (0.39 m at most; estimate).
+    // And it rocks with it: it rolls and bobs half as much in a lull as on the mean and half again as much in a
+    // strong gust, and its ends nod. zooDrift below repeats the shift: change one, change the other
     let R = i.a.w; let ta = t * i.b.y + i.b.x;
-    base = i.a.xyz + vec3f(R * cos(ta), .06 * sin(t * .4 + sd * 20.), R * sin(ta));
+    let c = i.a.xyz + vec3f(R * cos(ta), 0., R * sin(ta));
+    gp = c.xz; gy = gustY(c.y);
+    let gf = 1. + (gust(gp, t) - 1.) * gy;
+    let su = gustS(gp, t) * gy * .6;
+    base = c + vec3f(DRIFT.x * su, (.03 + .04 * gf) * sin(t * .4 + sd * 20.), DRIFT.z * su);
     T = normalize(vec3f(0. - sin(ta), 0., cos(ta)));
     S = vec3f(T.z, 0., 0. - T.x);
-    let roll = sin(t * .3 + sd * 10.) * .08;
+    let roll = sin(t * .3 + sd * 10.) * (.04 + .05 * gf);
     let S2 = S * cos(roll) + Up * sin(roll);
     Up = Up * cos(roll) - S * sin(roll);
     S = S2;
+    let nod = sin(t * .23 + sd * 30.) * .012 * gf;
+    let T2 = T * cos(nod) + Up * sin(nod);
+    Up = Up * cos(nod) - T * sin(nod);
+    T = T2;
   } else {
     // sunk: still on the floor, turned and tilted
     base = i.a.xyz;
@@ -263,6 +264,39 @@ fn woodRotZ(p: vec3f, a: f32) -> vec3f {
     S = vec3f(cy, 0., 0. - sy);
     Up = cross(T, S);
   }
+  // ---- the crinoids: each sways about the place where it holds on, trails a little behind as the log drifts, and its
+  // arms open and close slowly like a fan that sieves the water. They are light and take the gust at once, where the
+  // log is slow: they stream down the current with it, by the square of its strength (nearly straight down in a lull,
+  // 9 degrees on the mean, 33 in the strongest gust), the cup most of a second after the holdfast, so that a front
+  // runs down the stem. The arms give half as much again, turning about the cup, and the fan is pressed together
+  // while the gust lasts. On a sunk log they are gone (folded into one point)
+  if (lt > .58) {
+    let k = i32(round((lt - .60) / .024)); let C = woodCri(k); let kf = f32(k);
+    var d = l - C.xyz;
+    let cupY = 0. - .02 - C.w - .025;
+    let arm = ss(cupY + .005, cupY - .03, d.y);
+    // how far down the animal this is (0 where it holds on, 1 at the cup), the gust as this part of it feels it, and
+    // the current in the frame of the log (x: across it, y: along it)
+    let dn = sat((0. - d.y) / (C.w + .045));
+    let gc = 1. + (gust(gp, t - dn * .8 - kf * .2) - 1.) * gy;
+    let lean = .16 * gc * gc;
+    let fl = vec2f(dot(FLOW, S.xz), dot(FLOW, T.xz));
+    let open = (1. + .22 * sin(t * .45 + kf * 1.7 + sd * 9.) * arm) * (1. - .15 * arm * sat(gc - 1.));
+    d = vec3f(d.x * open, d.y, d.z * open);
+    // the arms about the cup (as the mesh places it under the end of the stem)
+    let cc = vec3f(.03 * sin(2.1 + kf), cupY, .04 * sin(1.7 + 2. * kf));
+    let ea = .5 * lean * arm;
+    d = cc + woodRotZ(woodRotX(d - cc, 0. - ea * fl.y), ea * fl.x);
+    nm = woodRotZ(woodRotX(nm, 0. - ea * fl.y), ea * fl.x);
+    // the whole animal about its holdfast: its own slow sway, livelier in a gust, the trailing behind the log's own
+    // way (0.12), and the lean down the current
+    let ax = .12 * sin(t * .50 + kf * 1.3 + sd * 7.) * (.4 + .6 * gc) + .12 * sign(i.b.y) - lean * fl.y;
+    let az = .10 * sin(t * .37 + kf * 2.1 + sd * 3.) * (.4 + .6 * gc) + lean * fl.x;
+    d = woodRotZ(woodRotX(d, ax), az);
+    nm = woodRotZ(woodRotX(nm, ax), az);
+    l = mix(C.xyz, C.xyz + d, floating);
+  }
+  l = l * sz;
   let w = base + T * l.z + Up * l.y + S * l.x;
   nm = T * nm.z + Up * nm.y + S * nm.x;
   o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = nm; o.op = i.p; o.sd = fract(sd) + 10. * (1. - floating); o.lt = lt;
@@ -364,13 +398,17 @@ fn woodRotZ(p: vec3f, a: f32) -> vec3f {
 
 // ---------------------------------------------------------------- zoo
 // where a driftwood instance is at the current time (see zooMove in engine/zoo.js): a line from one end of the log
-// to the other, with the trunk radius around it. Runs every frame, allocates nothing
+// to the other, with the trunk radius around it. Runs every frame, allocates nothing. The rolling, the bobbing and
+// the nodding of a floating log are left out: they move no part of it by more than its own radius
 const zooDrift = (a, i) => {
   const sz = a[i + 6], half = sz * 6;
   let tx, tz;
   if (a[i + 5] > 0) {
     const R = a[i + 3], ta = F[TIME] * a[i + 5] + a[i + 4];
-    const cx = a[i] + R * cos(ta), cz = a[i + 2] + R * sin(ta);
+    let cx = a[i] + R * cos(ta), cz = a[i + 2] + R * sin(ta);
+    // the shift with the surge of the current, as vsDrift has it: six tenths of what a speck there does
+    const sg = gustSJ(cx, cz, F[TIME]) * gustYJ(a[i + 1]) * 0.6;
+    cx += DRIFTJ[0] * sg; cz += DRIFTJ[1] * sg;
     tx = -sin(ta); tz = cos(ta);
     ZP[0] = cx - tx * half; ZP[1] = a[i + 1]; ZP[2] = cz - tz * half;
   } else {

@@ -75,6 +75,23 @@ the picture is not of your change.
 If the agent cannot start (the model name in its first lines may differ on this machine: see `/model`), fix the name
 and say so in the hand-over. Never fall back to judging your own pictures.
 
+## The loop: one part, until it is right (2026-12-05)
+
+When Mario and Claude have gone round the same part several times without it getting better, the builder closes
+the loop itself, without waiting for anyone between rounds. `qa/<era>.md` says for which part, with the questions
+of the brief and the reference pictures.
+
+1. Reference pictures lie in `tools/out/ref/<id>/` (git-ignored, never committed), with a `SOURCES.txt` naming for
+   each its address, author and licence. Only pictures whose licence allows it (CC BY and the like).
+2. A round: build, render the pictures the section names, answer the questions of the brief yourself from your
+   own pictures, then call `visual-critic` with the references, the questions and the note that they decide.
+3. Correct the two worst things it names and go round again. Where a fix contradicts the brief or a source, the
+   brief wins, and the hand-over says so.
+4. Stop when the critic answers every question of the brief with no, or after two rounds (Mario, 2026-12-05), unless
+   the section names another number. Every verdict word for word into `verdicts.md`. One hand-over at the end: one line
+   per round, and the last pictures.
+5. Then Claude in the chat looks, then Mario. His look still decides.
+
 ## The second check
 
 After each stage Mario asks Claude in the chat to look at `tools/out/qa/<era>/`. Claude writes what it finds to

@@ -15,6 +15,11 @@ and the paths of its pictures (body, head, diver's view; sometimes more). Read e
 given form: a form that is geometric in the real animal. Do not count its outline under question 1. Judge its
 surface, its rim and everything else as usual.
 
+The call may also give you **reference pictures** (a drawing of the skeleton, a figure from a paper) and **questions
+of the brief** about one part. Read the references first. For each question of the brief answer yes or no and say
+in one line what in the render differs from the reference. A reference shows bone and proportion, not skin or
+colour: do not ask for the render to look like a drawing.
+
 ## The list
 
 Answer each question with yes or no. Any yes is a defect.
@@ -45,12 +50,15 @@ Nothing but this, and no praise:
 ```
 VERDICT: PASS or FAIL
 1 to 12: yes/no, one line
+BRIEF (only if questions of the brief were given): each question, yes/no, and the difference in one line
 DEFECTS (at most 8, worst first):
 - [blocker|major|minor] view, where: what is wrong. Fix: what would cure it, in one clause.
 LIVING MODEL: the three largest differences.
 ```
 
-FAIL if any defect is a blocker or a major one. A yes to question 1, 2, 4, 10 or 12 is always a blocker.
+FAIL if any defect is a blocker or a major one. A yes to question 1, 2, 4, 10 or 12 is always a blocker. When
+questions of the brief were given, the call may say that they alone decide the verdict: then judge by them, and
+list what the twelve find as minor.
 
 In a fix, never prescribe a colour or a pattern for an extinct animal, and never a count. Say that a part lacks a
 tone of its own, or that there are too few, not which colour or how many.
