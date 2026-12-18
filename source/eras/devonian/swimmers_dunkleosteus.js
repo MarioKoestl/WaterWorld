@@ -19,8 +19,10 @@
 //    0      skin of the trunk and the tail. Armour or naked skin is decided per pixel from the place on the body
 //    0.10   skin of the head shield: moves with the head
 //    0.25   skin of the lower jaw and the throat: moves with the head, and in front of the jaw joint with the jaw
-//    0.5    fins and the keels of the tail stalk
-//    0.6    pelvic and anal fins
+//    0.40   the keels of the tail stalk
+//    0.41 to 0.535   fins: (52 + 16 c) / 127, where c runs from the front edge of the fin (0) to its rear edge (1).
+//           finSkin of S_SEA needs it for the thin, uneven rear edge (qa/devonian.md, T1b)
+//    0.55 to 0.62    pelvic and anal fins, the same: (70 + 9 c) / 127
 //    0.65 to 1   the gill opening: skin that goes in under the rear edge of the cheek (1) and comes out again to the
 //           front rim of the trunk shield (0.65). From 0.70 to 0.95 the number says how far a vertex goes with the
 //           head, so the opening is pulled wide when the head lifts. Above 0.95: the under side of the cheek's edge
@@ -497,18 +499,20 @@ function meshDunkleosteus(far = 0) {
     for (let k = 0; k < 6; k++) band(brow[k + 1], brow[k], sx > 0);
     if (sx > 0) EYE.push(c, n, [c[0] + n[0] * h0 * EK, c[1] + n[1] * h0 * EK, c[2] + n[2] * h0 * EK]);
   }
-  m.dbg = { EYE, at, skin, angY, cleftS, jawY, rimS, jawTop };                       // for the tools that look at the mesh; the page does not read it
+  m.dbg = { EYE, at, skin, angY, cleftS, jawY, rimS, jawTop, flank };                       // for the tools that look at the mesh; the page does not read it
 
   // ---------------------------------------------------------------- fins
   // A fin is a wing: its front edge LE and its rear edge TE as points from root to tip, and a section like that of
   // a wing between them (thickest a third behind the front edge, sharp at the rear). th(t) is half its thickness.
-  // The root lies inside the body, so that there is no gap
+  // The root lies inside the body, so that there is no gap. aux: 0.5 a fin, 0.6 a pale fin (each vertex then says how
+  // far it is from the front edge to the rear edge, see the top of the file), anything else as it is
   const wing = (LE, TE, th, aux = 0.5, N0 = 12) => {
+    const auxAt = (c) => aux === 0.5 ? (52 + 16 * c) / 127 : aux === 0.6 ? (70 + 9 * c) / 127 : aux;
     const N = far ? max(4, N0 >> 1) : N0, le = curve(LE, N), te = curve(TE, N), C = [0, 0.08, 0.3, 0.62, 1], rs = []; let n = null;
     for (let k = 0; k <= N; k++) {
       const a = le[k], c = sub(te[k], a), sp = sub(le[min(k + 1, N)], le[max(k - 1, 0)]); let nn = nrm(crs(c, sp));
       if (hypot(c[0], c[1], c[2]) < 1e-4 || (n && dot(nn, n) < 0.5)) nn = n; n = nn;
-      const h = th(k / N), ring = [], P = (q, sg) => { const f = sg * h * 2.598 * sqrt(C[q]) * (1 - C[q]); return m.v(a[0] + c[0] * C[q] + n[0] * f, a[1] + c[1] * C[q] + n[1] * f, a[2] + c[2] * C[q] + n[2] * f, aux); };
+      const h = th(k / N), ring = [], P = (q, sg) => { const f = sg * h * 2.598 * sqrt(C[q]) * (1 - C[q]); return m.v(a[0] + c[0] * C[q] + n[0] * f, a[1] + c[1] * C[q] + n[1] * f, a[2] + c[2] * C[q] + n[2] * f, auxAt(C[q])); };
       for (let q = 0; q < 5; q++) ring.push(P(q, 1));
       for (let q = 3; q > 0; q--) ring.push(P(q, -1));
       rs.push(ring);
@@ -557,7 +561,7 @@ function meshDunkleosteus(far = 0) {
     const LE = [V(0.690, 0.040, 0.046), V(0.725, 0.044, 0.038), V(0.755, 0.042, 0.033), V(0.790, 0.030, 0.033), V(0.830, 0.006, 0.036)];
     const TE = [V(0.690, 0.034, 0.046), V(0.725, 0.022, 0.038), V(0.755, 0.016, 0.033), V(0.790, 0.010, 0.033), V(0.830, 0.003, 0.036)];
     const th = (t) => 0.005 * pow(sin(PI * clamp(t, 0.02, 0.98)), 0.6);
-    wing(LE, TE, th, 0.5, 12); wing(mir(LE), mir(TE), th, 0.5, 12);
+    wing(LE, TE, th, 51 / 127, 12); wing(mir(LE), mir(TE), th, 51 / 127, 12);
   }
   return m;
 }
@@ -914,7 +918,7 @@ fn dunkCoast(x: f32, gd: f32) -> f32 {
 // out of the skin by their thickness in the mesh), by its seams, which are shallow grooves in the relief and not
 // drawn lines, and by a broad weak sheen that is a little stronger on bone. Old scratches and a healed bite, placed
 // by the seed and different on the two sides. The eye is the one glossy thing
-@fragment fn fsDunkleosteus(i: VO, @builtin(front_facing) ff: bool) -> @location(0) vec4f {
+@fragment fn fsDunkleosteus(i: VO, @builtin(front_facing) ff: bool) -> FinPx {
   let ns = normalize(i.n) * select(-1., 1., ff);
   let lt = i.lt; let sd = i.sd; let op = i.op; let se = fract(sd);
   let ax = abs(op.x); let y = op.y; let s = .5 - op.z; let sgn = step(0., op.x);
@@ -932,6 +936,31 @@ fn dunkCoast(x: f32, gd: f32) -> f32 {
   // About 1 is not at all; an animal is about 3.6 m)
   let gst = length(cross(dpdx(i.wp), dpdy(i.wp))) / max(length(cross(dpdx(op), dpdy(op))) * 12.96, 1e-12);
   let deep = ss(0., .175, s);
+  // ---- the fins (qa/devonian.md, T1b): where on a fin a pixel is, for finSkin of S_SEA. fc: from its front edge (0)
+  // to its rear edge (1), from the mesh. ft: from its root (0) to its tip (1), and fr: a number that stays the same
+  // along a ray; both from the outline of each fin (the rays fan out from a point inside the body). fid: which fin.
+  // The keels of the tail stalk are skin of the body (ft = 0)
+  let pale = step(.543, lt); let keel = step(lt, .405);
+  let fc = mix(sat((lt * 127. - 52.) / 16.), sat((lt * 127. - 70.) / 9.), pale);
+  let isTail = step(.74, s); let isMid = (1. - isTail) * step(ax, .03);
+  let isDor = isMid * step(.03, y); let isAn = isMid - isDor;
+  let isPec = (1. - isTail) * (1. - isMid) * step(s, .40);
+  let pd = (ax - .0688) * .707 - (y + .105) * .707;                    // along the pectoral fin, from its root
+  let tq = vec2f(s - .80, y - .03); let tr = length(tq);
+  let ftT = sat((tr - .05) / mix(.147, .198, ss(-.02, .09, y)));
+  let ftD = sat(max((y - tb.x) / .125 + .06, (s - .600) / .070));
+  let ftA = sat((tb.y + .012 - y) / .046);
+  let ftP = sat(pd / .231);
+  let ftV = sat((tb.y + .022 - y) / .058);
+  let ft = mix(mix(mix(mix(ftV, ftP, isPec), ftA, isAn), ftD, isDor), ftT, isTail) * (1. - keel);
+  let frT = atan2(tq.y, tq.x) * 55.;
+  let frD = atan2(y - .04, s - .38) * 60.;
+  let frA = atan2(tb.y + .04 - y, s - .56) * 40.;
+  let frP = atan2(pd + .06, s - .12) * 60.;
+  let frV = atan2(tb.y + .04 - y, s - .42) * 40.;
+  let fr = mix(mix(mix(mix(frV, frP, isPec), frA, isAn), frD, isDor), frT, isTail);
+  let fid = mix(mix(mix(mix(6., 4., isPec), 8., isAn), 3., isDor), mix(2., 1., step(.03, y)), isTail) + sgn * (1. - isMid) * (1. - isTail);
+  let frw = fwidth(fr) * fins; let fcw = fwidth(fc);
   // ---- where the armour is: the same map as in the mesh. The rear rim of the trunk shield is a curve along the plates
   let rimS = .222 + .56 * (y + .10) + .030 * ss(.09, .14, y) - .008 * sin(3.14159 * sat((y + .08) / .16)) + .004 * sin(y * 90.);
   let vent = (1. - ss(.45, .48, s)) * (1. - ss(.085, .125, v + .02 * sin(s * 40.)));
@@ -965,12 +994,17 @@ fn dunkCoast(x: f32, gd: f32) -> f32 {
   alb = mix(alb * vec3f(1.03, 1., .95) * (.90 + .20 * wr * nG), mix(boneA, vec3f(dot(boneA, vec3f(.333))), .30) * (1. - .26 * pitB * nG), armP);
   alb *= .92 + .16 * fine * n2;
   var hgt = (.0011 * (g1 - .5) * armP + .0007 * (wr - .5) * skinP) * nG + .0005 * (fine - .5) * n2 * hull; var ao = 1.;
-  // the fins: their rays as fine ridges that sweep back, darker and paler with them
-  var ray = .5;
-  if (fins > .5) { ray = vn(vec3f((s - .55 * length(vec2f(ax, y))) * 150., se * 9., 0.)); }
-  let finC = mix(BACK, mix(BACK, BELLY, .5), ss(.54, .59, lt)) * (.80 + .40 * big) * (.9 + .2 * mid) * (.82 + .36 * ray);
-  alb = mix(alb, finC, fins);
-  hgt += .0008 * (ray - .5) * fins * nG;
+  // the fins (T1b): finSkin of S_SEA, the same surface as on the Titanichthys. The skin of the body, with its
+  // wrinkles, runs on over the root. The fin's own tone is that of the back; the pelvic and the anal fin half way to
+  // the belly (pale in Fig. 4 of E2024)
+  var thin = 0.; var cov = 1.;
+  if (fins > .5) {
+    let finC = mix(BACK, mix(BACK, BELLY, .5), pale) * (.9 + .2 * mid);
+    let f = finSkin(alb, finC, vec2f(ft, fc), vec2f(fr, frw), fcw, op, se, fid);
+    alb = f.alb; thin = f.thin; cov = f.cov;
+    hgt = (.0007 * (wr - .5) * nG + .0005 * (fine - .5) * n2) * (1. - f.own) + f.hgt;
+    ao *= 1. - .20 * (1. - ss(0., .12, ft)) * (1. - keel);            // a fold of shade where it leaves the body
+  }
   // ---- the seams between the plates (D-2, 7): few, each a broad shallow groove that bends, deeper in places and
   // nearly grown over in others. No drawn line: it is relief with a little shade in it
   let wob = vec2f(fbm(op * 7. + se * 5., 3), fbm(op * 7. + 7.3 + se * 5., 3)) - .5;
@@ -1151,14 +1185,17 @@ fn dunkCoast(x: f32, gd: f32) -> f32 {
   let fnz = fbm(op * 9. + se * 13., 2);
   // (inside the mouth the light comes from nowhere in particular, and less of it the deeper)
   let nI = normalize(mix(n, Vw, max(.8 * mouthP, .85 * gwd)));
-  var c = skinLive(alb, nI, normalize(mix(ns, Vw, inn)), i.wp, .12 * fins, (.05 + .21 * armP) * (1. - boneM) * (1. - .7 * snK) * fnz * (1. - inn) * (1. - ballP), 1.3 * ballP * (1. - deadF));
+  // (a fin is matte: no highlight on it at all and less of a rim, and its thin parts let a little light through)
+  let hl = mix((.05 + .21 * armP) * (1. - boneM) * (1. - .7 * snK) * fnz * (1. - inn) * (1. - ballP), -.5, fins);
+  var c = skinLive(alb, nI, normalize(mix(ns, Vw, max(inn, .6 * fins))), i.wp, 0., hl, 1.3 * ballP * (1. - deadF));
+  c += finGlow(alb, ns, i.wp, thin * (1. - deadF));
   // (D-4, 7: the light from all round that water gives, so the shaded side is not black under the lit roof)
   c += alb * amb(i.wp, vec3f(nI.x, .6, nI.z), vol(i.wp).g, zone(i.wp)) * .62 * (1. - inn);
   c *= 1. - mouthP * (.10 + .60 * deep);                              // and less of it the deeper
   let Hw = normalize(Vw + g.sun.xyz);
   let Ew = sunE(i.wp.y, zone(i.wp)) * shadow4(i.wp + n * .3);
   c += Ew * pow(sat(dot(n, Hw)), 22.) * (.020 * armP) * (1. - boneM) * (.3 + 1.4 * fnz * mid) * ao * (1. - .7 * deadF);
-  return fin(fog(c, i.wp, zone(i.wp)));
+  return finPx(fog(c, i.wp, zone(i.wp)), cov);
 }
 `;
 

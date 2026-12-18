@@ -1,11 +1,10 @@
 // The test Chrome: a Chrome without a window and with its own profile, which the other tools drive.
 //   node tools/chrome.mjs start     start it (it keeps running after this command returns)
 //   node tools/chrome.mjs stop      close it
-//   node tools/chrome.mjs status    is it running, which graphics adapter does it give WebGPU, how busy is the card.
-//                                   Its exit code is 3 when the card is busy, so `status && <tool>` stops there
-// It uses the real graphics card when a page asks for WebGPU. Before any run that renders the 3D scene, look at
-// `status`: if the card is busy with something else (a game), the run disturbs that and its timings are worthless.
-// Tools that say "no graphics card needed" can run at any time.
+//   node tools/chrome.mjs status    is it running, which graphics adapter does it give WebGPU, the load of the card.
+//                                   Information only: its exit code is always 0 and nothing waits for a free card
+// It uses the real graphics card when a page asks for WebGPU. Every tool runs whatever the load of the card
+// (Mario, 2026-12-18). Only timings (bench.mjs) are not reliable while something else uses the card.
 // The Chrome that is used: the environment variable CHROME, else the usual place on Windows.
 // A second test Chrome for a second run at the same time (each tool drives the one page of its Chrome, so two runs on
 // one Chrome get in each other's way): the environment variable PORT, for this command and for the tools. Each port
@@ -32,14 +31,14 @@ if (cmd === 'start') {
   if (!(await up())) { console.log('not running'); process.exit(0); }
   const c = await connect(); c.send('Browser.close').catch(() => 0); await sleep(500); console.log('closed'); process.exit(0);
 } else if (cmd === 'status') {
-  const u = await load(), busy = u >= BUSY;
-  console.log('graphics card: ' + card() + (u < 0 ? '' : busy ? ': BUSY with something else, run nothing that renders the scene' : ': free'));
+  const u = await load();
+  console.log('graphics card: ' + card() + (u >= BUSY ? ' (in use by something else: tools run anyway, timings are not reliable)' : ''));
   const v = await up();
-  if (!v) { console.log('test Chrome: not running'); process.exit(busy ? 3 : 0); }
+  if (!v) { console.log('test Chrome: not running'); process.exit(0); }
   const c = await connect();
   await c.nav(fileUrl(outFile('blank.html'))); await sleep(500);
   console.log('test Chrome: ' + v + ', page ' + await c.ev("innerWidth + 'x' + innerHeight + ' at device pixel ratio ' + devicePixelRatio"));
   console.log('WebGPU adapter: ' + await c.ev(`(async () => { if (!navigator.gpu) return 'none (WebGPU not available)'; const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); if (!a) return 'none'; const i = a.info || {}; return [i.vendor, i.architecture].filter(Boolean).join(' ') + (i.isFallbackAdapter ? ' (software fallback: not usable)' : '') + ', timestamp-query ' + (a.features.has('timestamp-query') ? 'yes' : 'no'); })()`));
   c.close();
-  process.exit(busy ? 3 : 0);
+  process.exit(0);
 } else console.log('usage: node tools/chrome.mjs start | stop | status');

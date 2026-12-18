@@ -127,3 +127,7 @@ These change the engine. One Claude Code instance at a time, in this order.
   version 3 (the head new, the shader new, the strike with the skull lifting, three sizes). Built with Fable. Then
   the other animals, one section each. Mario, 2026-12-03. Dunkleosteus passed Mario's look on 2026-12-05;
   next is section T, Titanichthys, as a loop of two rounds.
+- [ ] **22. Every sea moves like the Ordovician.** `motion-plan.md`: six steps, one session each, built with
+  Fable. Steps 1 and 2 are sections S and K of `qa/devonian.md` (the three sharks, the small swimmers); steps 3
+  to 6 are the stages of `cambrian-life.md` (a current, the two hunters, swarm and shoal and jellyfish, the
+  walkers). Mario, 2026-12-18.

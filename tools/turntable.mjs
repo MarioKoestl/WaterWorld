@@ -32,6 +32,14 @@
 //         and strike-0..7.png (from the side, from its start to its end). The era says the timing too:
 //         qaStrikeOpen, the seconds into the strike at which the mouth is wide open (0.13 without it), and
 //         qaStrikeSpan, the seconds the eight pictures are spread over (0.28 without it, which is 0.04 s apart).
+//         qaStrikeName: what the eight are called instead of strike (run-0..7.png for a feeding run).
+//         quarter-open.png: the head from the front quarter at the moment the mouth is wide open.
+// Fins:   where the ZOO entry has qaFins (two rows of [ahead, to the side, up, wide, round, up, lit]: where the middle of
+//         a fin is from the middle of the animal and how wide the picture of it is, all in body lengths, and from
+//         where it is looked at: degrees round from the animal's front and up; a seventh number 1 takes the fin on
+//         the side the sun shines on, without it the one on the side in the shade), --qa also takes fin.png: the
+//         two fins side by side, against the light, so that it comes through what is thin. At the cruising moment
+//         of qaCruise, if there is one.
 //         It also takes head.png anew, exactly from the side and level (the view in which a skull is drawn, to lay
 //         one over the other), head-below.png (the same from a little below) and quarter.png, the head from the
 //         front quarter, all a second before the strike.
@@ -43,7 +51,7 @@
 //         (default 0.9, about one stroke).
 // Output: tools/out/turntable/<name>/<id>-front.png ... -diver.png, <id>-angle-level-walk1.jpg ... and <id>.html, a
 // page that shows them all
-import { writeFileSync, rmSync } from 'node:fs';
+import { writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { connect, sleep, outFile } from './cdp.mjs';
 import { needCard } from './card.mjs';
 import { harness, guardBuild } from './harness.mjs';
@@ -182,7 +190,7 @@ const inpage = (id) => {
     at(o, i, T0);
     return [bt, hi - lo, lt, st0, ...l];
   };
-  return { k, ids: ZK, name: k < 0 ? '' : ZOO[id].name, qaEye: k < 0 ? null : ZOO[id].qaEye || null, qaStrike: k >= 0 && !!ZOO[id].qaStrike, qaStrikeAt: k < 0 ? null : [ZOO[id].qaStrikeOpen || 0.13, ZOO[id].qaStrikeSpan || 0.28], qaCruise: k >= 0 && !!ZOO[id].qaCruise, atFar, strike, cruise, tanh: TANH, near: NEAR, sun: ERA.sun, all, chosen, at: (m, i, T) => at(ZA[m], i, T), cam, rock, free, draw, drawNoDodge, bz: (m, i) => m >= 0 ? ZA[m].list[i * 8 + 6] : 0, headLen, peak };
+  return { k, ids: ZK, name: k < 0 ? '' : ZOO[id].name, qaEye: k < 0 ? null : ZOO[id].qaEye || null, qaStrike: k >= 0 && !!ZOO[id].qaStrike, qaStrikeAt: k < 0 ? null : [ZOO[id].qaStrikeOpen || 0.13, ZOO[id].qaStrikeSpan || 0.28], qaStrikeName: k < 0 ? '' : ZOO[id].qaStrikeName || 'strike', qaFins: k < 0 ? null : ZOO[id].qaFins || null, qaCruise: k >= 0 && !!ZOO[id].qaCruise, atFar, strike, cruise, tanh: TANH, near: NEAR, sun: ERA.sun, all, chosen, at: (m, i, T) => at(ZA[m], i, T), cam, rock, free, draw, drawNoDodge, bz: (m, i) => m >= 0 ? ZA[m].list[i * 8 + 6] : 0, headLen, peak };
 };
 
 await needCard();
@@ -194,7 +202,7 @@ const js = JSON.stringify, tt = (call) => c.w('__tt.' + call);
 const end = async (code, say) => { if (say) console.log(say); const logs = c.news(); console.log(logs.length ? 'console:\n' + logs.join('\n') : 'console: no messages'); await c.done(); process.exit(code); };
 // into the scene as with a captured mouse, frame loop stopped, full resolution and full draw distance
 await c.w(`ui(false); body.className = 'g p'; frame = () => {}; F[TIME] = ${time}; pix = PIXMAX; det = 1; dynT = -Infinity; resize(); zooOff(); window.__tt = (${inpage})(${js(id)}); 0`);
-const I = await c.ev('({ k: __tt.k, ids: __tt.ids, name: __tt.name, qaEye: __tt.qaEye, qaStrike: __tt.qaStrike, qaStrikeAt: __tt.qaStrikeAt, qaCruise: __tt.qaCruise, tanh: __tt.tanh, near: __tt.near, sun: __tt.sun })');
+const I = await c.ev('({ k: __tt.k, ids: __tt.ids, name: __tt.name, qaEye: __tt.qaEye, qaStrike: __tt.qaStrike, qaStrikeAt: __tt.qaStrikeAt, qaStrikeName: __tt.qaStrikeName, qaFins: __tt.qaFins, qaCruise: __tt.qaCruise, tanh: __tt.tanh, near: __tt.near, sun: __tt.sun })');
 if (I.k < 0) await end(1, `${id}: no entry of ZOO has this id. There are: ${I.ids.join(', ')}`);
 await sleep(2600); // the menu's blur fades out
 console.log('canvas', await c.w("W + 'x' + H"));
@@ -336,8 +344,20 @@ if (qa) {
     const [eA, eS, eU, eX] = qE;
     const ep = [0, 1, 2].map((j) => st[j] + h[j] * eA * sc + r[j] * lit * eS * sc + u[j] * eU * sc);
     const dE = 2 * eX * sc * ph / (pw * I.tanh);
-    await noDodge('eye.png', qps(dE), add(ep, mdir(r, u, h, lit * .94, .31, .15), dE), ep);
-    console.log(`eye from ${cm(dE)} (eye ${cm(eX * sc)}) at ${m3(ep)}, line start ${m3(st)}`);
+    if (I.qaCruise) {
+      // (an animal that says when it only cruises: the eye at that moment, straight and level, the mouth shut. In a
+      // bend it banks, and a lifted head takes the eye out of so close a picture)
+      const cT = await tt(`cruise(${e.m}, ${e.i}, ${time})`), l = await tt(`atFar(${e.m}, ${e.i}, ${cT})`), hh = unit(l.slice(3, 6)), hz = unit([hh[0], 0, hh[2]]), aa = Math.asin(hh[1]);
+      const uu = [-Math.sin(aa) * hz[0], Math.cos(aa), -Math.sin(aa) * hz[2]], rr = cross(hh, uu), s2 = len(l.slice(3, 6));
+      const e2 = [0, 1, 2].map((j) => l[j] + hh[j] * eA * s2 + rr[j] * lit * eS * s2 + uu[j] * eU * s2), far = add(mid(l), rr, 1.5 * bz * lit);
+      await tt(`cam(${qps(dE)}, ${js(add(e2, mdir(rr, uu, hh, lit * .94, .31, .15), dE))}, ${js(e2)}, null, 0, 0)`);
+      await tt(`drawNoDodge(${cT}, ${far[0]}, ${far[1]}, ${far[2]})`);
+      await sleep(350); await c.shot(qaF('eye.png'), qClip);
+      console.log(`eye from ${cm(dE)} (eye ${cm(eX * sc)}) at ${m3(e2)}, at its cruising moment ${cT.toFixed(2)} s`);
+    } else {
+      await noDodge('eye.png', qps(dE), add(ep, mdir(r, u, h, lit * .94, .31, .15), dE), ep);
+      console.log(`eye from ${cm(dE)} (eye ${cm(eX * sc)}) at ${m3(ep)}, line start ${m3(st)}`);
+    }
   } else console.log('eye.png skipped: no qaEye on the ZOO entry');
   // --swim: two more pictures of an animal that leaves the ground now and then (a swimming burst), at the top
   // of the next burst of this individual: from the side and from below and behind, so the pose can be judged
@@ -358,7 +378,7 @@ if (qa) {
       await tt(`draw(${T})`); await sleep(320); await c.shot(qaF(`${stem}-${k}.png`), qClip);
     }
   };
-  let gotSwim = false, gotFeel = false, gotStrike = false, gotCruise = false, strikeStep = 0;
+  let gotSwim = false, gotFeel = false, gotStrike = false, gotCruise = false, gotFins = false, strikeStep = 0, cruiseT = time;
   // A picture of the animal as it is without a viewer. The camera follows the frame of the animal as it is then, and
   // the animal is drawn as if the viewer were far away: so it gives way to no camera, and what moves from one
   // picture to the next is what the animal does with itself (its jolt too). along, up: what the camera looks at, from
@@ -390,19 +410,41 @@ if (qa) {
     await farShot('head-below.png', sT - 1, 82, -20, dHd, 0.40 * bz, -0.02 * bz, true);
     await farShot('quarter.png', sT - 1, 38, 8, 0.8 * dHd, 0.43 * bz, -0.02 * bz, true);
     await farShot('front-open.png', sT + sOpen, 14, 5, dFr, 0.44 * bz, -0.03 * bz);
+    // (the open mouth from the front quarter too: does one see into it, and is anything open between jaw and head?)
+    await farShot('quarter-open.png', sT + sOpen, 38, 8, 0.8 * dHd, 0.43 * bz, -0.03 * bz, true);
     // (and the same moment from 20 m, from the front quarter: is the open mouth seen from there, on the far mesh?)
     await farShot('snap-20m.png', sT + sOpen, 40, 5, 20, 0.2 * bz, 0, true);
-    for (let k = 0; k < 8; k++) await farShot(`strike-${k}.png`, sT + k * strikeStep, 90, 0, dSd, 0.31 * bz, 0);
+    for (let k = 0; k < 8; k++) await farShot(`${I.qaStrikeName}-${k}.png`, sT + k * strikeStep, 90, 0, dSd, 0.31 * bz, 0);
     gotStrike = true;
-    console.log(`strike: it begins at scene time ${sT.toFixed(2)} s. front-shut 1 s before it, front-open ${sOpen} s into it, both from ${cm(dFr)}; strike-0..7 from the side, ${strikeStep} s apart from its start, from ${cm(dSd)}`);
+    console.log(`strike: it begins at scene time ${sT.toFixed(2)} s. front-shut 1 s before it, front-open and quarter-open ${sOpen} s into it, from ${cm(dFr)}; ${I.qaStrikeName}-0..7 from the side, ${strikeStep} s apart from its start, from ${cm(dSd)}`);
   }
   // Cruising (see the head of this file): the whole animal from above, its length across the picture (1.3 body
   // lengths wide), from the scene time the era gives
   if (I.qaCruise && animal && !swim) {
     const cT = await tt(`cruise(${e.m}, ${e.i}, ${time})`), dTop = 0.65 * bz * qh / qw / I.tanh * ph / qh;
     for (let k = 0; k < 8; k++) await farShot(`swim-${k}.png`, cT + k * every3, 90, 84, dTop, 0, 0, true, true);
-    gotCruise = true;
+    gotCruise = true; cruiseT = cT;
     console.log(`cruise: swim-0..7 from above, ${every3} s apart from scene time ${cT.toFixed(2)} s, from ${cm(dTop)}`);
+  }
+  // Fins (see the head of this file): two of them close and against the light, side by side in fin.png. The camera is
+  // on the side of the animal that the sun does not shine on, so the light comes through what is thin
+  if (I.qaFins && animal) {
+    const hw = qw >> 1, half = { x: (pw - hw) >> 1, y: qClip.y, width: hw, height: qh }, parts = [];
+    const l = await tt(`atFar(${e.m}, ${e.i}, ${cruiseT})`), cc = mid(l), hh = unit(l.slice(3, 6)), hz = unit([hh[0], 0, hh[2]]), aa = Math.asin(hh[1]);
+    const uu = [-Math.sin(aa) * hz[0], Math.cos(aa), -Math.sin(aa) * hz[2]], fr = [hh, cross(hh, uu), uu];
+    const sd0 = Array.isArray(I.sun) && fr[1][0] * I.sun[0] + fr[1][1] * I.sun[1] + fr[1][2] * I.sun[2] < 0 ? 1 : -1;   // the side in the shade
+    for (const [fwd, side, up, wide, az, el, lit0] of I.qaFins.slice(0, 2)) {
+      const sd = (lit0 || -1) * -sd0, far = add(cc, fr[1], 1.5 * bz * sd);
+      const aim = add(add(add(cc, hh, fwd * bz), fr[1], side * bz * sd), uu, up * bz), dist = 0.5 * wide * bz * ph / (I.tanh * hw);
+      await tt(`cam(${qps(dist)}, ${js(add(aim, turn(fr, az * sd, el), dist))}, ${js(aim)}, null, 0, 0)`);
+      await tt(`drawNoDodge(${cruiseT}, ${far[0]}, ${far[1]}, ${far[2]})`);
+      await sleep(350); const f = qaF(`fin-${parts.length}.png`); await c.shot(f, half); parts.push(readFileSync(f).toString('base64'));
+    }
+    const png = await c.ev(`(async () => { const im = async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); return i; }; const a = await im(${js(parts[0])}), b = await im(${js(parts[1] || parts[0])}), cv = document.createElement('canvas'); cv.width = a.width + b.width; cv.height = a.height; const x = cv.getContext('2d'); x.drawImage(a, 0, 0); x.drawImage(b, a.width, 0); return cv.toDataURL('image/png').slice(22); })()`);
+    writeFileSync(qaF('fin.png'), Buffer.from(png, 'base64'));
+    for (let k = 0; k < parts.length; k++) rmSync(qaF(`fin-${k}.png`), { force: true });
+    gotFins = true;
+    console.log(`fins: fin.png, two fins against the light at scene time ${cruiseT.toFixed(2)} s`);
   }
   if ((swim || feel) && animal) {
     const pk = await tt(`peak(${e.m}, ${e.i}, ${time}, 120, .5)`), sT = pk[0], rise = pk[1], wT = pk[2], fT = pk[3];
@@ -458,7 +500,7 @@ if (qa) {
   }
   const fig = (f, label) => `<figure><a href="${f}"><img src="${f}" alt="${label}"></a><figcaption>${label}</figcaption></figure>`;
   const row8 = (stem, label) => `<h3>${label}</h3><div>` + Array.from({ length: 8 }, (_, k) => fig(`${stem}-${k}.png`, `${k}`)).join('') + '</div>';
-  writeFileSync(qaF('qa.html'), `<!doctype html><meta charset="utf-8"><title>QA: ${id}</title>\n<style>body{margin:0;padding:14px;background:#0b1013;color:#c8d3d8;font:14px/1.4 system-ui,sans-serif}h2,h3{margin:14px 0 8px}div{display:flex;gap:10px;flex-wrap:wrap}img{max-width:520px}</style>\n<h2>${I.name} (${id}), body ${cm(bz)}</h2>\n<div>${fig('body.png', 'body')}${fig('head.png', 'head')}${fig('diver.png', 'diver')}${fig('skin.png', 'skin')}${I.qaEye && animal ? fig('eye.png', 'eye') : ''}${gotSwim ? fig('swim-side.png', 'swimming, from the side') + fig('swim-below.png', 'swimming, from below and behind') : ''}</div>\n${gotStrike ? `<h3>the strike</h3><div>${fig('front-shut.png', 'from the front, mouth shut')}${fig('head-below.png', 'the head from the side and a little below')}${fig('quarter.png', 'the head from the front quarter')}${fig('head-top.png', 'the head from above')}${fig('front-open.png', 'from the front, in the strike')}</div>` + row8('strike', 'the strike from the side, ' + strikeStep + ' s apart') : ''}
+  writeFileSync(qaF('qa.html'), `<!doctype html><meta charset="utf-8"><title>QA: ${id}</title>\n<style>body{margin:0;padding:14px;background:#0b1013;color:#c8d3d8;font:14px/1.4 system-ui,sans-serif}h2,h3{margin:14px 0 8px}div{display:flex;gap:10px;flex-wrap:wrap}img{max-width:520px}</style>\n<h2>${I.name} (${id}), body ${cm(bz)}</h2>\n<div>${fig('body.png', 'body')}${fig('head.png', 'head')}${fig('diver.png', 'diver')}${fig('skin.png', 'skin')}${I.qaEye && animal ? fig('eye.png', 'eye') : ''}${gotSwim ? fig('swim-side.png', 'swimming, from the side') + fig('swim-below.png', 'swimming, from below and behind') : ''}</div>\n${gotStrike ? `<h3>the strike</h3><div>${fig('front-shut.png', 'from the front, mouth shut')}${fig('head-below.png', 'the head from the side and a little below')}${fig('quarter.png', 'the head from the front quarter')}${fig('head-top.png', 'the head from above')}${fig('front-open.png', 'from the front, in the strike')}${fig('quarter-open.png', 'from the front quarter, in the strike')}</div>` + row8(I.qaStrikeName, 'the strike from the side, ' + strikeStep + ' s apart') : ''}${gotFins ? `<h3>fins</h3><div>${fig('fin.png', 'two fins, against the light')}</div>` : ''}
 ${gotCruise ? row8('swim', 'cruising, from above, ' + every3 + ' s apart') : ''}
 ${gotFeel ? row8('feel', `walking, from the front and above, ${every} s apart`) : ''}\n${gotSwim ? row8('swim', `swimming, from the side, ${every2} s apart from the crouch`) + row8('swim-top', 'the same flight from above') + row8('swim-below', 'from below, through the kick and the cruise') + row8('land', 'the landing from the side, 0.25 s apart') : ''}`);
   console.log('page', qaF('qa.html'));

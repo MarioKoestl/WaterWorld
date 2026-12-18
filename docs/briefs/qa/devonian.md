@@ -533,6 +533,12 @@ the armour (taken from Amazichthys, as before).
 | Pace | 0.8 to 1.3 m/s, a beat per half body length | 0.40 to 0.60 m/s, a beat per 0.7: one beat in about 6 s |
 | Far mesh | yes, from 15 m | none: 28,000 triangles at any distance |
 | Zoo line | | allocates in every frame (reported 2026-12-04) |
+| Skin close up (T0 pictures) | | a net of polygon tiles with raised, shiny edges over the whole body, like dried mud; on the paler belly the net breaks into stepped pixel lines that sparkle |
+| Tone (T0 pictures) | | olive brown in the green water, close to the Dunkleosteus: no slate to be seen |
+| Fins (T0 pictures) | | one smooth tone with a clean highlight, a hard border where they meet the tiled body |
+| Mouth (T0 pictures) | | hangs open at rest: the lower jaw a flat lid on a hinge under a dark slot, no cheeks |
+| Head (T0 pictures) | | short and deep like an ordinary fish, cut off from the trunk by a deep groove |
+| The tool's pictures (T0) | | `head.png` shows the trunk and the cleft, `diver.png` empty water, `eye.png` is not made: the zoo line reached 5 m ahead of the animal and 5 m behind it, so the tool took it for 17 m long, and the entry had no `qaEye` |
 
 ### What to build
 
@@ -631,3 +637,82 @@ side, 0.5 s apart (`run-0..7.png`).
 
 Two rounds at most. Verdicts word for word into `tools/out/qa/devonian/verdicts.md`. `ways.mjs` and `bench.mjs`
 once at the end. Update the research note. Then stop: Claude in the chat looks, then Mario.
+
+## S. The sharks move like sharks (Mario, 2026-12-18)
+
+Step 1 of `motion-plan.md`; its rules apply. Motion only: meshes and fragment shaders stay.
+
+**Now** (read in `world.js` and the three `swimmers_*.js` on 2026-12-18, not run):
+
+| | `cladoselache` | `stethacanthus` | `ctenacanthus` |
+|---|---|---|---|
+| How many, how long | 3 groups of 6, 1.4 to 1.8 m | 8 alone, 0.8 to 1.1 m | 6 alone, 1.4 to 1.8 m |
+| Path | a ring of 18 to 22 m radius | a ring of 12 to 20 m | a ring of 15 to 22 m |
+| Depth | 8 to 12 m | 10 to 16 m | 8 to 14 m |
+| Speed | 0.7 to 1.1 m/s | 0.25 to 0.45 m/s | 0.5 to 0.8 m/s |
+| Events | one shoots 2 m ahead every 40 to 90 s | none; it pumps to breathe | a surge of 4 m every 60 to 120 s |
+| Known seam | the lead jumps by about 2 cm at the end of a period | | |
+
+All three sit on "a circle with a slower one on top", the circles centred within 35 m of the middle. What the
+sources give is in the files: Cladoselache is compared with the mackerel sharks; Stethacanthus was probably slow and
+not built for sprints or long pursuit (its comments name Wikipedia and CS2001). Nothing is known of how Ctenacanthus
+hunted.
+
+**What to build** (all numbers are estimates):
+
+1. **Paths as the giants have them.** Long closed paths that wander through the sea, made as `titanWay` makes
+   them, at most three per kind (a table per animal would be too much): animals that share one are far apart
+   along it and may go opposite ways. Within 120 m of the middle, never closer than 3 m to the floor, to rock or
+   to the surface, and never below 32 m (as D-5; if `era-devonian.md` gives another limit for the dead deep
+   water, that one). The paths of the two giants stay untouched: print that their places are the same as before.
+2. **Cladoselache, the fast one of the open water.** Paths 300 to 500 m, 5 to 25 m deep. Cruising 0.9 to
+   1.4 m/s, one tail beat per 0.6 body lengths. The group is loose, not a formation: each animal drifts slowly
+   within it, 1 to 3 body lengths from the next. Now and then the whole group veers and speeds up for a few
+   seconds: the front ones turn first, the others a moment later, all banked. The strike of single animals
+   stays; its seam goes.
+3. **Ctenacanthus, the loner.** Paths 250 to 400 m, 8 to 30 m deep, long straight stretches and wide turns.
+   0.5 to 0.8 m/s as now. Every 15 to 40 s a glide of 1.5 to 3 s: no beat, body straight, pectoral fins
+   trimming. The surge stays.
+4. **Stethacanthus, the slow one.** Paths 150 to 250 m, 10 to 28 m deep, winding more than the others. 0.2 to
+   0.45 m/s with long slow swells, down to 0.15 m/s at times, never still. No strike and no sprint (the sources).
+   It keeps pumping to breathe.
+5. **For all three:** long waves in depth with the nose following the slope; a bank into turns, more when
+   fast; a path that bends no tighter than 2 body lengths; the mouth, the fins and the body wave as now.
+
+**Check:** the tables of rules 2, 4 and 6; `swim-0..7.png` for each kind; eight pictures of one group of
+Cladoselache veering, from above, 0.4 s apart (`veer-0..7.png`); `ways.mjs` and `bench.mjs`.
+
+## K. The small swimmers: schools that are alive (Mario, 2026-12-18)
+
+Step 2 of `motion-plan.md`; its rules apply. Motion only. The numbers of animals stay.
+
+**Now** (read on 2026-12-18, not run):
+
+| | `kentuckia` | `concavicaris` | `goniatite` |
+|---|---|---|---|
+| How many, how long | 6 schools of 150, 8 to 12 cm | 8 swarms of 300, 4 to 7 cm | 4 groups of 40, shells 3 to 8 cm |
+| Path of the group | a ring of 12 to 16 m radius | a ring of 9 to 13 m | a ring of 7 to 9 m |
+| Depth | 6 to 13 m | 5 to 12 m | 5 to 10 m |
+| In the group | a fixed place, drifting a little; a dart every 7 to 15 s | paddles beat in a wave; arms grab now and then | a jet every 2 to 3 s, the shell rocks |
+
+All eighteen groups turn in circles centred within 35 m of the middle: from a distance each is a ring.
+
+**What to build** (all numbers are estimates):
+
+1. **The groups spread through the upper sea.** Each group follows a wandering closed path, made as `titanWay`
+   makes them (at most three paths per kind, shared as in S1): 150 to 400 m long, within 120 m of the middle,
+   3 to 20 m deep, never closer than 2 m to the surface or to driftwood.
+2. **A school has a shape that lives** (`kentuckia`): it stretches into a band when it speeds up and bunches
+   when it slows or turns; its outline changes slowly and never repeats within ten minutes. When it turns, a
+   wave of turning runs through it from the front to the rear in 0.3 to 0.6 s. Fish at the edge move more than
+   fish inside. The darts stay.
+3. **A swarm is a loose cloud** (`concavicaris`): it drifts and changes its outline like smoke, thick in the
+   middle and thin at the rim. Each animal swims in short spurts of a few paddle beats and sinks a little
+   between them, heading its own way within the cloud. The grabbing arms stay.
+4. **The goniatites wander up and down:** a group rises and sinks by a few metres over minutes. Each keeps its
+   shell upright and wobbles a little about its heading; the jets stay as they are.
+5. Every animal still has its own clocks, and nothing in a group moves in step.
+
+**Check:** the tables of rules 2, 4 and 6; from 15 m, eight pictures 0.5 s apart of one school turning
+(`school-0..7.png`) and of one swarm (`swarm-0..7.png`); a map from above of all paths of this step and of
+section S in one picture (`paths.png`); `ways.mjs` and `bench.mjs`.

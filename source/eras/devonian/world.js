@@ -14,7 +14,10 @@ const CTENACANTHUS = kind({ mesh: () => meshCtenacanthus().build(), wgsl: S_CTEN
 const DUNKLEOSTEUS = kind({ mesh: () => meshDunkleosteus().build(), lod: () => meshDunkleosteus(1).build(), lodFrom: 15,
   where: (a, i) => { if (abs(a[i + 5]) < 0.001) { ZP[0] = a[i]; ZP[1] = a[i + 1]; ZP[2] = a[i + 2]; } else zooDunkleosteus(a, i, 0); },
   wgsl: S_DUNKLEOSTEUS, vs: 'vsDunkleosteus', fs: 'fsDunkleosteus' });
-const TITANICHTHYS = kind({ mesh: () => meshTitanichthys().build(), wgsl: S_TITANICHTHYS, vs: 'vsTitanichthys', fs: 'fsTitanichthys' });
+// (the same: a simpler mesh beyond 15 m, and it says itself where it is on its path)
+const TITANICHTHYS = kind({ mesh: () => meshTitanichthys().build(), lod: () => meshTitanichthys(1).build(), lodFrom: 15,
+  where: (a, i) => { if (abs(a[i + 5]) < 0.001) { ZP[0] = a[i]; ZP[1] = a[i + 1]; ZP[2] = a[i + 2]; } else zooTitanichthys(a, i, 0); },
+  wgsl: S_TITANICHTHYS, vs: 'vsTitanichthys', fs: 'fsTitanichthys' });
 
 function makeWorld(W) {
   const { backdrop, gyExact } = W;
@@ -163,18 +166,20 @@ function makeWorld(W) {
   deadOnFloor(dunkleArr, 1, 4.1, 4.1, 0.070, 527);
   DUNKLEOSTEUS.data = new Float32Array(dunkleArr);
 
-  // --- Titanichthys: two filter-feeding giants, each on its own wandering path
+  // --- Titanichthys: two filter-feeding giants, 4.1 and 3.6 m, each roaming most of the sea on a long path of its own
+  // (qa/devonian.md, T5 and T6; the paths, with the two sizes, are TITAN_WAYS in its file). Each its own pace, within
+  // 0.7 to 0.9 m/s with its swells; in a feeding run faster by 0.2 to 0.4 m/s. One tail beat per half body length, so
+  // the large one beats once in about 2.6 s. Instance: as the Dunkleosteus
   rseed(390);
-  const titanArr = [], titanZoo = [];
+  const titanArr = [], titanSpeed = [0.78, 0.81], titanPass = [110, 290];
   for (let i = 0; i < 2; i++) {
-    const a = rr(0, TAU), r0 = rr(15, 45);
-    const cx = cos(a) * r0, cz = sin(a) * r0;
-    const cy = rr(-6, -14), R = rr(22, 32);
-    const spd = rr(0.40, 0.60) * (rnd() < 0.5 ? 1 : -1);        // cruising speed in m/s, the sign is the direction
-    const sd = rnd(), sd2 = rnd();
-    titanArr.push(cx, cy, cz, R, sd, spd, 4.1, sd2);
-    titanZoo.push(cx, cy, cz, R, sd, spd, 4.1, sd2);
+    for (let q = 0; q < 6; q++) rnd();     // (what its first path drew: so its seeds stay)
+    const w = TITAN_WAYS[i], sd = Math.fround(rnd()), sd2 = rnd(), len = w.n * Math.fround(w.h);
+    // it starts where it comes past the first test pose after titanPass seconds, for the first time
+    const off = w.pass - titanZooDist(sd, titanSpeed[i], titanPass[i]);
+    titanArr.push(w.o, w.n, w.h, off - len * floor(off / len), sd, titanSpeed[i], w.size, sd2);
   }
+  const titanZoo = new Float32Array(titanArr);
   deadOnFloor(titanArr, 1, 4.1, 4.1, 0.085, 528);
   TITANICHTHYS.data = new Float32Array(titanArr);
 
@@ -193,6 +198,6 @@ function makeWorld(W) {
   zooMove('stethacanthus', new Float32Array(stethacanthusZoo), zooStethacanthus, 6, 2);
   zooMove('ctenacanthus', new Float32Array(ctenacanthusZoo), zooCtenacanthus, 8, 2);
   zooMove('dunkleosteus', dunkleZoo, zooDunkleosteus, 12, 2);
-  zooMove('titanichthys', new Float32Array(titanZoo), zooTitanichthys, 12, 2);
+  zooMove('titanichthys', titanZoo, zooTitanichthys, 12, 2);
   backdrop('floor', -60, -45, -60, 60, -45, 60, 8, 80);
 }

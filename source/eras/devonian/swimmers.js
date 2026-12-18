@@ -144,6 +144,61 @@ fn eyeIris(ns: vec3f, ax: vec3f, sd: f32, pr: f32) -> vec3f {
   c = mix(c, vec3f(.012, .010, .008), ss(pr * 1.12, pr * .88, rr));
   return c;
 }
+// The surface of a fin (qa/devonian.md, T1b), for every large fish of this era: living tissue, as on a shark, not a
+// moulded part. The skin of the body runs on over the root and fades outward into the fin's own tone, without a
+// border. The fin gets darker toward its tip and its rear edge, unevenly. Its rays show in the outer half as low
+// ridges (form, not painted lines), and not at all where they are finer than a pixel. Its outer third and its rear
+// edge are thin: light comes through them against the sun, none at the root. Its rear edge is a little uneven, with
+// a nick or two, different on every fin of every animal: that edge is cut out of the mesh here (cov).
+// body: the skin of the body at this place. tone: the fin's own colour. tc: where on the fin, x from its root (0) to
+// its tip (1), y from its front edge (0) to its rear edge (1). ray: x a number that stays the same along a ray and
+// grows by one from ray to ray, y how much it changes from pixel to pixel. cw: how much tc.y changes from pixel to
+// pixel. q: the point in the animal's own space. sd: the animal's seed. fid: which of its fins.
+// Gives: alb the colour, hgt the relief (in the measure of q), thin (0 to 1) for skinLive, cov how much of the pixel
+// is fin (for finPx), own how far the fin's own surface has taken over from the body's (0 at the root)
+struct FinSkin { alb: vec3f, hgt: f32, thin: f32, cov: f32, own: f32 }
+fn finSkin(body: vec3f, tone: vec3f, tc: vec2f, ray: vec2f, cw: f32, q: vec3f, sd: f32, fid: f32) -> FinSkin {
+  var f: FinSkin;
+  let t = tc.x; let c = tc.y; let k = sd * 17. + fid * 3.7;
+  let un = fbm(q * 14. + vec3f(k), 3);
+  f.own = ss(.04, .50, t + .16 * (un - .5));
+  var a = tone * (1. - .32 * ss(.25, 1., t) - .16 * ss(.45, 1., c)) * (.76 + .48 * un);
+  // (the rays: not a comb. Each a little off its place and each its own strength)
+  let rp = ray.x + .45 * vn(vec3f(ray.x * 1.7, t * 5., k)) + .6 * vn(vec3f(ray.x * .31, k, 7.));
+  let rk = ss(.10, .45, t) * (1. - ss(.22, .55, ray.y)) * (.30 + .70 * hs(floor(rp + .5) * .37 + k)) * (.40 + .60 * vn(vec3f(ray.x * .23, k, 3.)));
+  let rv = .5 + .5 * cos(6.2831853 * rp);
+  a *= (1. - .20 * (1. - rv) * rk) * (.86 + .28 * vn(vec3f(ray.x * .09, t * 3., k + 5.)));
+  f.alb = mix(body, a, f.own);
+  f.hgt = .0011 * (rv - .5) * rk * f.own;
+  f.thin = sat(.75 * ss(.50, .95, t) + .60 * ss(.70, 1., c) * ss(.12, .45, t)) * (1. - .55 * (1. - rv) * rk);
+  var cut = (.004 + .016 * vn(vec3f(t * 8., k, 0.)) + .006 * vn(vec3f(t * 34., k, 3.))) * ss(.05, .22, t);
+  for (var j = 0; j < 2; j++) {
+    let h = k + f32(j) * 1.7;
+    let tn = .24 + .62 * hs(h + .3);
+    cut = max(cut, (.020 + .030 * hs(h + .7)) * ss(1., 0., abs(t - tn) / (.030 + .050 * hs(h + 1.1))) * step(.30, hs(h + 1.9)));
+  }
+  f.cov = sat(.5 + (1. - cut - c) / max(cw, 1e-5));
+  return f;
+}
+// The light that comes through the thin parts of a fin when one looks at its shaded side (thin of finSkin): the sun
+// on its other side, and the light that comes down through the water from all round, in the fin's own colour and
+// the paler one of thin tissue with light behind it. (skinLive cannot do this for a fin: it asks for the sun on the side one looks at, and that side
+// lies in the fin's own shadow)
+fn finGlow(alb: vec3f, ns: vec3f, wp: vec3f, thin: f32) -> vec3f {
+  let L = g.sun.xyz; let z = zone(wp);
+  let E = sunE(wp.y, z) * shadow4(wp + L * .35) * (.55 + .45 * caus(wp, length(g.cam.xyz - wp)).x) * sat(0. - dot(ns, L))
+    + amb(wp, vec3f(0., 1., 0.), vol(wp).g, z) * sat(.15 - ns.y);
+  return E * (alb * .80 + vec3f(.070, .066, .050)) * thin;
+}
+// what a fragment shader gives back when a part of its animal is cut out of the mesh (the rear edge of a fin): its
+// colour, and which of the samples of the pixel are covered, so that the cut is as smooth as an edge of the mesh
+struct FinPx { @location(0) c: vec4f, @builtin(sample_mask) m: u32 }
+fn finPx(c: vec3f, cov: f32) -> FinPx {
+  var o: FinPx;
+  o.c = fin(c);
+  o.m = (0xF7310u >> (u32(round(sat(cov) * 4.)) * 4u)) & 15u;
+  return o;
+}
 `;
 
 // ---------------------------------------------------------------- where they are, for the zoo

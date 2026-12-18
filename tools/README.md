@@ -12,15 +12,15 @@ the windows of a computer.
 
 ```powershell
 node tools/chrome.mjs start     # once, it keeps running
-node tools/chrome.mjs status    # which graphics adapter, and how busy the card is (exit code 3: busy)
+node tools/chrome.mjs status    # which graphics adapter, and the load of the card (information only)
 node tools/chrome.mjs stop
 ```
 
 It uses the real graphics card when a page asks for WebGPU. Its page is 2560×1440 at device pixel ratio 1.
 
-**Before any tool that renders the 3D scene, look at `status`.** If the card is busy with something else, do not run
-it: it disturbs what is running there, and its timings are worthless. The tools that render ask themselves and do
-not start then (`card.mjs`: 20 % load or more counts as busy). Most tools need no graphics card at all.
+**Every tool runs whatever the load of the graphics card** (Mario, 2026-12-18): nothing waits for a free card and
+nothing refuses to start. When something else uses the card (`card.mjs`: 20 % load or more), the tools that render
+say so in one line, because timings taken then are not reliable. Pictures are not affected.
 
 A second test Chrome can run at the same time on another port: `$env:PORT = 9335` in PowerShell, then
 `node tools/chrome.mjs start`, and every tool run in that window uses it. Each port has its own profile and its own
@@ -50,7 +50,7 @@ Without `--mock` the same tools run the page with real graphics.
 | `poses.mjs <era> <name>` | The six test poses at 2560×1440 with the scene time frozen (`--time <seconds>`, 20 if not given), and checksums of the world. `--at x,y,z,tx,ty,tz` takes one pose of one's own in place of the six (where the camera is and what it looks at, in metres of the world: the height itself, not counted from the floor) and `--out <file>` says where its picture goes under `tools/out/`: two runs with two times show one place at two moments, a lull and a gust of a current for example |
 | `compare.mjs <nameA> <nameB>` | Two such runs side by side: pixels and checksums |
 | `kinds.mjs <era> <name>` | A close render of every exhibit with its hint, and with its card open |
-| `turntable.mjs <era> <zoo id> <name>` | A turntable of one exhibit, for kinds too small for `kinds.mjs`: one individual from where it spans a third of the picture's height, seen from the front, the rear, the side, the top, from below and from three angles, and as a diver sees it from 2 m. All nine on one page, `tools/out/turntable/<name>/<id>.html`. `--walk` adds consecutive pictures that show how it moves, `--list` only lists the individuals to choose from (`--pick`, `--at`), `--flip` takes the other end of its line as its front. `--qa` makes the gate pictures of one animal (body, head, diver, skin, eye) in `tools/out/qa/<era>/<id>/`; where the `ZOO` entry has `qaStrike` (a function of the era that says when the animal strikes next: the Dunkleosteus), also `front-shut.png`, `head-top.png` (the head from above), `head-below.png` (the head from the side and a little below), `quarter.png` (from the front quarter), `front-open.png, `snap-20m.png` (the open mouth from 20 m, on the far mesh)` (the mouth wide open) and `strike-0..7.png`, one strike from the side from its start to its end (the era gives the timing with `qaStrikeOpen` and `qaStrikeSpan`; without them 0.13 s and 0.04 s apart); `head.png` is then taken exactly from the side, the view in which a skull is drawn. Where the entry has `qaCruise` (when the animal does nothing but cruise), also `swim-0..7.png`: the whole animal from above, 0.25 s apart, the camera going with it |
+| `turntable.mjs <era> <zoo id> <name>` | A turntable of one exhibit, for kinds too small for `kinds.mjs`: one individual from where it spans a third of the picture's height, seen from the front, the rear, the side, the top, from below and from three angles, and as a diver sees it from 2 m. All nine on one page, `tools/out/turntable/<name>/<id>.html`. `--walk` adds consecutive pictures that show how it moves, `--list` only lists the individuals to choose from (`--pick`, `--at`), `--flip` takes the other end of its line as its front. `--qa` makes the gate pictures of one animal (body, head, diver, skin, eye) in `tools/out/qa/<era>/<id>/`; where the `ZOO` entry has `qaStrike` (a function of the era that says when the animal strikes next: the Dunkleosteus), also `front-shut.png`, `head-top.png` (the head from above), `head-below.png` (the head from the side and a little below), `quarter.png` (from the front quarter), `front-open.png, `snap-20m.png` (the open mouth from 20 m, on the far mesh)` (the mouth wide open) and `strike-0..7.png`, one strike from the side from its start to its end (the era gives the timing with `qaStrikeOpen` and `qaStrikeSpan`; without them 0.13 s and 0.04 s apart); `head.png` is then taken exactly from the side, the view in which a skull is drawn. Where the entry has `qaCruise` (when the animal does nothing but cruise), also `swim-0..7.png`: the whole animal from above, 0.25 s apart, the camera going with it. With `qaStrike` there is also `quarter-open.png` (the open mouth from the front quarter, so that its inside is seen), and `qaStrikeName` gives the eight pictures another name than `strike` (`run-0..7.png` of the Titanichthys). Where the entry has `qaFins` (two rows, each a place on the animal in body lengths, the width of the view and where the camera stands), also `fin.png`: two fins close up side by side, the first lit from behind if its row says so, the other in the shade |
 | `standqa.mjs <era> <zoo id> --mat <n>` | The gate pictures of ONE individual of a kind that stands still: body, head, diver, skin, foot, and the field it stands in. `turntable.mjs --qa` cannot do this for something that stands, because the zoo gives such an exhibit one place over a whole patch of floor, not one line per individual. `--mat` is the material number in the era's `LOOK.mats`, which says which instances are this exhibit |
 | `flight.mjs <era> <name>` | Frames of the fly-through in place of a video: twelve over the minute, and three runs of consecutive frames |
 | `bench.mjs <era>` | The 60 s fly-through as a benchmark at full resolution: frame times and GPU times |
@@ -79,10 +79,10 @@ node tools/shaders.cjs compare tools/out/before.json tools/out/after.json
 node --max-old-space-size=8192 tools/generator.cjs tools/out/head/source source today
 ```
 
-Then, with the card free, the pictures: `poses.mjs today before` on the old state, `poses.mjs today after` on the new
-one, `compare.mjs before after`. Two runs of the same build differ in a pixel or two by one brightness level.
+Then the pictures: `poses.mjs today before` on the old state, `poses.mjs today after` on the new one, `compare.mjs
+before after`. Two runs of the same build differ in a pixel or two by one brightness level.
 
-**A change to where an animal swims:** `ways.mjs <era>`, with the card free.
+**A change to where an animal swims:** `ways.mjs <era>`.
 
 **The two gates of `CLAUDE.md`** for an era: `poses.mjs`, `kinds.mjs` and `flight.mjs` make the renders for the visual critic,
 `turntable.mjs` those of a single animal from all sides (is it a solid body or a flat cut-out?), `menu.mjs` the pictures
@@ -93,7 +93,7 @@ of the menu, `bench.mjs` the performance report (once plain, once with `--card`)
 | File | What it is |
 |---|---|
 | `cdp.mjs` | The DevTools Protocol client the tools share |
-| `card.mjs` | How busy the graphics card is, and the stop for tools that render when it is |
+| `card.mjs` | The load of the graphics card, and the one-line note of the tools that render when it is in use |
 | `mockgpu.js` | The stand-in for WebGPU |
 | `harness.mjs` | Makes a test page from a dev page: the page plus a hook to run code inside its bundle, and checksums. Or from the code of the published page: the dev page without what `dev.js` adds. With `ground`, the page keeps the terrain as it is drawn, which it otherwise frees after loading |
 | `inpage.js` | Helpers that run inside a test page: aim the camera at an exhibit, look away, read the card |

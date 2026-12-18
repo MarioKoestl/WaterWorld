@@ -235,10 +235,10 @@ What the repository already has for this:
   `flight.mjs` and `bench.mjs` render the scene and make the renders and the numbers for the two gates,
   `turntable.mjs` one animal from nine sides (for a new or reworked animal: is it a solid body or a flat cut-out?).
   `ways.mjs` needs the card too, for the real sea floor.
-- **Is the card free?** `node tools/chrome.mjs status` shows how busy the graphics card is. If something else is
-  using it (Mario playing a game), run nothing that renders the scene: it disturbs him and the timings are
-  worthless. Do what needs no card, say which gates are still open, and run them when the card is free. The tools
-  that render refuse to start on a busy card, and `status` ends with exit code 3 then.
+- **The load of the graphics card never stops work** (Mario, 2026-12-18). Render, look at the pictures and judge
+  them whatever else is using the card; do not wait for a free card and do not put a gate off because of it. The
+  tools print one line when the card is in use. Only timings (`bench.mjs`) are not reliable then: report them with
+  that note, and take them again when the card is free if a decision hangs on them.
 - **Shader pieces of an era.** The stand-in for WebGPU does not compile shaders. `node tools/wgsl.mjs <era>` does,
   without drawing anything: run it after every change to a `/*wgsl*/` string.
 - **Poses.** The six test poses of an era are `ERA.views` in its folder. They are the fixed poses of the visual

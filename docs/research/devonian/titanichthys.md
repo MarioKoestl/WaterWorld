@@ -63,3 +63,44 @@ of the length behind the snout.
   placoderms. So the model shows no pattern (Mario, 2026-11-19: nothing without a source).
 - The gills and any filter: nothing preserved. Five arches with rakers are borrowed from basking sharks.
 - How wide it opened its mouth.
+
+## As built for section T of `docs/briefs/qa/devonian.md` (2026-12-12)
+
+What the sources add, as section T gives them (paraphrased there from the text):
+
+- BR2017, "Inferognathal": about 610 mm long, slightly bowed, the front part curving down and inward, no denticles
+  and no wear marks. "Superognathals": one rear upper plate, sickle-shaped, about 0.5 mm thick, 16 % as long as the
+  lower jaw bone. "CMNH 5068. Sclerotic": the ring about 35 mm across outside, about 13 mm inside.
+- C2020, "Placoderm specimens" and figure 1: the left lower jaw bone of Ti. termieri, 96 cm without its tip; the front
+  part thicker, the rear a blade that is narrow from side to side and tall.
+
+What the model has, measured on the mesh (at 4.1 m):
+
+| What | Source | Model |
+|---|---|---|
+| Head shield, width | 1116 mm (BR2017, CMNH 50319) | 1108 mm, 0.2703 of the length |
+| Head, length / width | 0.50 to 0.54 (BR2017, diagnosis) | 0.524: 581 mm long on the midline, from the snout to the rear edge of the head shield |
+| Lower jaw bone | about 610 mm (BR2017) | 614 mm along the rim of the lower lip; the rear a tall thin blade, the front thicker and bent down and inward (C2020). Only its front edge shows at the lip, the rest lies under skin |
+| Bony ring of the eye | 35 mm outside, 13 mm inside (BR2017) | 36 mm outside, 13.5 mm inside, 0.046 of the length behind the snout, low on the side |
+| Teeth, cusps, blades | none (BR2017, C2020) | none |
+| Sizes | adults over 5 m (BR2017), about 4.1 m (E2023) | 4.1 m and 3.6 m. The smaller one is our choice, not a specimen |
+
+Reference pictures for the critic, with their licences: `tools/out/ref/titanichthys/SOURCES.txt` (two figures of
+C2020, three photographs of mounted armour, one life reconstruction, all under Creative Commons licences; not in
+Git). Nothing of BR2017 is saved.
+
+Estimates, with no source:
+
+- The colour: dark slate grey above, paler below, no pattern. Chosen to be told apart from the brown Dunkleosteus.
+- Lips, cheeks and the inside of the mouth: soft lips along the edge of roof and floor, cheeks of skin between them
+  from 0.045 of the length back to the corner of the mouth, wet flesh inside. Five gill arches with rakers, after
+  basking sharks, as before.
+- How it opens: the lower jaw drops as one broad bowl by about 34 degrees, the head lifts by about 4, the gill
+  covers lift and the gill opening is pulled wide. The gill opening is a slit on the side and under the throat only:
+  over the back head and trunk are one surface under the skin, with no step and no ring (Mario, 2026-12-18: the head
+  must not look as if it could be taken off). The gape of the museum mount is the mount's choice.
+- The fins: fleshy at the root, thin at the rear edge, faint rays in the outer half, a little light through the
+  outer third. From living sharks and sturgeons, not from a fossil.
+- Pace and way: cruising 0.78 and 0.81 m/s with slow swells of a tenth, a feeding run faster by 0.2 to 0.4 m/s,
+  one tail beat per half body length, the tail tip sweeping 0.15 of the length. Paths of 563 and 656 m through the
+  open water, 6.5 to 20 m deep.
