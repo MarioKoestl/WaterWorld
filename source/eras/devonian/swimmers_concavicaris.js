@@ -209,9 +209,10 @@ const S_CONCAVICARIS = /*wgsl*/`
 // run node tools/wgsl.mjs devonian first.
 // s is the distance from the front tip of the shell in shell lengths (s = .5 - z of the rest position), y its height.
 
-// Instance (unchanged): a.xyz = centre of the swarm's path, a.w = its radius R. b.x = seed of the animal, b.y = speed
-// of the swarm in radians per second (the sign is the direction), b.z = length in metres, b.w = seed of the swarm. The
-// path of the swarm is repeated in zooConcavicaris: change one, change the other.
+// Instance (since qa/devonian.md, section K): a = the path of its swarm (where it begins in SEA_P, how many points it
+// has, the metres from one to the next) and the point of it at which the middle of the swarm is at time 0. b.x =
+// seed of the animal, b.y = how fast the swarm drifts in m/s (above 0: the way round is the path's), b.z = length in
+// metres, b.w = seed of the swarm.
 
 // the back and the lower edge of the shell at s, every 0.05 (as TOP and LOW in the mesh, with the notch of the eye)
 fn ccShell(s: f32) -> vec2f {
@@ -237,43 +238,79 @@ fn ccRotXN(n: vec3f, a: f32) -> vec3f {
   let c = cos(a); let sn = sin(a); return vec3f(n.x, n.y * c - n.z * sn, n.z * c + n.y * sn);
 }
 
+// What one animal is doing at the time t (qa/devonian.md, section K): ccMove here, and again in JavaScript below
+// (change one, change the other). All numbers are estimates.
+// The swarm is a loose cloud that drifts along its path as the water carries it: thick in the middle, thin at the
+// rim, and its outline changes like smoke (three slow billows, a turn of each in 71 to 132 s, that push its parts
+// different ways). Each animal swims its own way within the cloud: a level circle of its own, 0.12 to 0.57 m in
+// radius, at 0.11 to 0.14 m/s in the mean. It swims in spurts: every 1.4 to 2 s its paddles beat a few times and it
+// shoots ahead at twice that speed, then they rest, it glides at a seventh of it and sinks a little. th, its own
+// time, runs as fast as it swims: the paddles and its way both go by it, so the way it makes is the way it beats for.
+// p its middle, T the way it heads, vr how fast it swims against its mean, bp the phase of the paddles, amp how hard
+// they beat (0: at rest), mo how far the arms are out to grab, fin.x its pitch, bd the metres it has swum.
+// (kl, rb: what tools/motion.mjs asks of every kind)
+struct CcMove { p: vec3f, T: vec3f, kl: f32, vr: f32, bp: f32, amp: f32, mo: f32, fin: vec2f, rb: f32, bd: f32 }
+fn ccMove(a: vec4f, b: vec4f, t: f32) -> CcMove {
+  var m: CcMove;
+  let live = abs(b.y) >= .001; let s = b.x; let gs = b.w;
+  let pn = select(8., a.y, live); let o = select(0, i32(a.x), live);
+  // ---- the cloud: its middle on the path, the place of this animal in it (thick in the middle), and the billows
+  let pt = seaPathG(o, pn, select(1., a.z, live), abs(b.y), sign(b.y), a.w, 0., t);
+  let az = TAU * seaH(s, 97.3); let e = 2. * seaH(s, 173.7) - 1.; let r = 2.2 * pow(seaH(s, 311.9), .7);
+  let q = sqrt(1. - e * e);
+  let slot = vec3f(r * q * cos(az), .5 * r * e, r * q * sin(az));
+  let b1 = TAU * (seaTurns(t, 45. / 4096., 4096.) + seaH(gs, 5.3)); let b2 = TAU * (seaTurns(t, 31. / 4096., 4096.) + seaH(gs, 9.7));
+  let b3 = TAU * (seaTurns(t, 58. / 4096., 4096.) + seaH(gs, 2.9));
+  let bil = vec3f(.45 * sin(b1 + 1.3 * slot.z + .8 * slot.y), .22 * sin(b2 + 1.1 * slot.x - .9 * slot.z), .45 * sin(b3 + 1.2 * slot.x + 1.5 * slot.y));
+  // ---- the spurt: sx how far into its cycle, bmp 1 while the paddles beat, dth the seconds its own time is ahead
+  let ks = (2048. + floor(seaH(s, 57.1) * 878.)) / 4096.;
+  let sx = fract(seaTurns(t, ks, 1024.) + seaH(s, 131.3));
+  let bmp = ss(0., .15, sx) * (1. - ss(.45, .60, sx));
+  let dth = (1.9111111 * .15 * (seaRamp(sx / .15) - seaRamp((sx - .45) / .15)) - .86 * sx) / ks;
+  m.vr = .14 + 1.9111111 * bmp;
+  // ---- its own way: a level circle, one way round or the other
+  let kc = (160. + floor(seaH(s, 211.7) * 440.)) / 4096.; let vo = .11 + .03 * seaH(s, 83.1); let rc = vo / (TAU * kc);
+  let dc = select(-1., 1., seaH(s, 61.7) < .5);
+  let al = TAU * (dc * fract(seaTurns(t, kc, 4096.) + kc * dth) + seaH(s, 29.9)); let ca = cos(al); let sa = sin(al);
+  m.p = pt.p + slot + bil + vec3f(rc * ca, .03 * dth, rc * sa);
+  m.T = vec3f(0. - sa, 0., ca) * dc;
+  // ---- the paddles: 1.5 to 2.25 beats for every second of its own time, so 3 to 4.6 a second in the spurt
+  let kb = (96. + floor(seaH(s, 41.3) * 49.)) / 64.;
+  m.bp = TAU * fract(seaTurns(t, kb, 256.) + kb * dth + seaH(s, 20.3)); m.amp = sat((m.vr - .14) / 1.2);
+  // ---- the arms for catching: every 6 to 14 s, in about every second cycle, they shoot forward and up in 0.12 s, as
+  // if to grab, and fold back in 0.8 s
+  let kg = (293. + floor(seaH(s, 53.9) * 390.)) / 4096.; let go = seaH(s, 91.7);
+  let gx = fract(seaTurns(t, kg, 4096.) + go); let gk = round(t * kg + go - gx); let tau = gx / kg;
+  m.mo = step(.5, seaScat(gk, s)) * ss(0., .12, tau) * (1. - ss(.25, 1.05, tau));
+  // its front pitches up while the paddles push
+  m.fin = vec2f(0. - .02 - .16 * bmp - .025 * sin(m.bp + 1.) * m.amp, 0.);
+  m.kl = 0.; m.rb = 0.; m.bd = vo * (t + dth);
+  return m;
+}
 @vertex fn vsConcavicaris(i: VI) -> VO {
   var o: VO;
-  let t = g.cam.w; let s = i.b.x;
-  let h = vec3f(hs(s), hs(s + .37), hs(s + .71));
-  let R = i.a.w;
-  // ---- the swarm's path, as before; each animal at its own place in the swarm
-  let ta = t * i.b.y + i.b.w * 6.3 + (h.x - .5) * (10. / R);
-  let ph = i.b.w * 17.;
-  let P = i.a.xyz + vec3f(R * cos(ta), 1. * sin(2. * ta + ph), R * .6 * sin(ta));
-  let T = normalize(vec3f(0. - R * sin(ta), 2. * cos(2. * ta + ph), R * .6 * cos(ta))) * sign(i.b.y);
-  let S = normalize(cross(vec3f(0., 1., 0.), T)); let Up = cross(T, S);
-  let off = S * ((h.y - .5) * 1. + sin(t * .5 + s * 30.) * .15) + Up * ((h.z - .5) * .8 + cos(t * .4 + s * 20.) * .1);
+  let m = ccMove(i.a, i.b, g.cam.w); let s = i.b.x; let sz = i.b.z;
+  let T = m.T; let S = vec3f(T.z, 0., 0. - T.x); let Up = vec3f(0., 1., 0.);
   var l = i.p; var n = i.n.xyz; let lt = i.n.w;
-  let sz = i.b.z * (.90 + .2 * h.z);
-  // ---- the paddles: eight pairs beat one after another, the rear one first, so that a wave runs forward along them
-  // (estimate: 2 to 3.5 beats a second). Each turns about its root; the power stroke swings it back
-  let wb = TAU * (2. + 1.5 * h.x) * t + 20. * s;
+  // ---- the paddles: eight pairs beat one after another, the rear one first, so that a wave runs forward along them.
+  // Each turns about its root; the power stroke swings it back. Between two spurts they hang nearly still
+  let wb = m.bp;
   let isP = step(.79, lt);
   let pk = round((lt - .80) / .0236);
-  let pa = (.10 + .38 * sin(wb + .8 * pk)) * isP;
+  let pa = (.10 + .38 * (.3 + .7 * m.amp) * sin(wb + .8 * pk)) * isP;
   l = ccRotX(l, vec2f(-.110, .5 - (.60 + .048 * pk)), pa);
   n = ccRotXN(n, pa);
-  // the whole animal rises and dips a little with the beat, its front pitching up as the paddles push
-  let bob = .004 * sin(wb + 2.);
-  let pitch = 0. - .025 * sin(wb + 1.) - .05;
-  // ---- the arms for catching: they hang folded and sway a little; every 6 to 14 s, in about every second cycle, they
-  // shoot forward and up in 0.12 s, as if to grab, and fold back in 0.8 s (estimate)
-  let cPer = 6. + 8. * hs(s + .53); let cc = t / cPer + hs(s + .91); let ck = floor(cc); let tau = fract(cc) * cPer;
-  let grab = step(.5, hs(ck * 1.37 + s * 7.1)) * ss(0., .12, tau) * (1. - ss(.25, 1.05, tau));
+  // the whole animal rises and dips a little with the beat
+  let bob = .004 * sin(wb + 2.) * m.amp;
+  // ---- the arms for catching: they hang folded and sway a little (a turn in 4.8 s), and grab (m.mo)
   let isA = step(abs(lt - .6), .02);
-  let aa = (.06 * sin(t * 1.3 + 7. * s + 9. * l.x) - 1.0 * grab) * isA;
+  let aa = (.06 * sin(TAU * seaTurns(g.cam.w, 848. / 4096., 4096.) + 7. * s + 9. * l.x) - 1.0 * m.mo) * isA;
   l = ccRotX(l, vec2f(-.150, .5 - .175), aa);
   n = ccRotXN(n, aa);
   // the pitch of the whole animal about its middle
-  l = ccRotX(l, vec2f(0., 0.), pitch); n = ccRotXN(n, pitch);
+  l = ccRotX(l, vec2f(0., 0.), m.fin.x); n = ccRotXN(n, m.fin.x);
   l.y += bob;
-  let w = dodge(P + off, .5 * sz + 2. * g.fwd.w, 0., 0.) + (S * l.x + Up * l.y + T * l.z) * sz;
+  let w = dodge(m.p, .5 * sz + 2. * g.fwd.w, 0., 0.) + (S * l.x + Up * l.y + T * l.z) * sz;
   o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = S * n.x + Up * n.y + T * n.z; o.op = i.p; o.sd = s; o.lt = lt;
   // ---- dead on the floor (devonian-remains.md): b.y = 0.0001 marks an animal that lies still on its left side on the
   // mud, at a.xyz (world.js has raised a.y so that it is sunk in by a fifth of its width), turned by a.w
@@ -396,12 +433,56 @@ fn ccRotXN(n: vec3f, a: f32) -> vec3f {
 }
 `;
 
+// ---------------------------------------------------------------- what it does, in JavaScript
+// ccMove of the shader once more, for the animal at i of the list a, at the scene time GK[60], into GK (see GK in
+// swimmers.js). Change one, change the other. GK[40..42]: the water it swims in (its place in the cloud, without its
+// own circle and its sinking). Its clocks from GK[16] on
+const ccMove = (a, i) => {
+  const t = GK[60], s = a[i + 4], gs = a[i + 7], pn = a[i + 1];
+  const pts = seaAtG(a, i, 0);
+  const az = TAU * seaH(s, 97.3), e = 2 * seaH(s, 173.7) - 1, r = 2.2 * pow(seaH(s, 311.9), 0.7), q = sqrt(1 - e * e);
+  const ox = r * q * cos(az), oy = 0.5 * r * e, oz = r * q * sin(az);
+  const c1 = t * 45 / 4096 + seaH(gs, 5.3), c2 = t * 31 / 4096 + seaH(gs, 9.7), c3 = t * 58 / 4096 + seaH(gs, 2.9);
+  const wx = SK[0] + ox + 0.45 * sin(TAU * c1 + 1.3 * oz + 0.8 * oy), wy = SK[1] + oy + 0.22 * sin(TAU * c2 + 1.1 * ox - 0.9 * oz), wz = SK[2] + oz + 0.45 * sin(TAU * c3 + 1.2 * ox + 1.5 * oy);
+  const ks = (2048 + seaHN(s, 57.1, 878)) / 4096, sc = t * ks + seaH(s, 131.3), x = sc - floor(sc);
+  const bmp = sstep(0, 0.15, x) * (1 - sstep(0.45, 0.60, x));
+  const dth = (1.9111111 * 0.15 * (seaRamp(x / 0.15) - seaRamp((x - 0.45) / 0.15)) - 0.86 * x) / ks, vr = 0.14 + 1.9111111 * bmp, th = t + dth;
+  const kc = (160 + seaHN(s, 211.7, 440)) / 4096, vo = 0.11 + 0.03 * seaH(s, 83.1), rc = vo / (TAU * kc), dc = seaH(s, 61.7) < 0.5 ? 1 : -1;
+  const cc = th * kc, al = TAU * (dc * cc + seaH(s, 29.9)), ca = cos(al), sa = sin(al);
+  GK[0] = wx + rc * ca; GK[1] = wy + 0.03 * dth; GK[2] = wz + rc * sa; GK[40] = wx; GK[41] = wy; GK[42] = wz;
+  GK[3] = -sa * dc; GK[4] = 0; GK[5] = ca * dc;
+  const kb = (96 + seaHN(s, 41.3, 49)) / 64, bc = th * kb + seaH(s, 20.3), amp = clamp((vr - 0.14) / 1.2, 0, 1);
+  const kg = (293 + seaHN(s, 53.9, 390)) / 4096, gc = t * kg + seaH(s, 91.7), gk = floor(gc), tau = (gc - gk) / kg;
+  GK[6] = 0; GK[7] = vr; GK[8] = TAU * seaFr(bc); GK[9] = amp;
+  GK[10] = (seaScat(gk, s) >= 0.5 ? 1 : 0) * sstep(0, 0.12, tau) * (1 - sstep(0.25, 1.05, tau));
+  GK[11] = -0.02 - 0.16 * bmp - 0.025 * sin(TAU * bc + 1) * amp; GK[12] = 0; GK[13] = 0; GK[14] = vo * th;
+  GK[16] = sc; GK[17] = (x >= 0.15) + (x >= 0.45) + (x >= 0.60); GK[18] = bc; GK[19] = cc; GK[20] = gc;
+  GK[21] = (tau >= 0.12) + (tau >= 0.25) + (tau >= 1.05); GK[22] = c1; GK[23] = c2; GK[24] = c3;
+  GK[25] = pts; GK[26] = pts / pn; GK[27] = t;
+};
+// For the checks. tools/motion.mjs (see there for what each part means): the animals it follows (every 97th of the
+// living), the twin above, what the path and the beat are, and what section K asks its paths to keep. drift: the
+// speed that has to follow the beat is the one through the water the swarm drifts in (GK[40..42]), not over ground
+const ccQa = {
+  fn: 'ccMove', list: () => seaPick(CONCAVICARIS.data, 2400, 97), js: seaQaJs(ccMove), drift: true,
+  clocks: ['the cycle of its spurt ends', 'a spurt: the paddles are at full beat, ease off and rest', 'a paddle beat ends', 'a round of its own circle ends', 'the cycle of its grab ends', 'a grab: the arms are out, fold back and are folded', 'a turn of the first billow of its swarm ends', 'a turn of the second billow ends', 'a turn of the third billow ends', 'the next point of the path', 'a round of the path ends', 'a second of the scene time ends'],
+  plain: () => true,
+  len: (a, i) => a[i + 1] * a[i + 2], round: (a, i) => a[i + 1] * a[i + 2] / abs(a[i + 5]),
+  cruise: (a, i) => 0.11 + 0.03 * seaH(a[i + 4], 83.1), stride: (a, i) => (0.11 + 0.03 * seaH(a[i + 4], 83.1)) * 64 / (96 + seaHN(a[i + 4], 41.3, 49)),
+  // a paddle swings 22 degrees to either side (its tip 0.08 body lengths); the arms are 0.3 long and swing out by 57
+  // degrees; the body pitches about its middle, half a length from its ends
+  tail: 0.08, tailDeg: 22, jaw: 0.3, jawDeg: 57, fin: 0.5,
+  keep: { length: [150, 400], depth: [3, 20], far: 120, beat: 0.15 },
+};
+// tools/turntable.mjs --qa: the scene time, at or after t, at which the next spurt of the first animal of the swarm
+// at i of the zoo's list begins
+const ccNextSpurt = (a, i, t) => { const s = CONCAVICARIS.data[i * 300 + 4], ks = (2048 + seaHN(s, 57.1, 878)) / 4096, o = seaH(s, 131.3); return (floor(t * ks + o) + 1 - o) / ks; };
+
 // ---------------------------------------------------------------- zoo
-// A swarm of Concavicaris: the path of vsConcavicaris without the offset of the single animal. Two lines, one back
-// and one ahead
+// A swarm of Concavicaris: the middle of the cloud on its path (ccMove without what the single animal does). Two
+// lines from the middle, one back and one ahead. Runs every frame, allocates nothing
 const zooConcavicaris = (a, i, part) => {
-  const R = a[i + 3], ph = a[i + 7] * 17, ta = F[TIME] * a[i + 5] + a[i + 7] * 6.3, tb = ta + (part * 2 - 1) * 3 / R;
-  const x = R * cos(ta), y = 1.0 * sin(2 * ta + ph), z = R * 0.6 * sin(ta);
-  ZP[0] = a[i] + x; ZP[1] = a[i + 1] + y; ZP[2] = a[i + 2] + z;
-  ZP[3] = R * cos(tb) - x; ZP[4] = 1.0 * sin(2 * tb + ph) - y; ZP[5] = R * 0.6 * sin(tb) - z; ZP[7] = 1.0;
+  GK[60] = F[TIME]; seaMid(a, i);
+  const k = (part * 2 - 1) * (a[i + 5] < 0 ? -1.5 : 1.5) / sqrt(SK[3] * SK[3] + SK[4] * SK[4] + SK[5] * SK[5]);   // (not hypot: it allocates)
+  ZP[0] = SK[0]; ZP[1] = SK[1]; ZP[2] = SK[2]; ZP[3] = SK[3] * k; ZP[4] = SK[4] * k; ZP[5] = SK[5] * k; ZP[7] = 1.5;
 };

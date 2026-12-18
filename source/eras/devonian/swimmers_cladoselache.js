@@ -308,16 +308,132 @@ function meshCladoselache() {
 
 // ---------------------------------------------------------------- shaders
 const S_CLADOSELACHE = /*wgsl*/`
-// Instance: a.xyz = centre of the path of its group, a.w = radius R of that path. b.x = seed of the animal, b.y =
-// cruising speed of the group in m/s (the sign is the direction), b.z = length in metres, b.w = seed of the group.
-// The group swims its path together; each animal keeps its place in the group but strikes on its own. Path and
-// distance of the group are repeated in zooCladoselache: change one, change the other.
+// Instance: a.x = where the path of its group begins in SEA_P (swimmers.js), a.y = how many points that path has,
+// a.z = the metres from one point to the next, a.w = how far along it the group is at time 0, in metres. b.x = seed
+// of the animal, b.y = cruising speed of the group in m/s (the sign is the direction), b.z = length in metres, b.w =
+// its place in the group (0 at the rear to 5 in front) plus the seed of the group (below 1, a multiple of 1/1024:
+// so every animal of a group reads exactly the same seed).
+// (A dead one on the floor: a.xyz its place, a.w its turn, b.y = 0.0001.)
 
-// where the group swims: a circle with a slower one on top, so the path wanders; it rises and sinks a little. Every
-// frequency is a multiple of 0.5, so the path repeats after 4 pi and the angle can be wrapped. a: the angle along it
-fn cladoPath(c: vec3f, R: f32, a: f32, ph: f32) -> vec3f {
-  return c + vec3f(R * cos(a) + .1 * R * cos(1.5 * a + ph), 1.5 * sin(2. * a + ph) + .6 * sin(3.5 * a + 2. * ph),
-                   R * sin(a) + .1 * R * sin(1.5 * a + 1.7 * ph));
+// What one animal is doing at a moment: where it is and how it holds itself (qa/devonian.md, section S; every number
+// is an estimate). vsCladoselache draws that. cladoMove in JavaScript, below the shaders, is its twin for the zoo and
+// for the checks: change one, change the other (node tools/motion.mjs devonian says whether the two agree).
+// p: its middle. T: the way it swims. kl: how sharply its way bends, per body length (+ toward its right side S).
+// vr: its speed along the path, in cruising speeds. bp: the phase of the tail beat. amp: how wide the tail beats (1:
+// cruising). mo: how far the mouth is open (0 to 1). fin: the pectoral fins, x what both do together (+ up), y what
+// they do against each other (steering). rb: its bank. bd: the metres its tail has beaten for
+struct CladoMove { p: vec3f, T: vec3f, kl: f32, vr: f32, bp: f32, amp: f32, mo: f32, fin: vec2f, rb: f32, bd: f32 }
+fn cladoMove(a: vec4f, b: vec4f, t: f32) -> CladoMove {
+  var m: CladoMove;
+  let s = b.x; let sj = floor(b.w); let gs = b.w - sj; let sz = b.z; let live = abs(b.y) >= .001;
+  let v0 = max(abs(b.y), .01); let dr = select(-1., 1., b.y >= 0.);
+  // ---- the group cruises: fast, as the mackerel sharks it is compared with (W). Its speed swells and ebbs slowly
+  // (two waves, 7 and 3 %, its own for each group): with the three paces of world.js, the drift of each animal in its
+  // group and the longer way on the outside of a bend, each one stays within 0.9 to 1.4 m/s while it cruises
+  let f1 = .031 + .02 * fract(gs * 7.31); let f2 = .083 + .03 * fract(gs * 3.17);
+  let q1 = f1 * t + 6.3 * fract(gs * 5.13); let q2 = f2 * t + 6.3 * fract(gs * 9.71);
+  let dW = v0 * (.07 / f1 * sin(q1) + .03 / f2 * sin(q2));          // (what the swells add to its way)
+  let vC = v0 * (1. + .07 * cos(q1) + .03 * cos(q2));
+  // ---- its place in the group: loose, not a formation. Six places in a zigzag along the path, 2.2 m apart along it,
+  // 1.1 m to either side, each at a height of its own; and each animal drifts slowly round its place, on two slow
+  // waves of its own for every direction (23 to 80 s): 0.35 m along the path, 0.35 m sideways, 0.3 m up and down. So
+  // the next animal is 1 to 3 body lengths away, never at the same distance for long. (..1: how fast it drifts)
+  let sA = (sj - 2.5) * 2.2;
+  let sS = (1. - 2. * (sj - 2. * floor(.5 * sj))) * 1.1;
+  let sV = .7 * sin(2.4 * sj + 6.3 * fract(gs * 4.7));
+  let k1 = fract(s * 3.3); let k2 = fract(s * 5.9); let k3 = fract(s * 7.7);
+  let k4 = fract(s * 9.1); let k5 = fract(s * 11.9); let k6 = fract(s * 2.3);
+  let wa = .10 + .06 * k1; let wb = .19 + .08 * k2; let aA = wa * t + 6.3 * k3; let aB = wb * t + 6.3 * k4;
+  let dA = .35 * (.6 * sin(aA) + .4 * sin(aB)); let dA1 = .35 * (.6 * wa * cos(aA) + .4 * wb * cos(aB));
+  let wc = .09 + .05 * k5; let wd = .17 + .07 * k6; let lA = wc * t + 6.3 * k2; let lB = wd * t + 6.3 * k1;
+  let dL = .35 * (.6 * sin(lA) + .4 * sin(lB)); let dL1 = .35 * (.6 * wc * cos(lA) + .4 * wd * cos(lB));
+  let we = .08 + .05 * k3; let wf = .15 + .06 * k4; let uA = we * t + 6.3 * k6; let uB = wf * t + 6.3 * k5;
+  let dV = .3 * (.6 * sin(uA) + .4 * sin(uB)); let dV1 = .3 * (.6 * we * cos(uA) + .4 * wf * cos(uB));
+  // ---- now and then the whole group veers and speeds up. Its time is cut into cycles of 38 to 58 s, one veer in
+  // each at a place that changes from cycle to cycle (seaScat): the veers come 23 to 81 s apart, never on a beat. A
+  // veer: the group swerves 2.2 m to one side over 5 s (which side changes too) and swings back to its path over the
+  // next 11 s; from half a second before it is faster by vb (0.55 to 0.8 m/s) for 4 s and slows down again over 3 s.
+  // The front ones turn first: the animal furthest back is 0.9 s behind. tau: seconds since the swerve of this
+  // animal began (below 0: not yet in this cycle). Every veer adds the same distance, so the distance needs no sum
+  // over the veers before: vk veers have added vk times as much, and dR is what this one has added so far. yv: how far
+  // to the side, yv1: how fast, yv2: how hard it turns. The swerved way is longer than the path, and the tail beats
+  // for that too: by xk * 0.4155844 for a whole veer, by xR so far in this one
+  // (The cycles a second, kv, are a whole number of 4096ths: the same number in the shader and in the zoo, and
+  // seaTurns counts with it for hours without loss. vp: how far into this cycle, vk: which cycle)
+  let kv = (70. + floor(fract(gs * 13.7) * 38.)) / 4096.; let vPer = 1. / kv;
+  let vf = fract(gs * 2.9) - .08 * (5.5 - sA) * kv;
+  let vp = fract(seaTurns(t, kv, 4096.) + vf); let vk = round(t * kv + vf - vp);
+  let tau = vp * vPer - vPer * (.08 + .40 * seaScat(vk, gs));
+  let sg = select(-1., 1., seaScat(vk, gs + .43) > .5);
+  let vb = .55 + .25 * fract(gs * 8.3); let tb = tau + .5;
+  let dR = vb * (seaRamp(tb) - 3. * seaRamp((tb - 4.5) / 3.));
+  let hard = ss(0., 1., tb) - ss(4.5, 7.5, tb);
+  let x1 = tau / 5.; let x2 = (tau - 5.) / 11.;
+  let yv = sg * 2.2 * (seaQ(x1) - seaQ(x2));
+  let yv1 = sg * 2.2 * (seaQ1(x1) / 5. - seaQ1(x2) / 11.);
+  let yv2 = sg * 2.2 * (seaQ2(x1) / 25. - seaQ2(x2) / 121.);
+  let xk = 2.42 / (v0 + .5 * vb); let xR = xk * (seaQI(x1) / 5. + seaQI(x2) / 11.);
+  // ---- the strike of one animal: in cycles of 40 to 90 s (its own), at a place in the cycle that changes, it
+  // shoots 2 m ahead of its place in 1.3 s (up to 2.9 m/s faster) and falls back over the next 15 s, slower than
+  // the group swims: so it never swims backwards. ts: seconds since the strike began. ld: its lead, ld1: how fast
+  // that changes. All of it is over before the cycle ends: nothing is left at the seam. A strike that would begin
+  // while its group veers is left out (go, one number for the whole cycle: tauS is where in the veer of its group the
+  // strike would begin): swerving and shooting ahead at once would turn the animal on the spot
+  // (ns 4096ths of a cycle a second. For tauS the cycles of the veer that fit into sk cycles of the strike are
+  // counted in whole numbers, nv / ns for each: nothing is lost)
+  let ns = 46. + floor(fract(s * 13.7) * 57.); let kq = ns / 4096.; let sPer = 1. / kq; let sf = fract(s * 2.9);
+  let sp = fract(seaTurns(t, kq, 4096.) + sf); let sk = round(t * kq + sf - sp);
+  let sAt = .05 + .25 * seaScat(sk, s + .2);
+  let ts = (sp - sAt) * sPer;
+  let nv = kv * 4096.; let rv = sk * nv; let vr0 = (sAt - sf) * nv / ns + vf;
+  let vpS = fract((rv - ns * floor(rv / ns)) / ns + vr0);
+  let tauS = vpS * vPer - vPer * (.08 + .40 * seaScat(round(rv / ns + vr0 - vpS), gs));
+  let go = 1. - ss(-2.5, -2., tauS) * (1. - ss(16.5, 17., tauS));
+  let ld = go * 2. * (seaQ(ts / 1.3) - ss(2.5, 18., ts));
+  let ld1 = go * 2. * (seaQ1(ts / 1.3) / 1.3 - seaS1(2.5, 18., ts));
+  let push = go * ss(0., .15, ts) * (1. - ss(.5, .9, ts));       // the tail drives hard into the strike
+  let glide = go * ss(.8, 1.2, ts) * (1. - ss(2.5, 6., ts));     // and nearly rests while it glides after it
+  // ---- the mouth. Slightly open while it swims (a shark that breathes by swimming, as the mackerel sharks: estimate).
+  // In the strike: open in 0.08 s, open 0.15 s, shut in 0.10 s; then two swallows. Its prey was swallowed whole, tail
+  // first (W)
+  let sT = ts - .35;
+  let snap = sat(sT / .08) * (1. - sat((sT - .23) / .10));
+  let cq = ts - 1.2;
+  let cw = sin(3.14159 * sat(fract(cq) / .55));
+  let chew = (.30 - .10 * floor(cq)) * cw * cw * step(0., cq) * step(cq, 1.999);
+  m.mo = go * max(snap, chew);
+  // ---- where on the path of its group, and which way it swims. The path is a table (seaPath), and a metre swum is a
+  // metre along it. Its place beside the path goes with it; the way it swims is the way its own place moves, with the
+  // slope of the path (its nose follows it up and down), its drift and the swerve of a veer. dS: its metres along
+  // the path besides those that grow with the time; those are counted in rounds of the path at once (seaTurns)
+  let dS = dW + dR + sA + dA + ld;
+  let va = vC + vb * hard + dA1 + ld1;
+  let pn = select(8., a.y, live); let ph = select(1., a.z, live);
+  let Lp = pn * ph;
+  let lap = dr * (seaTurns(t, v0 / Lp, 131072.) + fract(vk * (5.5 * vb / Lp)) + dS / Lp) + select(0., a.w, live) / Lp;
+  let pt = seaPath(select(0, i32(a.x), live), pn, fract(lap) * pn);
+  let dl = length(pt.d); let T0 = pt.d / dl * dr;
+  let S0 = normalize(cross(vec3f(0., 1., 0.), T0));
+  let ks = dot(pt.c, S0) / (dl * dl);
+  let lat = sS + dL + yv; let lat1 = dL1 + yv1;
+  m.p = pt.p + S0 * lat + vec3f(0., sV + dV, 0.);
+  m.T = normalize(T0 * (va * (1. - lat * ks)) + S0 * lat1 + vec3f(0., dV1, 0.));
+  m.kl = clamp((ks + yv2 * va / pow(va * va + lat1 * lat1, 1.5)) * sz, -.5, .5);
+  m.vr = va / v0;
+  // ---- the tail beat: one beat per 0.6 body lengths swum, so it beats faster when it swims faster; wider in the
+  // push of a strike and while the group speeds up, small while it glides after a strike. half: the beats so far,
+  // halved (the fins scull once in two beats) and without the whole ones
+  m.amp = (.85 + .15 * min(m.vr, 2.)) * (1. + .6 * push + .3 * hard) * (1. - .7 * glide);
+  m.bd = v0 * t + vb * vk * 5.5 + dS + xk * vk * .4155844 + xR;
+  let st = .6 * sz;
+  let half = seaTurns(t, .5 * v0 / st, 512.) + fract(vk * (2.75 * vb / st)) + fract(vk * (.2077922 * xk / st)) + .5 * (dS + xR) / st + s * 2.385;
+  m.bp = TAU * fract(2. * half);
+  // ---- the pectoral fins: they scull a little (once in two beats), spread down to brake while it glides after a
+  // strike, and steer: the fin on the inside of the turn goes down
+  m.fin = vec2f(.06 * sin(TAU * fract(half) + 6.3 * s) * (1. - glide) - .25 * glide, clamp(1.5 * m.kl, -.25, .25));
+  // ---- it banks into the turn, more when fast: up to 14 degrees, in a veer all of them
+  m.rb = 0. - clamp(.6 * m.kl * min(m.vr, 1.5), -.25, .25);
+  return m;
 }
 // the line of the shut mouth (it reaches back to 0.135), and behind its corner the line to the hinge
 fn cladoMouthY(s: f32) -> f32 { return 0. - .004 - .034 * pow(sat(s / .135), 1.1) - .9 * max(s - .135, 0.); }
@@ -365,48 +481,11 @@ fn cladoRotN(nn: vec3f, angle: f32) -> vec3f {
 
 @vertex fn vsCladoselache(i: VI) -> VO {
   var o: VO;
-  let t = g.cam.w; let s = i.b.x; let gs = i.b.w;
-  let h = vec3f(hs(s), hs(s + .37), hs(s + .71));
-  let R = i.a.w; let ph = gs * 17.; let sz = i.b.z;
-  let v0 = abs(i.b.y); let L = .9 * R;               // L: metres of path per radian, about
-  // ---- how far the group has swum. Its cruising speed swells and ebbs slowly (two waves, 20 and 12 %, its own for
-  // each group)
-  let f1 = .031 + .02 * fract(gs * 7.31); let f2 = .083 + .03 * fract(gs * 3.17);
-  let q1 = f1 * t + 6.3 * fract(gs * 5.13); let q2 = f2 * t + 6.3 * fract(gs * 9.71);
-  let gdist = v0 * (t + .20 / f1 * sin(q1) + .12 / f2 * sin(q2));
-  var vr = 1. + .20 * cos(q1) + .12 * cos(q2);       // speed in cruising speeds
-  // ---- the strike of one animal: every 40 to 90 s (its own time) it shoots ahead of its group, about 2 m in a second
-  // (up to about 5 m/s), and falls back over the next 10 to 20 s. tau: seconds since the strike began. Its lead is
-  // 2.5 (1 - e^(-tau/0.6)) e^(-tau/8) metres, so it never swims backwards (it falls back at 0.3 m/s at most; the
-  // group swims at 0.5 m/s at least). At the end of a period the lead jumps by about 2 cm
-  let lPer = 40. + 50. * fract(s * 13.7);
-  let tau = fract(t / lPer + fract(s * 2.9)) * lPer;
-  let e1 = exp(0. - tau / .6); let e2 = exp(0. - tau / 8.);
-  let lead = 2.5 * (1. - e1) * e2;
-  vr += 2.5 * (e1 / .6 * e2 - (1. - e1) * e2 / 8.) / v0;
-  let push = ss(0., .15, tau) * (1. - ss(.5, .9, tau));     // the tail drives hard into the strike
-  let glide = ss(.8, 1.2, tau) * (1. - ss(2.5, 6., tau));   // and nearly rests while it glides after it
-  // ---- the mouth. Slightly open while it swims (a shark that breathes by swimming, as the mackerel sharks: estimate).
-  // In the strike: open in 0.08 s, open 0.15 s, shut in 0.10 s; then two swallows. Its prey was swallowed whole, tail
-  // first (W)
-  let sT = tau - .35;
-  let snap = sat(sT / .08) * (1. - sat((sT - .23) / .10));
-  let cq = (tau - 1.2) / 1.0;
-  let cw = sin(3.14159 * sat(fract(cq) / .55));
-  let chew = (.30 - .10 * floor(cq)) * cw * cw * step(0., cq) * step(cq, 1.999);
-  let mo = max(snap, chew);
-  // ---- where on the path of its group, and which way it faces. kl: how sharply the path turns, per body length
-  // (+ toward S). The animal keeps its own place in the group: its lead along the path, its offset across
-  var a = sign(i.b.y) * (gdist + lead) / L + gs * 6.3 + (h.x - .5) * (6. / R);
-  a -= 12.566371 * floor(a / 12.566371);
-  let e = .6 / L;
-  let P = cladoPath(i.a.xyz, R, a, ph);
-  let Pa = cladoPath(i.a.xyz, R, a + e, ph); let Pb = cladoPath(i.a.xyz, R, a - e, ph);
-  let dd = .5 * length(Pa - Pb);
-  let T = (Pa - Pb) / (2. * dd) * sign(i.b.y);
-  let S = normalize(cross(vec3f(0., 1., 0.), T)); let Up = cross(T, S);
-  let kl = clamp(dot(Pa + Pb - 2. * P, S) / (dd * dd) * sz, -.6, .6);
-  let off = S * ((h.y - .5) * 3. + sin(t * .11 + s * 20.) * .5) + Up * ((h.z - .5) * 1.5 + cos(t * .09 + s * 15.) * .3);
+  let s = i.b.x; let sz = i.b.z;
+  // ---- what it is doing now (cladoMove), and its own frame: T the way it swims, S its right side, Up its back
+  let m = cladoMove(i.a, i.b, g.cam.w);
+  let T = m.T; let S = normalize(cross(vec3f(0., 1., 0.), T)); let Up = cross(T, S);
+  let kl = m.kl; let mo = m.mo; let amp = m.amp; let bp = m.bp;
   var l = i.p; var n = i.n.xyz;
   let lt = i.n.w; let sR = .5 - i.p.z;
   let isFin = step(.4, lt);
@@ -418,21 +497,16 @@ fn cladoRotN(nn: vec3f, angle: f32) -> vec3f {
   l = cladoRotY(l, vec3f(0., -.040, .365), jawA);
   l = cladoRotY(l, vec3f(0., .050, .320), headA);
   n = cladoRotN(cladoRotN(n, jawA), headA);
-  // ---- the tail beat: one beat per 0.75 body lengths swum, so it beats faster when it swims faster
-  let amp = (.85 + .15 * min(vr, 2.)) * (1. + .6 * push) * (1. - .7 * glide);
-  let bp = TAU * (gdist + lead) / (.75 * sz) + s * 30.;
-  // ---- the pectoral fins turn about a hinge at their root: they scull a little, steer (the fin on the inside of the
-  // turn goes down) and spread down to brake while it glides after a strike
+  // ---- the pectoral fins turn about a hinge at their root
   let sx = select(-1., 1., i.p.x >= 0.);
   let pw = isFin * ss(.225, .235, sR) * (1. - ss(.35, .37, sR)) * ss(.075, .11, abs(i.p.x));
-  let up = .06 * sin(.5 * bp + 6.3 * s) * (1. - glide) - clamp(1.5 * kl, -.25, .25) * sx - .25 * glide;
-  let fa = sx * up * pw;
+  let fa = sx * (m.fin.x - m.fin.y * sx) * pw;
   let hg = vec2f(sx * .075, -.050); let dq = l.xy - hg;
   l = vec3f(hg + vec2f(dq.x * cos(fa) - dq.y * sin(fa), dq.x * sin(fa) + dq.y * cos(fa)), l.z);
   n = vec3f(n.x * cos(fa) - n.y * sin(fa), n.x * sin(fa) + n.y * cos(fa), n.z);
   // ---- the body. The front swings a little against the tail (recoil). The wave runs back from the middle, its
   // wavelength about one body length, so the tail lags behind the stalk; most of the bending in the rear, as in the
-  // mackerel sharks it is compared with (W). In a turn the body lies along the curve of its path
+  // mackerel sharks it is compared with (W). In a turn the body lies along the curve of its way
   let yr = .025 * amp * sin(bp - .9);
   let u = max(0., .05 - l.z);
   let wv = bp + 6. * l.z;
@@ -442,11 +516,11 @@ fn cladoRotN(nn: vec3f, angle: f32) -> vec3f {
   l.x += yr * (zc - .1) + Aw * u * u * sin(wv) + .5 * kl * zc * zc * bw;
   let sl = yr + Aw * (6. * u * u * cos(wv) - 2. * u * sin(wv)) + kl * zc * bw;
   n = vec3f(n.x + sl * n.z, n.y, n.z - sl * n.x);
-  // ---- it banks into the turn, more when fast
-  let rb = 0. - clamp(.6 * kl * min(vr, 1.5), -.25, .25);
+  // ---- it banks into the turn
+  let rb = m.rb;
   l = vec3f(l.x * cos(rb) - l.y * sin(rb), l.x * sin(rb) + l.y * cos(rb), l.z);
   n = vec3f(n.x * cos(rb) - n.y * sin(rb), n.x * sin(rb) + n.y * cos(rb), n.z);
-  let w = dodge(P + off, .5 * sz + 2. * g.fwd.w, 0., 0.) + (S * l.x + Up * l.y + T * l.z) * sz;
+  let w = dodge(m.p, .5 * sz + 2. * g.fwd.w, 0., 0.) + (S * l.x + Up * l.y + T * l.z) * sz;
   o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = S * n.x + Up * n.y + T * n.z; o.op = i.p; o.sd = s; o.lt = lt;
   // ---- dead on the floor (devonian-remains.md): b.y = 0.0001 marks an animal that lies still on its left side on the
   // mud, at a.xyz (world.js has raised a.y so that it is sunk in by a fifth of its width), turned by a.w
@@ -554,23 +628,121 @@ fn cladoRotN(nn: vec3f, angle: f32) -> vec3f {
 `;
 
 // ---------------------------------------------------------------- zoo
-// A group of Cladoselache: the path of its group and the distance along it as in vsCladoselache, without the place
-// of each animal in the group and without its strikes (change one, change the other). Two lines from the middle.
-// Nothing here allocates: it runs in every frame
-const cladoFr = (x) => x - floor(x);
-// the point of the path at angle g, written to ZP at k (cladoPath in the shader)
-const cladoZooPath = (a, i, g, k) => {
-  const R = a[i + 3], ph = a[i + 7] * 17;
-  ZP[k] = a[i] + R * cos(g) + 0.1 * R * cos(1.5 * g + ph);
-  ZP[k + 1] = a[i + 1] + 1.5 * sin(2 * g + ph) + 0.6 * sin(3.5 * g + 2 * ph);
-  ZP[k + 2] = a[i + 2] + R * sin(g) + 0.1 * R * sin(1.5 * g + 1.7 * ph);
+// Where a Cladoselache is and what it does: cladoMove of the shader, step for step (change one, change the other;
+// node tools/motion.mjs devonian says whether the two agree). For the animal at i in the list a, at the scene time
+// SK[60], into SK (swimmers.js): 10..12 its middle, 13..15 the way it swims, 16 kl, 17 vr, 18 bp, 19 amp, 20 mo, 21
+// and 22 fin, 23 rb, 24 bd. And for the checks its clocks: 26 the cycles of the veer, 27 seconds since its swerve
+// began, 28 the cycles of the strike, 29 seconds since its strike began, 30 its tail beats, 31 where on the path (in
+// points), 32 the rounds of the path, 33 how far beside the path it is, in metres, 36 how much of the strike of this cycle there is (go). (The time comes in SK[60], not as
+// an argument: a float handed to a function can allocate, and this runs in every frame. Nothing here allocates)
+const cladoMove = (a, i) => {
+  SK[63] = 0;
+  const t = SK[60], s = a[i + 4], sj = floor(a[i + 7]), gs = a[i + 7] - sj, sz = a[i + 6], v = a[i + 5], v0 = abs(v), dr = v < 0 ? -1 : 1;
+  // the group cruises
+  const f1 = 0.031 + 0.02 * seaFr(gs * 7.31), f2 = 0.083 + 0.03 * seaFr(gs * 3.17);
+  const q1 = f1 * t + 6.3 * seaFr(gs * 5.13), q2 = f2 * t + 6.3 * seaFr(gs * 9.71);
+  const dW = v0 * (0.07 / f1 * sin(q1) + 0.03 / f2 * sin(q2)), vC = v0 * (1 + 0.07 * cos(q1) + 0.03 * cos(q2));
+  // its place in the group, and its drift round it
+  const sA = (sj - 2.5) * 2.2, sS = (1 - 2 * (sj - 2 * floor(0.5 * sj))) * 1.1, sV = 0.7 * sin(2.4 * sj + 6.3 * seaFr(gs * 4.7));
+  const k1 = seaFr(s * 3.3), k2 = seaFr(s * 5.9), k3 = seaFr(s * 7.7), k4 = seaFr(s * 9.1), k5 = seaFr(s * 11.9), k6 = seaFr(s * 2.3);
+  const wa = 0.10 + 0.06 * k1, wb = 0.19 + 0.08 * k2, aA = wa * t + 6.3 * k3, aB = wb * t + 6.3 * k4;
+  const dA = 0.35 * (0.6 * sin(aA) + 0.4 * sin(aB)), dA1 = 0.35 * (0.6 * wa * cos(aA) + 0.4 * wb * cos(aB));
+  const wc = 0.09 + 0.05 * k5, wd = 0.17 + 0.07 * k6, lA = wc * t + 6.3 * k2, lB = wd * t + 6.3 * k1;
+  const dL = 0.35 * (0.6 * sin(lA) + 0.4 * sin(lB)), dL1 = 0.35 * (0.6 * wc * cos(lA) + 0.4 * wd * cos(lB));
+  const we = 0.08 + 0.05 * k3, wf = 0.15 + 0.06 * k4, uA = we * t + 6.3 * k6, uB = wf * t + 6.3 * k5;
+  const dV = 0.3 * (0.6 * sin(uA) + 0.4 * sin(uB)), dV1 = 0.3 * (0.6 * we * cos(uA) + 0.4 * wf * cos(uB));
+  // the veer of the group
+  const kv = (70 + floor(seaFr(gs * 13.7) * 38)) / 4096, vPer = 1 / kv, vf = seaFr(gs * 2.9) - 0.08 * (5.5 - sA) * kv, vc = t * kv + vf, vk = floor(vc);
+  const tau = (vc - vk) * vPer - vPer * (0.08 + 0.40 * seaScat(vk, gs)), sg = seaScat(vk, gs + 0.43) > 0.5 ? 1 : -1;
+  const vb = 0.55 + 0.25 * seaFr(gs * 8.3), tb = tau + 0.5;
+  const dR = vb * (seaRamp(tb) - 3 * seaRamp((tb - 4.5) / 3)), hard = sstep(0, 1, tb) - sstep(4.5, 7.5, tb);
+  const x1 = tau / 5, x2 = (tau - 5) / 11;
+  const yv = sg * 2.2 * (seaQ(x1) - seaQ(x2)), yv1 = sg * 2.2 * (seaQ1(x1) / 5 - seaQ1(x2) / 11), yv2 = sg * 2.2 * (seaQ2(x1) / 25 - seaQ2(x2) / 121);
+  const xk = 2.42 / (v0 + 0.5 * vb), xR = xk * (seaQI(x1) / 5 + seaQI(x2) / 11);
+  // the strike of this animal, and its mouth
+  const kq = (46 + floor(seaFr(s * 13.7) * 57)) / 4096, sPer = 1 / kq, sf = seaFr(s * 2.9), sc = t * kq + sf, sk = floor(sc);
+  const sAt = 0.05 + 0.25 * seaScat(sk, s + 0.2), ts = (sc - sk - sAt) * sPer;
+  const vcS = (sk + sAt - sf) * kv / kq + vf, vkS = floor(vcS);
+  const tauS = (vcS - vkS) * vPer - vPer * (0.08 + 0.40 * seaScat(vkS, gs)), go = 1 - sstep(-2.5, -2, tauS) * (1 - sstep(16.5, 17, tauS));
+  const ld = go * 2 * (seaQ(ts / 1.3) - sstep(2.5, 18, ts)), ld1 = go * 2 * (seaQ1(ts / 1.3) / 1.3 - seaS1(2.5, 18, ts));
+  const push = go * sstep(0, 0.15, ts) * (1 - sstep(0.5, 0.9, ts)), glide = go * sstep(0.8, 1.2, ts) * (1 - sstep(2.5, 6, ts));
+  const sT = ts - 0.35, snap = clamp(sT / 0.08, 0, 1) * (1 - clamp((sT - 0.23) / 0.10, 0, 1));
+  const cq = ts - 1.2, cw = sin(3.14159 * clamp(seaFr(cq) / 0.55, 0, 1));
+  const chew = cq >= 0 && cq <= 1.999 ? (0.30 - 0.10 * floor(cq)) * cw * cw : 0;
+  SK[20] = go * (snap > chew ? snap : chew);
+  // where on the path, and which way it swims
+  const dS = dW + dR + sA + dA + ld, va = vC + vb * hard + dA1 + ld1, n = a[i + 1], Lp = Math.fround(n * a[i + 2]);
+  const lap = dr * (t * Math.fround(v0 / Lp) + vk * 5.5 * vb / Lp + dS / Lp) + a[i + 3] / Lp;
+  SK[9] = (lap - floor(lap)) * n; seaAt(a[i] | 0, n | 0);
+  const dl = sqrt(SK[3] * SK[3] + SK[4] * SK[4] + SK[5] * SK[5]), tx = SK[3] / dl * dr, ty = SK[4] / dl * dr, tz = SK[5] / dl * dr;
+  // (S0: level, to the right of the way the path goes)
+  const sl = sqrt(tx * tx + tz * tz), sx = tz / sl, sz0 = -tx / sl, ks = (SK[6] * sx + SK[8] * sz0) / (dl * dl);
+  const lat = sS + dL + yv, lat1 = dL1 + yv1, f = va * (1 - lat * ks);
+  SK[10] = SK[0] + sx * lat; SK[11] = SK[1] + sV + dV; SK[12] = SK[2] + sz0 * lat;
+  const hx = tx * f + sx * lat1, hy = ty * f + dV1, hz = tz * f + sz0 * lat1, hl = sqrt(hx * hx + hy * hy + hz * hz);
+  SK[13] = hx / hl; SK[14] = hy / hl; SK[15] = hz / hl;
+  const kl = clamp((ks + yv2 * va / pow(va * va + lat1 * lat1, 1.5)) * sz, -0.5, 0.5), vr = va / v0;
+  SK[16] = kl; SK[17] = vr;
+  SK[19] = (0.85 + 0.15 * (vr < 2 ? vr : 2)) * (1 + 0.6 * push + 0.3 * hard) * (1 - 0.7 * glide);
+  SK[24] = v0 * t + vb * vk * 5.5 + dS + xk * vk * 0.4155844 + xR;
+  const st = Math.fround(Math.fround(0.6) * sz), half = t * Math.fround(0.5 * v0 / st) + vk * 2.75 * vb / st + vk * 0.2077922 * xk / st + 0.5 * (dS + xR) / st + s * 2.385, turns = 2 * half;
+  SK[18] = TAU * seaFr(turns);
+  SK[21] = 0.06 * sin(TAU * seaFr(half) + 6.3 * s) * (1 - glide) - 0.25 * glide; SK[22] = clamp(1.5 * kl, -0.25, 0.25);
+  SK[23] = -clamp(0.6 * kl * (vr < 1.5 ? vr : 1.5), -0.25, 0.25);
+  SK[26] = vc; SK[27] = tau; SK[28] = sc; SK[29] = ts; SK[30] = turns; SK[31] = SK[9]; SK[32] = lap; SK[33] = lat; SK[36] = go;
 };
+// part 0: from its middle to the tail, part 1: from its middle to the snout (the last line points the way it swims).
+// The zoo asks for both, one after the other: the second is read from what the first has left in SK (SK[61..63]: which
+// animal that was, at what time, of which kind. cladoMove itself clears that mark, so nobody else's numbers are taken)
 const zooCladoselache = (a, i, part) => {
-  const gs = a[i + 7], v = a[i + 5], v0 = abs(v), t = F[TIME], L = 0.9 * a[i + 3];
-  const f1 = 0.031 + 0.02 * cladoFr(gs * 7.31), f2 = 0.083 + 0.03 * cladoFr(gs * 3.17);
-  const d = v0 * (t + 0.20 / f1 * sin(f1 * t + 6.3 * cladoFr(gs * 5.13))
-    + 0.12 / f2 * sin(f2 * t + 6.3 * cladoFr(gs * 9.71)));
-  const g = (v < 0 ? -1 : 1) * d / L + gs * 6.3;
-  cladoZooPath(a, i, g, 0); cladoZooPath(a, i, g + (part * 2 - 1) * 4 / L, 3);
-  ZP[3] -= ZP[0]; ZP[4] -= ZP[1]; ZP[5] -= ZP[2]; ZP[7] = 3.0;
+  if (SK[63] !== 1 || SK[61] !== i || SK[62] !== F[TIME]) { SK[60] = F[TIME]; cladoMove(a, i); SK[61] = i; SK[62] = F[TIME]; SK[63] = 1; }
+  const k = (part * 2 - 1) * 0.5 * a[i + 6];
+  ZP[0] = SK[10]; ZP[1] = SK[11]; ZP[2] = SK[12];
+  ZP[3] = SK[13] * k; ZP[4] = SK[14] * k; ZP[5] = SK[15] * k; ZP[7] = 0.25 * a[i + 6];
+};
+// For the checks. tools/motion.mjs (see there for what each part means): the twin of the shader's cladoMove with its
+// state and its clocks, what the path and the beat are, what the pose is worth in body lengths and in degrees, and
+// what section S asks this kind to keep
+const cladoQa = {
+  fn: 'cladoMove',
+  js: (a, i, t, o) => {
+    SK[60] = t; cladoMove(a, i);
+    for (let q = 0; q < 6; q++) o[q] = SK[10 + q];
+    o[6] = SK[23]; o[7] = SK[18] / TAU; o[8] = SK[19]; o[9] = SK[20]; o[10] = SK[21]; o[11] = SK[22]; o[12] = SK[16]; o[13] = SK[24];
+    const tau = SK[27], tb = tau + 0.5, ts = SK[29], sT = ts - 0.35, cq = ts - 1.2;
+    o[14] = SK[26]; o[15] = (tb >= 0) + (tb >= 1) + (tau >= 0) + (tb >= 4.5) + (tau >= 5) + (tb >= 7.5) + (tau >= 16);
+    o[16] = SK[28]; o[17] = (ts >= 0) + (ts >= 0.15) + (sT >= 0) + (sT >= 0.08) + (ts >= 0.5) + (sT >= 0.23) + (sT >= 0.33) + (ts >= 0.8) + (ts >= 0.9) + (ts >= 1.3) + (ts >= 2.5) + (ts >= 6) + (ts >= 18);
+    o[18] = clamp(cq, -0.5, 2.5) + (cq >= 1.999 ? 1 : 0); o[19] = SK[30]; o[20] = 0.5 * SK[30]; o[21] = SK[31]; o[22] = SK[32]; o[23] = t;
+  },
+  clocks: ['the cycle of the veer ends', 'a veer: its burst and its swerve begin, turn and end', 'the cycle of the strike ends', 'a strike: its stages and the snap', 'the swallows after a strike', 'a tail beat ends', 'two tail beats end (the fins)', 'the next point of the path', 'a round of the path ends', 'a second of the scene time ends'],
+  // (is it doing nothing but cruise at the time of the last call of js: no veer and no strike)
+  plain: () => (SK[27] < -1 || SK[27] > 17) && (SK[29] < -0.5 || SK[29] > 18.5),
+  len: (a, i) => a[i + 1] * a[i + 2], cruise: (a, i) => abs(a[i + 5]), stride: (a, i) => 0.6 * a[i + 6],
+  // the tail tip swings 0.10 body lengths to a side and turns by 35 degrees; the jaw is 0.13 long and drops by 32
+  // degrees; a pectoral fin is 0.2 long
+  tail: 0.10, tailDeg: 35, jaw: 0.13, jawDeg: 32, fin: 0.2,
+  keep: { length: [300, 500], depth: [5, 25], far: 120, floor: 3, bend: 2, cruise: [0.9, 1.4], beat: 0.15 },
+};
+// tools/turntable.mjs --qa: the scene time, at or after t, from which the animal at i does nothing but cruise for
+// 2.5 s: no veer and no strike in them, and its way bends by less than 0.1 per body length
+const cladoNextCruise = (a, i, t) => {
+  const plain = (T) => { SK[60] = T; cladoMove(a, i); return (SK[27] < -2 || SK[27] > 17.5) && (SK[29] < -1.5 || SK[29] > 19) && abs(SK[16]) < 0.1; };
+  let T = t; while (!(plain(T) && plain(T + 1.25) && plain(T + 2.5))) T += 0.25;
+  return T;
+};
+// ... and the scene time, at or after t, at which the next veer of the group of the animal at i begins (the animal in
+// front swerves from then on, the one furthest back 0.9 s later), and where the middle of the group is at the scene
+// time T, into o: its place, the way it swims and how many metres it spans
+const cladoNextVeer = (a, i, t) => {
+  const gs = seaFr(a[i + 7]), vPer = 4096 / (70 + floor(seaFr(gs * 13.7) * 38));
+  for (let k = floor(t / vPer + seaFr(gs * 2.9)) - 1; ; k++) {
+    const tv = (k - seaFr(gs * 2.9) + 0.08 + 0.40 * seaScat(k, gs)) * vPer;
+    if (tv >= t) return tv;
+  }
+};
+const cladoGroupAt = (a, i, T, o) => {
+  let n = 0; o[0] = o[1] = o[2] = o[3] = o[4] = o[5] = 0; SK[60] = T;
+  for (let j = 0; j < a.length; j += 8) if (seaFr(a[j + 7]) === seaFr(a[i + 7])) { cladoMove(a, j); for (let q = 0; q < 6; q++) o[q] += SK[10 + q]; n++; }
+  for (let q = 0; q < 6; q++) o[q] /= n;
+  o[6] = 16;
 };

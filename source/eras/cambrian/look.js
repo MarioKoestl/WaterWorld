@@ -141,6 +141,99 @@ const LOOK = {
     emi = alb * vec3f(1.1, .9, .6) * sunE(i.wp.y, 0.) * shadow1(i.wp + Lt * .05) * (.2 * sat(-dot(n0, Lt)) + .8 * pow(sat(-dot(Vt, Lt)), 4.)) * TRANS;
   }
 `,
+  // What the water does to what stands (docs/briefs/cambrian-life.md, stage A; a solid kind whose last instance
+  // number is below 0, see the engine's shaders.js). It is the one current of air.js with its gusts, and all of it
+  // is our estimate for the eye: how these animals stood in a current is in no fossil.
+  // The tulip animal (material 2) bends as a rod bends, not as a picture is sheared: its stalk is an arc from the
+  // foot, which does not move, up to the cup, as long as it is when it stands straight, so the cup comes down as it
+  // goes over; and the cup is carried on the end of the stalk and turned with it, so it tilts and shows its side.
+  // How far it bends is the square of the gust's strength, less the nearer it comes to lying over: about 16 degrees
+  // at the mean current, 33 in the strongest gust, 39 where a wave passes in it, and nearly upright in a lull. The
+  // top follows the foot by half a second, and no two are in step (the seed) or equally stiff (the sway number).
+  // Over a field the gust does what wind does over grain: bands of deeper bowing run down the current at 45 cm a
+  // second, 2 m from one to the next, their fronts bent, and the stronger the gust the deeper (fieldWave). In a
+  // lull there are none. The cup is heavy and on a thin neck: it nods further than the stalk carries it, a third
+  // of a second late, and each has a small slow sway of its own on top, in every direction.
+  // Which of the three shapes an animal is (TULIP_V in standing.js) comes from its seed, as in world.js.
+  // The sponge (material 3) is stiff. Only the thin ends of its tubes give a little, a few millimetres in a strong
+  // gust, and they tremble as it passes.
+  move: /*wgsl*/`
+fn sinc(x: f32) -> f32 { if (abs(x) < .01) { return 1. - x * x / 6.; } return sin(x) / x; }
+// how far over a stalk goes for a push b (the square of the current's strength, with the waves in it), in radians
+fn bowOf(b: f32, soft: f32) -> f32 { return .7 * (1. - exp(0. - b * .5 * soft)); }
+// The waves that run over a field, at the place q (along and across the current) and the time t: a narrow band
+// where everything bows deep, a third of the way from one band to the next, and a wide stretch between where it
+// stands up again (-0.34 to 0.8, 0 on the mean), with a shorter, weaker set across it so that no two bands are
+// alike (-0.54 to 1 in all)
+fn fieldWave(q: vec2f, t: f32) -> f32 {
+  return 1.16 * exp(2. * (sin(t * 1.35 - q.x * 3. + 1.3 * sin(q.y * .9 + t * .11)) - 1.)) - .36 + .2 * sin(t * 2.05 - q.x * 4.4 - q.y * 1.1 + 2.1);
+}
+fn standSway3(p: vec3f, r: vec3f, a: vec4f, m: vec4f, aux: f32, t: f32) -> vec3f {
+  let X2 = vec2f(0. - FLOW.y, FLOW.x);
+  let q = vec2f(dot(a.xz, FLOW), dot(a.xz, X2));
+  if (m.x > 2.5) {
+    let hf = sat(p.y / (1.6 * a.w));
+    let gf = gust(a.xz, t - m.y);
+    let d = 1.6 * a.w * hf * hf * hf * (.014 * gf * gf + .006 * gf * sin(t * 2.3 + m.y * 40. + p.x * 300. + p.z * 170.));
+    let e = 1.6 * a.w * hf * hf * hf * .006 * gf * sin(t * 1.9 + m.y * 23. + p.z * 260.);
+    return vec3f(FLOW.x * d + X2.x * e, 0., FLOW.y * d + X2.y * e);
+  }
+  let vr = floor(m.y * 3.);
+  let H = select(select(3.3, 3.66, vr < 1.5), 4., vr < .5) * a.w;
+  let L = select(select(.97, 1.04, vr < 1.5), 1.12, vr < .5) * a.w;
+  let y0 = H - L; let y = max(r.y, 0.);
+  let soft = .85 + .3 * sat((0. - m.w - 2.) * .5);
+  // the stalk: each place of it a little later than the one below. The cup: all of it at one time, that of the
+  // stalk's end, so that it stays the shape it is
+  let s = min(y / y0, 1.);
+  let tt = t - .5 * s - .6 * fract(m.y * 7.31);
+  let gf = gust(a.xz, tt);
+  let wv = ss(.45, 1.3, gf);
+  let bow = bowOf(gf * gf * (1. + .9 * wv * fieldWave(q, tt)), soft);
+  // its own small sway, in every direction, and a quicker tremble across the current that grows with the gust
+  let o1 = m.y * 40.; let o2 = fract(m.y * 3.7);
+  let own = vec2f(.03 * sin(t * (.62 + .3 * o2) + o1), .035 * sin(t * (.51 + .34 * o2) + o1 * 1.7) + .014 * gf * sin(t * 2.3 + o1 * 2.3 - q.x * 2.));
+  let lean = FLOW * (bow + own.x * soft) + X2 * (own.y * soft);
+  let th1 = length(lean); let D = lean / max(th1, 1e-5);
+  let u = dot(r.xz, D);
+  if (r.y <= y0) {
+    // an arc from the foot: th is how far over this place of it is
+    let th = th1 * s; let k = y * sinc(th * .5);
+    let al = k * sin(th * .5) + u * (cos(th) - 1.); let up = k * cos(th * .5) - u * sin(th) - y;
+    return vec3f(D.x * al, up, D.y * al);
+  }
+  // the cup, on a short neck: it nods further than the end of the stalk, a little later, and by itself
+  let nod = .3 * bowOf(gf * gf * (1. + .9 * wv * fieldWave(q, tt - .35)), soft) + (.02 + .035 * gf) * sin(t * (1.5 + .5 * o2) + o1 * 3.1 - q.x * 2.);
+  let nk = .25 * L; let yc = r.y - y0; let qn = min(yc / nk, 1.);
+  let th = th1 + nod * qn;
+  let k0 = y0 * sinc(th1 * .5); let k1 = min(yc, nk) * sinc(nod * qn * .5); let tm = th1 + nod * qn * .5; let k2 = max(yc - nk, 0.);
+  let al = k0 * sin(th1 * .5) + k1 * sin(tm) + k2 * sin(th) + u * (cos(th) - 1.);
+  let up = k0 * cos(th1 * .5) + k1 * cos(tm) + k2 * cos(th) - u * sin(th) - r.y;
+  return vec3f(D.x * al, up, D.y * al);
+}
+`,
+  // What the water does to the threads of the algae (the engine's leafSway, see its shaders.js). A thread is as
+  // long as it is: the current drags every place of it downstream, further the stronger the gust and the further
+  // out along the thread, and what it gains downstream it gives up in height: a thread that stands is laid over
+  // (never under the mud: it keeps the height it had, or a tenth of its length), one that hangs on the wall swings
+  // up towards the current, and swings on by itself as something hanging does. Ripples run down every thread from
+  // its root to its tip, wider and shorter while the gust lasts. All of it an estimate for the eye
+  leaf: /*wgsl*/`
+fn leafSway(a: vec4f, r: vec3f, v: f32, sd: vec2f, ty: i32, h: f32, t: f32) -> vec3f {
+  let rl = length(r);
+  if (rl < 1e-6) { return vec3f(0.); }
+  let X2 = vec2f(0. - FLOW.y, FLOW.x);
+  let gf = gust(a.xz, t - .5 * sd.x);
+  let hang = sat(0. - r.y / rl * 3.);
+  let w = dot(r.xz, X2) + rl * v * ((.012 + .03 * gf) * sin(t * 2.6 - v * (5. + 4. * sd.y) * (.7 + .3 * gf) + sd.x * 40.) + hang * .08 * sin(t * (.9 + .5 * sd.y) + sd.x * 31.));
+  let um = sqrt(max(rl * rl - w * w, 0.));
+  let u = dot(r.xz, FLOW);
+  let u2 = clamp(mix(u, um * .98, min(.125 * gf * gf, .5) * (.4 + .6 * v)) + hang * rl * (.05 + .05 * gf) * sin(t * (1.1 + .4 * sd.x) + sd.y * 50.), 0. - um, um);
+  let yr = sqrt(max(um * um - u2 * u2, 0.));
+  let y2 = mix(max(yr, min(r.y, .1 * rl)), 0. - yr, step(r.y, 0.)) + (1. - hang) * rl * v * (.008 + .02 * gf) * (.5 + .5 * cos(t * 3.1 - v * 7. + sd.y * 40.));
+  return vec3f(FLOW.x * u2 + X2.x * w, y2, FLOW.y * u2 + X2.y * w) - r;
+}
+`,
   // nothing sparkles here
   pal: /*wgsl*/`
 fn pal(h: f32) -> vec3f { return vec3f(.6, 1., .8); }

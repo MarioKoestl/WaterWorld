@@ -59,3 +59,19 @@ pectoral fins low behind the gill cover.
 
 The colour (no pattern is drawn), the width of the body, the places and sizes of the fins of K. hlavini itself, how it
 swam and whether it schooled (the school is the card's).
+
+## How it moves (qa/devonian.md, section K, built 2026-12-18)
+
+No source says how a Kentuckia swam or whether it schooled. All of this is an estimate, taken from small schooling
+fish of today:
+
+- **Pace.** A school cruises at 0.42 to 0.46 m/s, about four body lengths a second, and swells by a sixth above and
+  below that over one to two minutes. One tail beat for every 0.7 body lengths, as before: 5 to 8 beats a second.
+- **The school.** 150 fish in a band about 4.4 m long, 1.3 m wide and 0.9 m high. It stretches by up to a quarter
+  when it speeds up and draws together when it slows. Its outline moves on three slow waves and does not repeat
+  within an hour.
+- **Turning.** Every 12 to 18 s the school swerves to one side and back. The fish in front turn first, the last ones
+  0.3 to 0.6 s later.
+- **Each fish** wanders about its place, the ones at the rim four times as far as the ones inside, and darts
+  20 to 35 cm ahead every 7 to 15 s, at up to 1.9 m/s.
+- **Where.** Three winding paths of 266 to 319 m, 4 to 17 m deep, two schools on each, half a round apart.

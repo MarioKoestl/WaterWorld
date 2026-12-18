@@ -682,6 +682,25 @@ hunted.
 **Check:** the tables of rules 2, 4 and 6; `swim-0..7.png` for each kind; eight pictures of one group of
 Cladoselache veering, from above, 0.4 s apart (`veer-0..7.png`); `ways.mjs` and `bench.mjs`.
 
+### S-2. As built (Claude, 2026-12-18)
+
+- **The paths** are `SEA_WAYS` in `swimmers.js`: three for each kind, made by `seaWay` from a seed (a ring of
+  waypoints, a closed spline, points at equal steps of its length), all in one table that the shader and the zoo
+  read (`SEA_P`, `seaPath`, `seaAt`). The seeds were searched for the margins of this section; `ways.mjs` and
+  `motion.mjs` check them. An animal's instance says which path, where along it at time 0, its pace and its
+  direction. To share a path, give two animals the same path and different places along it, and to loners a
+  height of their own over it (their last instance number), so they can pass each other.
+- **One function says what an animal does at a time** (`cladoMove`, `ctenMove`, `stethMove`, in WGSL and again
+  in JavaScript): the vertex shader draws from it, the zoo and the checks read its twin. `node tools/motion.mjs
+  devonian` prints the tables of rules 2, 4 and 6 and says whether the two agree.
+- **Time that runs for hours.** The scene time is a float. What grows with it (rounds of a path, beats of a tail,
+  cycles of a veer or a strike) is counted by `seaTurns`, which loses nothing for four and a half hours, and the
+  cycles have rates that are whole 4096ths of a second. Without it a tail shivered after half an hour.
+- **Left out on purpose:** a Cladoselache does not strike while its group veers (the two together turned it on the
+  spot).
+- **Open:** animals do not give way to each other or to the driftwood. In an hour of scene time a shark passes
+  through another animal or a log for a few seconds in all (the rings before did so most of the time).
+
 ## K. The small swimmers: schools that are alive (Mario, 2026-12-18)
 
 Step 2 of `motion-plan.md`; its rules apply. Motion only. The numbers of animals stay.
@@ -716,3 +735,55 @@ All eighteen groups turn in circles centred within 35 m of the middle: from a di
 **Check:** the tables of rules 2, 4 and 6; from 15 m, eight pictures 0.5 s apart of one school turning
 (`school-0..7.png`) and of one swarm (`swarm-0..7.png`); a map from above of all paths of this step and of
 section S in one picture (`paths.png`); `ways.mjs` and `bench.mjs`.
+
+### K-2. As built (Claude, 2026-12-18)
+
+| | `kentuckia` | `concavicaris` | `goniatite` |
+|---|---|---|---|
+| Path of the group | three paths, 266 to 319 m | three paths, 154 to 162 m | three paths, 196 to 239 m |
+| One round | 10 to 13 minutes | 44 to 52 minutes | 33 to 35 minutes |
+| Depth | 4.0 to 16.6 m | 6.9 to 17.0 m | 5.1 to 15.9 m |
+| Speed | cruising 0.32 to 0.60 m/s, a dart up to 1.9 | 0 to 0.39 m/s, in spurts | 0.02 to 0.37 m/s, in jets |
+| One beat | a tail beat, 0.13 to 0.20 s | a paddle beat, 0.44 to 0.67 s | a jet, 2.0 to 2.9 s |
+| Farthest from the middle | 98 m | 76 m | 85 m |
+
+- **The paths** are nine more rows of `SEA_WAYS` in `swimmers.js`, made by `seaWay`. Two schools share each path
+  of the Kentuckia, half a round apart; the swarms and the goniatites share theirs a third or half a round apart.
+  The seeds were searched so that the middle of a group keeps 2 m from every floating log, wherever on its ring
+  the log is, and the whole group half a metre. **Because of the logs no path comes nearer to the surface than
+  4 m**, though K allows 3. `ways.mjs` checks the 2 m (`qaClear` in the `ZOO` entry).
+- **An instance** of the three kinds now says: which path, where on it the group's middle is at time 0, the
+  seed of the animal, the pace of the group, the size of the animal and the seed of the group. What an animal
+  does in its group comes from the two seeds.
+- **One function per kind** says what an animal does at a time (`kentMove`, `ccMove`, `gonMove`, in WGSL and
+  again in JavaScript), as in S-2. The place on the path is counted in whole points of the path and a rest, so a
+  shell of 3 cm is placed to a hundredth of a millimetre after hours too (`seaPathG`).
+- **The school** (rule 2 of K): a band 4.4 m long that stretches by up to a quarter with its pace (the pace
+  swells on two clocks of 60 and 98 s). Its outline moves on three waves of 55 to 132 s, and since all rates are
+  whole 4096ths of a second, nothing repeats before 68 minutes. It swerves to one side and back every 12 to 18 s; each turn runs from
+  the first fish to the last in 0.3 to 0.6 s. A fish at the rim wanders four times as far as one inside. The
+  darts stay, shorter than before (20 to 35 cm, were 25 to 60).
+- **The swarm:** see `docs/research/devonian/concavicaris.md`, "How it moves". **The goniatites:** a group
+  follows the rises and falls of its path: 6 to 8 m between its highest and its lowest place, a rise and a fall
+  every five to eight minutes on top of one slow one in the whole round. Each shell stands upright, turns up to 12 degrees to either side of its heading on two slow
+  clocks, and jets as before.
+- **Choices where K left one:**
+  - A fish that is ahead of its place is a moment further on the school's course, not pushed forward in space.
+    So it turns with the course, and its speed follows its tail (rule 6: 13.4 % at the worst, the limit is 15).
+  - "Bunches when it turns" is built small (8 % narrower and lower through a swerve): more of it made fish slide
+    sideways against their tails.
+  - The swarm drifts with slow billows of the water. Rule 6 is measured through that water for it (3.4 %).
+  - For the goniatite the "beat" of rules 2 and 6 is its jet.
+  - Sizes are now exactly what the instance says (8 to 12 cm, 4 to 7 cm, 3 to 8 cm).
+- **The numbers** (`node tools/motion.mjs devonian`): all pass. Shader and twin agree to 0.00025 body lengths.
+  Across 15 000 seams of the three kinds the largest step is 0.000007 body lengths and 0.002 degrees. No two
+  animals of a group beat in step.
+- **Beside this step:** the Dunkleosteus counts its rounds, glides and tail beats with `seaTurns` now. Before,
+  its two smaller animals were just over the limit of rule 4 after 120 minutes (0.0012 body lengths, none at 30
+  minutes); now 0.00008. The Titanichthys had no shiver at 30 or at 120 minutes (0.0004) and was left alone.
+  The zoo lines of the three kinds and of the Dunkleosteus no longer allocate (`hypot` did).
+- **Cost:** on the free card the fly-through takes 9.1 ms of GPU time on average (was 8.15), the slowest frame
+  12.0 ms (was 11.3). The frame stays at 16.7 ms.
+- **Open:** animals of a group do not give way to each other: two fish or two shrimps overlap now and then, as
+  before. Groups do not give way to other groups or to the sharks, and the sharks do not hunt them. Rule 6 for
+  the Kentuckia has little room (13.4 of 15 %).

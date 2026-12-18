@@ -76,3 +76,19 @@ the upper lobe 787 px. Heights from the side are given against the middle line o
 - Not known: the colour, the skin in life beyond the denticles, how the gills looked from outside, the soft tissue
   of the fins.
 - SK is the only whole outline measured. It agrees with W in every point W names; it is still one person's drawing.
+
+## How it moves (qa/devonian.md, section S, built 2026-12-18)
+
+No source measures how a Cladoselache swam. What the game shows is an estimate from its build and from the living
+sharks it is compared with, and every number is one:
+
+- **Fast, and always swimming.** W: "a fast-moving and fairly agile marine predator", "similar in body shape to
+  modern lamnid sharks", with a keeled tail stalk and a crescent tail. From that: 0.9 to 1.4 m/s when it cruises,
+  one tail beat for every 0.6 body lengths, the mouth a little open (a shark that breathes by swimming, as the
+  lamnids do: estimate).
+- **In a loose group.** None of the sources read says whether it lived in groups: the group is the brief's
+  (section S). Six animals, each drifting round a place of its own, 1 to 3 body lengths from the next.
+- **The veer of the whole group** (every 23 to 81 s, 2.2 m to a side, 0.55 to 0.8 m/s faster for a few seconds, the
+  front ones first) and **the strike of one animal** (2 m ahead in 1.3 s, then two swallows: W has fish swallowed
+  whole, tail first) are made up to show a hunter. A strike that would begin during a veer is left out.
+- **Where.** Three paths of 350 to 398 m, 6 to 24 m deep. The depths are the brief's.

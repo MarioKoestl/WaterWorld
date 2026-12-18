@@ -76,3 +76,16 @@ against the middle line of the trunk.
   not the Cleveland Shale. Not checked.
 - Not known: the colour; the width of the body and of the brush (no view from above); what the females and young had
   in place of the brush; how fast it swam.
+
+## How it moves (qa/devonian.md, section S, built 2026-12-18)
+
+No source measures how a Stethacanthus swam. What the game shows is an estimate, and every number is one:
+
+- **Slow.** W: "probably a slow-moving shark"; CS2001, of its relative Akmonistion: "unsuited for sudden
+  acceleration and sustained high-speed pursuit of prey". From that: 0.15 to 0.45 m/s on long slow swells, never still, one tail beat for every 0.7 body lengths,
+  no strike and no sprint.
+- **It pumps to breathe:** a small opening of the mouth every 2 to 3 s. An estimate from living slow sharks, which
+  do not breathe by swimming alone.
+- **Where.** Three winding paths of 207 to 213 m, 11 to 27 m deep, two or three animals on each, far apart and each
+  at a height of its own. W: it "may have been a bottom-dweller"; the brief keeps everything alive in the upper
+  30 m, so that is not shown.

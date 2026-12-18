@@ -56,6 +56,13 @@ They are what worked for the Ordovician and for the two giants of the Devonian.
 11. **One hand-over at the end:** the before and after table, what you chose where the section left a choice,
     what is still open, the changed files, one commit message. Git is Mario's.
 12. If the context runs short, finish the kind in hand, say what is left, and stop there.
+13. **From step 1** (`qa/devonian.md`, S-2), for every later step:
+    - One function says what an animal does at a time, in WGSL and again in JavaScript; shader, zoo and checks
+      read it. `node tools/motion.mjs <era>` prints the tables of rules 2, 4 and 6 from it and says whether the
+      two agree: give each kind of the step its `qaMotion` entry.
+    - Time runs for hours and is a float. Whatever grows with it (rounds of a path, beats, cycles) is counted
+      the way `seaTurns` does it, so that nothing shivers after half an hour. The Cambrian gets its own copy.
+    - Paths come from one table per era, as `SEA_WAYS` and `seaWay` in the Devonian's `swimmers.js`.
 
 ## The prompts (one new session each, Fable)
 

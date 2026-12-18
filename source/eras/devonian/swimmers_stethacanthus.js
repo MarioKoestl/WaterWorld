@@ -2,7 +2,7 @@
 // devonian: Stethacanthus (the anvil shark)
 // ============================================================================
 // A small shark, about 1 m, with a flat-topped dorsal structure (the "anvil") covered in denticle teeth on top, and
-// a matching rough patch on its head. About 8 individuals, each on its own orbit. Its mesh, its shaders and, for the
+// a matching rough patch on its head. Eight individuals on three paths (swimmers.js). Its mesh, its shaders and, for the
 // zoo, where it is at a time. What it shares with the other animals is in swimmers.js.
 
 // Stethacanthus in the round, first version (brief: docs/briefs/stethacanthus-build.md). One unit long, nose at +z, y
@@ -345,16 +345,60 @@ function meshStethacanthus() {
 
 // ---------------------------------------------------------------- shaders
 const S_STETHACANTHUS = /*wgsl*/`
-// Instance: a.xyz = centre of its path, a.w = radius R of its path. b.x = seed, b.y = cruising speed in m/s (the sign
-// is the direction), b.z = length in metres, b.w = seed2. Each animal swims alone. Path and distance along it are
-// repeated in zooStethacanthus: change one, change the other. The seed decides whether the animal is a mature male
-// (with the spine-brush complex, the denticles on the head and the claspers) or not: stethMale().
+// Instance: a.x = where its path begins in SEA_P (swimmers.js), a.y = how many points that path has, a.z = the
+// metres from one point to the next, a.w = how far along it the animal is at time 0, in metres. b.x = seed, b.y =
+// cruising speed in m/s (the sign is the direction), b.z = length in metres, b.w = how many metres above the path it
+// keeps: two or three share a path, each at a height of its own, so they can pass each other.
+// (A dead one on the floor: a.xyz its place, a.w its turn, b.y = 0.0001.) The seed decides whether the animal is a
+// mature male (with the spine-brush complex, the denticles on the head and the claspers) or not: stethMale().
 
-// where it swims: a circle with a slower one on top, so the path wanders; it rises and sinks a little. Every
-// frequency is a multiple of 0.5, so the path repeats after 4 pi and the angle can be wrapped. a: the angle along it
-fn stethPath(c: vec3f, R: f32, a: f32, ph: f32) -> vec3f {
-  return c + vec3f(R * cos(a) + .1 * R * cos(1.5 * a + ph), 1.0 * sin(2. * a + ph) + .4 * sin(3.5 * a + 2. * ph),
-                   R * sin(a) + .1 * R * sin(1.5 * a + 1.7 * ph));
+// What the animal is doing at a moment: where it is and how it holds itself (qa/devonian.md, section S; every number
+// is an estimate). vsStethacanthus draws that. stethMove in JavaScript, below the shaders, is its twin for the zoo
+// and for the checks: change one, change the other (node tools/motion.mjs devonian says whether the two agree). The
+// parts mean what they mean in CladoMove
+struct StethMove { p: vec3f, T: vec3f, kl: f32, vr: f32, bp: f32, amp: f32, mo: f32, fin: vec2f, rb: f32, bd: f32 }
+fn stethMove(a: vec4f, b: vec4f, t: f32) -> StethMove {
+  var m: StethMove;
+  let s = b.x; let sz = b.z; let live = abs(b.y) >= .001;
+  let v0 = max(abs(b.y), .01); let dr = select(-1., 1., b.y >= 0.);
+  // ---- how far it has swum: slowly ("probably a slow-moving shark", W; "unsuited for sudden acceleration and
+  // sustained high-speed pursuit", CS2001). It speeds up and slows down on two long slow swells (30 and 12 %, one in
+  // two to three minutes and one in about a minute): with the paces of world.js it stays within 0.15 to 0.45 m/s,
+  // never still. It does not strike and it does not sprint
+  let f1 = .031 + .02 * fract(s * 7.31); let f2 = .083 + .03 * fract(s * 3.17);
+  let q1 = f1 * t + 6.3 * fract(s * 5.13); let q2 = f2 * t + 6.3 * fract(s * 9.71);
+  // (dW: what the swells add to its way. The metres that grow with the time are counted in rounds of the path and in
+  // beats of the tail at once: seaTurns)
+  let dW = v0 * (.30 / f1 * sin(q1) + .12 / f2 * sin(q2));
+  m.bd = v0 * t + dW;
+  m.vr = 1. + .30 * cos(q1) + .12 * cos(q2);
+  // ---- the mouth: it breathes by pumping, a small opening every 2 to 3 s (estimate: a slow shark does not breathe by
+  // swimming alone)
+  let bc = .5 - .5 * cos(TAU * fract(t / (2. + fract(s * 4.3)) + fract(s * 8.9)));
+  m.mo = .10 * bc * bc;
+  // ---- where on its path, and which way it swims. The path is a table (seaPath): it winds, and a metre swum is a
+  // metre along it. T: the way it goes, with the slope of the path: its nose follows it up and down. kl: how sharply
+  // the path turns, per body length (+ toward its right side)
+  let pn = select(8., a.y, live); let ph = select(1., a.z, live);
+  let Lp = pn * ph;
+  let lap = dr * (seaTurns(t, v0 / Lp, 131072.) + dW / Lp) + select(0., a.w, live) / Lp;
+  let pt = seaPath(select(0, i32(a.x), live), pn, fract(lap) * pn);
+  let dl = length(pt.d);
+  m.T = pt.d / dl * dr;
+  m.p = pt.p + vec3f(0., b.w, 0.);
+  m.kl = clamp(dot(pt.c, normalize(cross(vec3f(0., 1., 0.), m.T))) / (dl * dl) * sz, -.6, .6);
+  // ---- the tail beat: one beat per 0.7 body lengths swum, so it beats faster when it swims faster. half: the beats
+  // so far, halved (the fins scull once in two beats) and without the whole ones
+  m.amp = .85 + .15 * min(m.vr, 2.);
+  let st = .70 * sz;
+  let half = seaTurns(t, .5 * v0 / st, 512.) + .5 * dW / st + s * 2.385;
+  m.bp = TAU * fract(2. * half);
+  // ---- the pectoral fins: they scull a little (once in two beats) and steer (the fin on the inside of the turn goes
+  // down)
+  m.fin = vec2f(.07 * sin(TAU * fract(half) + 6.3 * s), clamp(1.5 * m.kl, -.25, .25));
+  // ---- it banks into the turn, a little
+  m.rb = 0. - clamp(.5 * m.kl * min(m.vr, 1.5), -.2, .2);
+  return m;
 }
 // the line of the shut mouth (it reaches back to 0.12), and behind its corner the line to the hinge
 fn stethMouthY(s: f32) -> f32 { return 0. - .008 - .030 * pow(sat(s / .12), 1.1) - .9 * max(s - .12, 0.); }
@@ -405,30 +449,11 @@ fn stethRotN(nn: vec3f, angle: f32) -> vec3f {
 
 @vertex fn vsStethacanthus(i: VI) -> VO {
   var o: VO;
-  let t = g.cam.w; let s = i.b.x;
-  let R = i.a.w; let ph = i.b.w * 17.; let sz = i.b.z;
-  let v0 = abs(i.b.y); let L = .9 * R;               // L: metres of path per radian, about
-  // ---- how far it has swum: slowly ("probably a slow-moving shark", W; "unsuited for sudden acceleration and
-  // sustained high-speed pursuit", CS2001). It speeds up and slows down on two slow waves (30 and 15 %); it does not
-  // strike
-  let f1 = .031 + .02 * fract(s * 7.31); let f2 = .083 + .03 * fract(s * 3.17);
-  let q1 = f1 * t + 6.3 * fract(s * 5.13); let q2 = f2 * t + 6.3 * fract(s * 9.71);
-  let dist = v0 * (t + .30 / f1 * sin(q1) + .15 / f2 * sin(q2));
-  let vr = 1. + .30 * cos(q1) + .15 * cos(q2);       // speed in cruising speeds
-  // ---- the mouth: it breathes by pumping, a small opening every 2 to 3 s (estimate: a slow shark does not breathe by
-  // swimming alone)
-  let bc = .5 - .5 * cos(TAU * t / (2. + fract(s * 4.3)) + 6.3 * fract(s * 8.9));
-  let mo = .10 * bc * bc;
-  // ---- where on its path, and which way it faces. The sign of b.y says which way round it goes
-  var a = sign(i.b.y) * dist / L + i.b.w * 6.3 + s * 2.1;
-  a -= 12.566371 * floor(a / 12.566371);
-  let e = .6 / L;
-  let P = stethPath(i.a.xyz, R, a, ph);
-  let Pa = stethPath(i.a.xyz, R, a + e, ph); let Pb = stethPath(i.a.xyz, R, a - e, ph);
-  let dd = .5 * length(Pa - Pb);
-  let T = (Pa - Pb) / (2. * dd) * sign(i.b.y);
-  let S = normalize(cross(vec3f(0., 1., 0.), T)); let Up = cross(T, S);
-  let kl = clamp(dot(Pa + Pb - 2. * P, S) / (dd * dd) * sz, -.6, .6);
+  let s = i.b.x; let sz = i.b.z;
+  // ---- what it is doing now (stethMove), and its own frame: T the way it swims, S its right side, Up its back
+  let m = stethMove(i.a, i.b, g.cam.w);
+  let T = m.T; let S = normalize(cross(vec3f(0., 1., 0.), T)); let Up = cross(T, S);
+  let kl = m.kl; let mo = m.mo; let amp = m.amp; let bp = m.bp;
   var l = i.p; var n = i.n.xyz;
   let lt = i.n.w; let sR = .5 - i.p.z;
   // ---- what only a mature male has folds into the body for the others: the brush, its denticles, the claspers
@@ -444,15 +469,10 @@ fn stethRotN(nn: vec3f, angle: f32) -> vec3f {
   l = stethRotY(l, vec3f(0., -.038, .380), jawA);
   l = stethRotY(l, vec3f(0., .040, .330), headA);
   n = stethRotN(stethRotN(n, jawA), headA);
-  // ---- the tail beat: one beat per 0.7 body lengths swum, so it beats faster when it swims faster
-  let amp = .85 + .15 * min(vr, 2.);
-  let bp = TAU * dist / (.70 * sz) + s * 30.;
-  // ---- the pectoral fins turn about a hinge at their root: they scull a little and steer (the fin on the inside of
-  // the turn goes down). The whips start behind the fins and sway with the body
+  // ---- the pectoral fins turn about a hinge at their root. The whips start behind the fins and sway with the body
   let sx = select(-1., 1., i.p.x >= 0.);
   let pw = isFin * ss(.236, .244, sR) * (1. - ss(.30, .33, sR)) * ss(.040, .070, abs(i.p.x)) * step(i.p.y, -.02);
-  let up = .07 * sin(.5 * bp + 6.3 * s) - clamp(1.5 * kl, -.25, .25) * sx;
-  let fa = sx * up * pw;
+  let fa = sx * (m.fin.x - m.fin.y * sx) * pw;
   let hg = vec2f(sx * .040, -.042); let dq = l.xy - hg;
   l = vec3f(hg + vec2f(dq.x * cos(fa) - dq.y * sin(fa), dq.x * sin(fa) + dq.y * cos(fa)), l.z);
   n = vec3f(n.x * cos(fa) - n.y * sin(fa), n.x * sin(fa) + n.y * cos(fa), n.z);
@@ -468,10 +488,10 @@ fn stethRotN(nn: vec3f, angle: f32) -> vec3f {
   let sl = yr + Aw * (6. * u * u * cos(wv) - 2. * u * sin(wv)) + kl * zc * bw;
   n = vec3f(n.x + sl * n.z, n.y, n.z - sl * n.x);
   // ---- it banks into the turn, a little
-  let rb = 0. - clamp(.5 * kl * min(vr, 1.5), -.2, .2);
+  let rb = m.rb;
   l = vec3f(l.x * cos(rb) - l.y * sin(rb), l.x * sin(rb) + l.y * cos(rb), l.z);
   n = vec3f(n.x * cos(rb) - n.y * sin(rb), n.x * sin(rb) + n.y * cos(rb), n.z);
-  let w = dodge(P, .6 * sz + 2. * g.fwd.w, 0., 0.) + (S * l.x + Up * l.y + T * l.z) * sz;
+  let w = dodge(m.p, .6 * sz + 2. * g.fwd.w, 0., 0.) + (S * l.x + Up * l.y + T * l.z) * sz;
   o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = S * n.x + Up * n.y + T * n.z; o.op = i.p; o.sd = s; o.lt = lt;
   // ---- dead on the floor (devonian-remains.md): b.y = 0.0001 marks an animal that lies still on its left side on the
   // mud, at a.xyz (world.js has raised a.y so that it is sunk in by a fifth of its width), turned by a.w
@@ -575,22 +595,67 @@ fn stethRotN(nn: vec3f, angle: f32) -> vec3f {
 `;
 
 // ---------------------------------------------------------------- zoo
-// A Stethacanthus: the same path and the same distance along it as vsStethacanthus (change one, change the other).
-// Two lines from the middle. Nothing here allocates: it runs in every frame
-const stethFr = (x) => x - floor(x);
-// the point of its path at angle g, written to ZP at k (stethPath in the shader)
-const stethZooPath = (a, i, g, k) => {
-  const R = a[i + 3], ph = a[i + 7] * 17;
-  ZP[k] = a[i] + R * cos(g) + 0.1 * R * cos(1.5 * g + ph);
-  ZP[k + 1] = a[i + 1] + 1.0 * sin(2 * g + ph) + 0.4 * sin(3.5 * g + 2 * ph);
-  ZP[k + 2] = a[i + 2] + R * sin(g) + 0.1 * R * sin(1.5 * g + 1.7 * ph);
+// Where a Stethacanthus is and what it does: stethMove of the shader, step for step (change one, change the other;
+// node tools/motion.mjs devonian says whether the two agree). For the animal at i in the list a, at the scene time
+// SK[60], into SK (swimmers.js): 10..12 its middle, 13..15 the way it swims, 16 kl, 17 vr, 18 bp, 19 amp, 20 mo, 21
+// and 22 fin, 23 rb, 24 bd. And for the checks its clocks: 26 its breaths, 30 its tail beats, 31 where on the path
+// (in points), 32 the rounds of the path. (The time comes in SK[60], not as an argument: a float handed to a function
+// can allocate. Nothing here allocates)
+const stethMove = (a, i) => {
+  SK[63] = 0;
+  const t = SK[60], s = a[i + 4], sz = a[i + 6], v = a[i + 5], v0 = abs(v), dr = v < 0 ? -1 : 1;
+  const f1 = 0.031 + 0.02 * seaFr(s * 7.31), f2 = 0.083 + 0.03 * seaFr(s * 3.17);
+  const q1 = f1 * t + 6.3 * seaFr(s * 5.13), q2 = f2 * t + 6.3 * seaFr(s * 9.71);
+  const dW = v0 * (0.30 / f1 * sin(q1) + 0.12 / f2 * sin(q2)), bd = v0 * t + dW, vr = 1 + 0.30 * cos(q1) + 0.12 * cos(q2);
+  const br = t / (2 + seaFr(s * 4.3)) + seaFr(s * 8.9), bc = 0.5 - 0.5 * cos(TAU * seaFr(br));
+  SK[20] = 0.10 * bc * bc;
+  const n = a[i + 1], Lp = Math.fround(n * a[i + 2]), lap = dr * (t * Math.fround(v0 / Lp) + dW / Lp) + a[i + 3] / Lp;
+  SK[9] = (lap - floor(lap)) * n; seaAt(a[i] | 0, n | 0);
+  const dl = sqrt(SK[3] * SK[3] + SK[4] * SK[4] + SK[5] * SK[5]), tx = SK[3] / dl * dr, tz = SK[5] / dl * dr, sl = sqrt(tx * tx + tz * tz);
+  SK[10] = SK[0]; SK[11] = SK[1] + a[i + 7]; SK[12] = SK[2];
+  SK[13] = tx; SK[14] = SK[4] / dl * dr; SK[15] = tz;
+  const kl = clamp((SK[6] * tz - SK[8] * tx) / sl / (dl * dl) * sz, -0.6, 0.6);
+  SK[16] = kl; SK[17] = vr; SK[24] = bd;
+  SK[19] = 0.85 + 0.15 * (vr < 2 ? vr : 2);
+  const st = Math.fround(Math.fround(0.70) * sz), half = t * Math.fround(0.5 * v0 / st) + 0.5 * dW / st + s * 2.385, turns = 2 * half;
+  SK[18] = TAU * seaFr(turns);
+  SK[21] = 0.07 * sin(TAU * seaFr(half) + 6.3 * s); SK[22] = clamp(1.5 * kl, -0.25, 0.25);
+  SK[23] = -clamp(0.5 * kl * (vr < 1.5 ? vr : 1.5), -0.2, 0.2);
+  SK[26] = br; SK[30] = turns; SK[31] = SK[9]; SK[32] = lap;
 };
+// part 0: from its middle to the tail, part 1: from its middle to the snout (the last line points the way it swims).
+// The zoo asks for both, one after the other: the second is read from what the first has left in SK (SK[61..63]: which
+// animal that was, at what time, of which kind. stethMove itself clears that mark, so nobody else's numbers are taken)
 const zooStethacanthus = (a, i, part) => {
-  const s = a[i + 4], v = a[i + 5], v0 = abs(v), t = F[TIME], L = 0.9 * a[i + 3];
-  const f1 = 0.031 + 0.02 * stethFr(s * 7.31), f2 = 0.083 + 0.03 * stethFr(s * 3.17);
-  const d = v0 * (t + 0.30 / f1 * sin(f1 * t + 6.3 * stethFr(s * 5.13))
-    + 0.15 / f2 * sin(f2 * t + 6.3 * stethFr(s * 9.71)));
-  const g = (v < 0 ? -1 : 1) * d / L + a[i + 7] * 6.3 + s * 2.1;
-  stethZooPath(a, i, g, 0); stethZooPath(a, i, g + (part * 2 - 1) * 4 / L, 3);
-  ZP[3] -= ZP[0]; ZP[4] -= ZP[1]; ZP[5] -= ZP[2]; ZP[7] = 2.0;
+  if (SK[63] !== 3 || SK[61] !== i || SK[62] !== F[TIME]) { SK[60] = F[TIME]; stethMove(a, i); SK[61] = i; SK[62] = F[TIME]; SK[63] = 3; }
+  const k = (part * 2 - 1) * 0.5 * a[i + 6];
+  ZP[0] = SK[10]; ZP[1] = SK[11]; ZP[2] = SK[12];
+  ZP[3] = SK[13] * k; ZP[4] = SK[14] * k; ZP[5] = SK[15] * k; ZP[7] = 0.25 * a[i + 6];
+};
+// For the checks. tools/motion.mjs (see there for what each part means): the twin of the shader's stethMove with its
+// state and its clocks, what the path and the beat are, what the pose is worth in body lengths and in degrees, and
+// what section S asks this kind to keep
+const stethQa = {
+  fn: 'stethMove',
+  js: (a, i, t, o) => {
+    SK[60] = t; stethMove(a, i);
+    for (let q = 0; q < 6; q++) o[q] = SK[10 + q];
+    o[6] = SK[23]; o[7] = SK[18] / TAU; o[8] = SK[19]; o[9] = SK[20]; o[10] = SK[21]; o[11] = SK[22]; o[12] = SK[16]; o[13] = SK[24];
+    o[14] = SK[26]; o[15] = SK[30]; o[16] = 0.5 * SK[30]; o[17] = SK[31]; o[18] = SK[32]; o[19] = t;
+  },
+  clocks: ['a breath ends', 'a tail beat ends', 'two tail beats end (the fins)', 'the next point of the path', 'a round of the path ends', 'a second of the scene time ends'],
+  // (is it doing nothing but cruise at the time of the last call of js: always)
+  plain: () => true,
+  len: (a, i) => a[i + 1] * a[i + 2], cruise: (a, i) => abs(a[i + 5]), stride: (a, i) => 0.70 * a[i + 6],
+  // the tail tip swings 0.11 body lengths to a side and turns by 36 degrees; the jaw is 0.12 long and drops by 3
+  // degrees as it breathes; a pectoral fin is 0.15 long
+  tail: 0.11, tailDeg: 36, jaw: 0.12, jawDeg: 29, fin: 0.15,
+  keep: { length: [150, 250], depth: [10, 28], far: 120, floor: 3, bend: 2, cruise: [0.15, 0.45], beat: 0.15 },
+};
+// tools/turntable.mjs --qa: the scene time, at or after t, from which the animal at i does nothing but cruise for
+// 2.5 s: its path bends by less than 0.1 per body length
+const stethNextCruise = (a, i, t) => {
+  const plain = (T) => { SK[60] = T; stethMove(a, i); return abs(SK[16]) < 0.1; };
+  let T = t; while (!(plain(T) && plain(T + 1.25) && plain(T + 2.5))) T += 0.25;
+  return T;
 };

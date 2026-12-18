@@ -132,14 +132,16 @@ function makeWorld(W) {
     const x = (i + 0.5) / 512 * 384 - 192, z = (j + 0.5) / 512 * 384 - 192, o = (i + 512 * j) * 4, f = W.floorsAt(x, z), y = f.length ? f[f.length - 2] : 0;
     W.gm[o] = tongueAt(x, z) * 255; W.gm[o + 1] = blockAt(x, z) * 255; W.gm[o + 2] = dense(x, z) * 255; W.gm[o + 3] = y < -37.5 ? 128 + 127 * mat(x, z, y) : 0;
   }
-  // --- drifting particles: mud and marine snow, many of them, so that a shaft of light is full of them
+  // --- drifting particles: mud and marine snow, many of them, so that a shaft of light is full of them. They are
+  // kept in a box of 24 m round the camera (SNOWB in air.js), where they drift with the current and its gusts
   rseed(3);
-  W.snow(70000);
+  W.snow(60000);
 
   // --- sponges: thickets on the rock of the wall and of the fallen blocks, where it is not level (mud lies on what
   // is level). A thicket is a few bushes within a quarter of a metre. A bush grows out of the rock and leans
   // upwards, about halfway (here and in the gardens): so its foot sits on the rock nearly all round, and on a steep
-  // face it does not stick out sideways. Each bush is an exhibit: a line from its foot up its own axis
+  // face it does not stick out sideways. Each bush is an exhibit: a line from its foot up its own axis. Its last
+  // number is below 0: the current reaches it, and the ends of its tubes give a little (standSway3 in look.js)
   rseed(5);
   for (let i = 0, made = 0; i < 300000 && made < 560; i++) {
     const k = pickV(), x = T.wp[k], y = T.wp[k + 1], z = T.wp[k + 2], ny = T.wn[k + 1];
@@ -156,7 +158,7 @@ function makeWorld(W) {
       s[0] += s[3] * (0.4 - hd); s[1] += s[4] * (0.4 - hd); s[2] += s[5] * (0.4 - hd);
       let ux = s[3], uy = s[4] + 0.7, uz = s[5]; const l = hypot(ux, uy, uz); ux /= l; uy /= l; uz /= l;
       const q = qMul(qFromY(ux, uy, uz), qAxis(0, 1, 0, rnd() * TAU)), sc = rr(0.92, 1.08) * TS, p = [s[0] - ux * 0.06 * TS, s[1] - uy * 0.06 * TS, s[2] - uz * 0.06 * TS];
-      VAUXIA[rnd() * 3 | 0].at[cellOf(p[0], p[2])].push(p[0], p[1], p[2], sc, q[0], q[1], q[2], q[3], 3, fract(sd + rr(-0.04, 0.04)), 2 / TS, 0);
+      VAUXIA[rnd() * 3 | 0].at[cellOf(p[0], p[2])].push(p[0], p[1], p[2], sc, q[0], q[1], q[2], q[3], 3, fract(sd + rr(-0.04, 0.04)), 2 / TS, -1);
       piece('vauxia', p, q, [0, 0, 0], [0, 1.6 * sc, 0], 1.5, 0.55 * sc);
       made++;
     }
@@ -165,9 +167,11 @@ function makeWorld(W) {
   // it: short and hair-fine, close together, lying on the mud and all trailing the way the current goes, their tips
   // a little lifted. Here and there a tuft of long limp ones that trail the same way. The second seed of a long
   // thread says whether it is red-brown (look.js). An exhibit every 2.5 m, where a mat is dense. The threads are true
-  // length; their width is three times true, or they would be finer than a pixel
+  // length; their width is three times true, or they would be finer than a pixel. The way the current goes is the
+  // one current of air.js (FLOWY), from place to place a little to one side of it or the other; what it does to a
+  // thread from moment to moment is leafSway in look.js
   rseed(6);
-  const seen = new Set(), flow = (x, z) => 0.7 + 0.5 * sin(x * 0.021 + z * 0.013);
+  const seen = new Set(), flow = (x, z) => FLOWY + 0.3 * sin(x * 0.021 + z * 0.013);
   for (let i = 0; i < 1300000; i++) {
     const k = pickV(); if (T.wn[k + 1] < 0.86) continue;
     const x = T.wp[k] + rr(-0.5, 0.5), z = T.wp[k + 2] + rr(-0.5, 0.5), y = T.wp[k + 1], m = mat(x, z, y);
@@ -212,6 +216,8 @@ function makeWorld(W) {
     const near = [], glanes = G.opab.flatMap(([x, z, R, , , sd]) => Array.from({ length: 120 }, (_, k) => opAt(x, z, R, sd, k / 120 * TAU)));
     for (let i = 0, n = 0; i < 20 * G.tulips && n < G.tulips; i++) {
       const a = rnd() * TAU, r = sqrt(rnd()) * G.tr, x = G.tx + cos(a) * r, z = G.tz + sin(a) * r, keepIt = rnd() < sstep(1.08, 0.6, r / G.tr + 0.5 * (fbm(x * 2.5, 4, z * 2.5, 2) - 0.5));
+      // (sw, the last number of its instance: below 0, so the current bends it, and how soft it is, from -2 for the
+      // stiffest to -4: standSway3 in look.js)
       const sc = rr(0.92, 1.06) * TS, q = qMul(qAxis(rr(-1, 1), 0, rr(-1, 1), rr(0, 0.1)), qAxis(0, 1, 0, rnd() * TAU)), sd = rnd(), sw = -rr(0.1, 0.2) / TS;
       if (!keepIt || near.some((p) => hypot(x - p[0], z - p[1]) < 0.045) || glanes.some((p) => hypot(x - p[0], z - p[1]) < 0.04) || nearPose(x, z, 0.6)) continue;
       const y = gyExact(x, z); if (grad(x, y, z)[1] < 0.9) continue;
@@ -237,7 +243,7 @@ function makeWorld(W) {
           s[0] += s[3] * (0.4 - hd); s[1] += s[4] * (0.4 - hd); s[2] += s[5] * (0.4 - hd);
           let ux = s[3], uy = s[4] + 0.7, uz = s[5]; const l = hypot(ux, uy, uz); ux /= l; uy /= l; uz /= l;
           const q = qMul(qFromY(ux, uy, uz), qAxis(0, 1, 0, rnd() * TAU)), sc = rr(0.92, 1.08) * TS, p = [s[0] - ux * 0.06 * TS, s[1] - uy * 0.06 * TS, s[2] - uz * 0.06 * TS];
-          VAUXIA[rnd() * 3 | 0].at[cellOf(p[0], p[2])].push(p[0], p[1], p[2], sc, q[0], q[1], q[2], q[3], 3, fract(sd + rr(-0.04, 0.04)), 2 / TS, 0);
+          VAUXIA[rnd() * 3 | 0].at[cellOf(p[0], p[2])].push(p[0], p[1], p[2], sc, q[0], q[1], q[2], q[3], 3, fract(sd + rr(-0.04, 0.04)), 2 / TS, -1);
           piece('vauxia', p, q, [0, 0, 0], [0, 1.6 * sc, 0], 1.5, 0.55 * sc);
           made++;
         }
@@ -247,7 +253,7 @@ function makeWorld(W) {
     // it, trailing the same way, so that the patch reads as algae from a diver's distance (true length; their width,
     // as on the plain, three times true). It has no dark stain in the mud as the mats of the plain have: the ground
     // map has 0.75 m to a texel, and a patch this small would be a blur
-    const ay = gyExact(G.ax, G.az), cur = 0.7 + 0.5 * sin(G.ax * 0.021 + G.az * 0.013);
+    const ay = gyExact(G.ax, G.az), cur = flow(G.ax, G.az);
     for (let i = 0; i < 1400 * (G.ar / 0.45) * (G.ar / 0.45); i++) {
       const a = rnd() * TAU, r = sqrt(rnd()) * G.ar, x = G.ax + cos(a) * r, z = G.az + sin(a) * r * 0.8, y = gyExact(x, z);
       if (rnd() > sstep(1.05, 0.5, r / G.ar)) continue;

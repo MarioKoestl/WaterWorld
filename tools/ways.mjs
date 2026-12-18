@@ -22,6 +22,9 @@
 // that keeps to the ground is meant to be low: that number is for reading, not a pass or fail), and how near it comes
 // to the flight path and to the viewpoints, where an animal in front of the lens would spoil the picture.
 // The check is as good as the zoo's place for the animal: a swarm is checked as the line through its middle.
+// Where the ZOO entry of an exhibit has qaClear ({ from: [zoo ids], gap, top }), the middle of each of its animals (or
+// groups) also has to keep gap metres from every line of those exhibits (from their surface: the line and its radius)
+// and top metres under the surface, at every moment looked at.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { connect, sleep, checker, here } from './cdp.mjs';
@@ -89,9 +92,21 @@ const rows = JSON.parse(await c.w(`(() => {
     // all; gLine: the lowest a point of the line is over the drawn ground; gUnder, gDeep: how many points were under
     // it, and the deepest
     const r = { id: ZK[o.k], n: o.list.length / 8 * o.parts, rock: -9, rockAt: '', low: 1e9, lowAt: '', lowDrawn: false, fly: 1e9, view: 1e9, rad: 0,
-      checks: 0, gn: 0, gLine: 1e9, gLineAt: '', gUnder: 0, gDeep: 0, gDeepAt: '', clear: [], clearAt: [] };
+      checks: 0, gn: 0, gLine: 1e9, gLineAt: '', gUnder: 0, gDeep: 0, gDeepAt: '', clear: [], clearAt: [], qc: ZOO[ZK[o.k]].qaClear || null, gapMin: 1e9, gapAt: '', top: 1e9 };
+    const qcFrom = r.qc ? ZA.filter((q) => r.qc.from.includes(ZK[q.k])) : [];
     for (let i = 0; i < o.list.length; i += 8) for (let p = 0; p < o.parts; p++) for (let t = 0; t < ${minutes * 60}; t += 0.5) {
       F[TIME] = t; o.at(o.list, i, p);
+      if (r.qc && p === 0) {
+        const mx = ZP[0] + ZP[3] / 2, my = ZP[1] + ZP[4] / 2, mz = ZP[2] + ZP[5] / 2;
+        if (-my < r.top) r.top = -my;
+        for (const q of qcFrom) for (let j = 0; j < q.list.length; j += 8) for (let pp = 0; pp < q.parts; pp++) {
+          q.at(q.list, j, pp);
+          const vv = ZP[3] * ZP[3] + ZP[4] * ZP[4] + ZP[5] * ZP[5], s = vv > 0 ? Math.min(1, Math.max(0, ((mx - ZP[0]) * ZP[3] + (my - ZP[1]) * ZP[4] + (mz - ZP[2]) * ZP[5]) / vv)) : 0;
+          const d = Math.hypot(mx - ZP[0] - ZP[3] * s, my - ZP[1] - ZP[4] * s, mz - ZP[2] - ZP[5] * s) - ZP[7];
+          if (d < r.gapMin) { r.gapMin = d; r.gapAt = ' after ' + t + ' s (animal ' + i / 8 + ')'; }
+        }
+        o.at(o.list, i, p);
+      }
       const rad = ZP[7] * ${room}; r.rad = ZP[7];
       if (${reach}) { const a = i / 8, c = clear(ZP[0] + ZP[3] / 2, ZP[1] + ZP[4] / 2, ZP[2] + ZP[5] / 2); if (!(r.clear[a] <= c)) { r.clear[a] = c; r.clearAt[a] = t; } }
       // sideways: level, across the line (or along x where the line stands upright)
@@ -141,6 +156,7 @@ for (const r of rows) {
   console.log(`      lowest over the ground: ${r.lowDrawn ? (r.low * 1000).toFixed(1) + ' mm (drawn ground)' : (r.low * 100).toFixed(0) + ' cm'}${r.lowAt}`);
   if (r.clear.length) console.log(`      water round it, the least on its way (looked for up to ${reach} m): ` + r.clear.map((c, a) => `animal ${a}: ${c >= reach ? reach + ' m or more' : c.toFixed(1) + ' m after ' + r.clearAt[a] + ' s'}`).join(', '));
   console.log(`      nearest to the flight path: ${r.fly.toFixed(1)}, to a viewpoint: ${r.view.toFixed(1)}${Math.min(r.fly, r.view) < r.rad + 1.5 ? '   <-- it can come in front of the lens' : ''}`);
+  if (r.qc) ok(`${r.id}: the middle of each keeps ${r.qc.gap} m from ${r.qc.from.join(', ')} and ${r.qc.top} m under the surface`, r.gapMin >= r.qc.gap && r.top >= r.qc.top, `nearest ${r.gapMin.toFixed(1)} m${r.gapAt}, shallowest ${r.top.toFixed(1)} m`);
 }
 const logs = c.news(); console.log(logs.length ? 'console:\n' + logs.join('\n') : 'console: no messages');
 const fails = ok.done();

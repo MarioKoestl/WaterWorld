@@ -6,6 +6,10 @@
 const ZOO = {
   kentuckia: {
     name: 'Ray-finned fish', sub: 'Kentuckia \xb7 small, and the future', size: 0.10,
+    // (for the checks: tools/motion.mjs and tools/turntable.mjs --qa, see there. qaOne: one fish of the school)
+    qaMotion: kentQa, qaCruise: kentNextCruise, qaOne: seaOne(kentMove, KENTUCKIA, 150),
+    qaGroup: { name: 'school', next: kentNextTurn, at: kentGroupAt, every: 0.5, dist: 15, near: 4.5, el: 25 },
+    qaClear: { from: ['driftwood'], gap: 2, top: 2 },
     facts: [['Length', 'about 10 cm'], ['Fins', 'skin stretched over fine rays of bone'], ['Its group today', 'about half of all species with a backbone']],
     text: 'Small, plain and easy to overlook between the giants in armour. But the armoured fish will be gone at the end of this era, every one of them, and fish like this will inherit the water. Their group, the ray-finned fishes, makes up about half of all species with a backbone today.',
   },
@@ -13,30 +17,44 @@ const ZOO = {
   // vertebrate species"). Size corrected from brief's 12 cm to 10 cm (complete specimens are <=10 cm)
   concavicaris: {
     name: 'Concavicaris', sub: 'a small arthropod in a folded shell', size: 0.06,
+    qaMotion: ccQa, qaCruise: ccNextSpurt, qaOne: seaOne(ccMove, CONCAVICARIS, 300),
+    qaGroup: { name: 'swarm', next: (a, i, t) => t, at: seaGroupAt(6), every: 0.5, dist: 15, near: 4, el: 25 },
+    qaClear: { from: ['driftwood'], gap: 2, top: 2 },
     facts: [['Length', 'about 6 cm'], ['Shell', 'folded around the body'], ['Role here', 'food for almost everyone']],
     text: 'Swarms of these small arthropods feed this sea. Each sits in a shell that is folded around its body, with large eyes at the front. Fossil sharks from this mud have been found with them in their stomachs. Their group lived for more than 300 million years and then died out.',
   },
   // Not checked yet: Concavicaris 6 cm; found in shark stomachs; how long its group lived
   goniatite: {
     name: 'Ammonoid', sub: 'an early relative of the ammonites', size: 0.08,
+    qaMotion: gonQa, qaCruise: gonNextJet, qaOne: seaOne(gonMove, GONIATITE, 40),
+    qaClear: { from: ['driftwood'], gap: 2, top: 2 },
     facts: [['Shell', '3 to 8 cm across'], ['First appear', 'in the Devonian'], ['Die out', 'together with the dinosaurs']],
     text: 'A relative of the squid in a coiled shell. The straight shells of earlier seas have rolled up, which makes a compact body that turns easily. These are the first of their line. Their descendants, the ammonites, will fill the seas for 300 million years and vanish together with the dinosaurs.',
   },
   // Not checked yet: first ammonoids in the Devonian; 300 million years
   cladoselache: {
     name: 'Cladoselache', sub: 'Cladoselache \xb7 an early shark', size: 1.8,
+    // for the checks (tools/turntable.mjs --qa, tools/motion.mjs): from when on one does nothing but cruise; what it
+    // does at a moment, for the numbers of its motion; and the veer of its group for the eight pictures from above
+    // (when the next one begins, where the middle of the group is and how many metres it spans, the seconds between
+    // two pictures)
+    qaCruise: cladoNextCruise, qaMotion: cladoQa, qaGroup: { name: 'veer', next: cladoNextVeer, at: cladoGroupAt, every: 0.4 },
     facts: [['Length', 'up to about 1.8 m'], ['Build', 'slim, with a forked tail'], ['Skeleton', 'cartilage, as in all sharks']],
     text: 'Sharks are older than the dinosaurs by more than 100 million years, and this is one of the first that is known well. The black mud of this sea kept not only its teeth, but the outline of its body, traces of its muscles and even its last meals: mostly small fish.',
   },
   // Not checked yet: Cladoselache body preserved in the Cleveland Shale
   stethacanthus: {
     name: 'Anvil shark', sub: 'Stethacanthus \xb7 a shark with a brush on its back', size: 1,
+    // for the checks: from when on it does nothing but cruise, and what it does at a moment
+    qaCruise: stethNextCruise, qaMotion: stethQa,
     facts: [['Length', 'about 1 m'], ['On its back', 'a flat-topped fin covered in small teeth'], ['What for', 'unknown']],
     text: 'Where other sharks carry a fin, this one has something like an anvil, with a patch of small teeth on top and another on its head. Nobody knows what it was for. Because not every animal had one, most researchers think it served to impress a rival or to win a mate.',
   },
   // Not checked yet: Stethacanthus 1 m, the structure, that not every animal had it
   ctenacanthus: {
     name: 'Spine shark', sub: 'Ctenacanthus \xb7 a shark with fin spines', size: 1.8,
+    // for the checks: from when on it does nothing but cruise, and what it does at a moment
+    qaCruise: ctenNextCruise, qaMotion: ctenQa,
     facts: [['Length', 'about 1.8 m'], ['Back fins', 'two, each with a ribbed spine'], ['What is usually found', 'teeth and spines only']],
     text: 'A shark has no bones. Its skeleton is cartilage, which rots away. What remains are teeth, scales and spines: this shark carried a long, ribbed spine in front of each back fin. For most early sharks such hard parts are all that is known. In this black mud whole bodies were kept.',
   },

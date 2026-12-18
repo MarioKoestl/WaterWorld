@@ -47,6 +47,18 @@
 //         nothing but cruise for at least 2.5 s), --qa also takes swim-0..7.png: the whole animal from above,
 //         0.25 s apart (--swim-every), the camera going with it, to judge how it swims. Not together with --swim,
 //         which has pictures of that name.
+// One of a group: where the list the zoo has for the exhibit holds groups, not animals (a school), qaOne of its ZOO
+//         entry (a function of the era: (list, i) writes the line of one animal of the group at i into ZP, for the
+//         scene time F[TIME], and gives its length) says which animal the pictures of qaCruise show.
+// A group: where the ZOO entry has qaGroup ({ name, next, at, every }: what the pictures are called, a function of the
+//         era for the scene time at which the group of an individual next does what is to be seen, one for the middle
+//         of the group at a scene time (into an array: its place, the way it swims, how many metres it spans), and the
+//         seconds between two pictures), --qa also takes <name>-0..7.png: the whole group from above. With dist
+//         and el in qaGroup: from that many metres, that many degrees above its side (a school as a diver sees it
+//         from 15 m), not from above and as near as it fits. With near too: the same moments again from that many
+//         metres, as <name>-near-0..7.png (small animals are dots from 15 m). The camera
+//         goes along with the group but not to the side with it, so a swerve shows. (The first time at which the
+//         group is deep enough for a camera that far over it.)
 // --every, --span: seconds between the eight --feel pictures (default 0.5) and over all eight of --swim
 //         (default 0.9, about one stroke).
 // Output: tools/out/turntable/<name>/<id>-front.png ... -diver.png, <id>-angle-level-walk1.jpg ... and <id>.html, a
@@ -91,6 +103,13 @@ const inpage = (id) => {
   const strike = (m, i, T) => ZOO[id].qaStrike(ZA[m].list, i * 8, T);
   // from when on the individual i of the mover m does nothing but cruise, at or after the scene time T (the era says)
   const cruise = (m, i, T) => ZOO[id].qaCruise(ZA[m].list, i * 8, T);
+  // when the group of the individual i next does what its pictures are to show, at or after the scene time T, and
+  // where the group is at T: its middle, the way it swims, how many metres it spans (the era says)
+  const GO = new Float64Array(8);
+  const group = (m, i, T) => ZOO[id].qaGroup.next(ZA[m].list, i * 8, T);
+  const groupAt = (m, i, T) => { ZOO[id].qaGroup.at(ZA[m].list, i * 8, T, GO); return [...GO]; };
+  // one animal of the group i of the mover m (qaOne of the era): its line at the scene time T, as atFar, and its length
+  const oneAt = (m, i, T) => { const s = [F[CX], F[CY], F[CZ]]; F[CX] = F[CZ] = 0; F[CY] = 1e4; F[TIME] = T; const z = ZOO[id].qaOne(ZA[m].list, i * 8), l = [ZP[0], ZP[1], ZP[2], ZP[3], ZP[4], ZP[5], ZP[7], z]; [F[CX], F[CY], F[CZ]] = s; return l; };
   // Every individual of the exhibit at the scene time T: its number n, its line l, whether it moves, and how far it
   // goes in a tenth of a second (way). The animals (m: which mover, i: which of its list). Where there is none,
   // what stands: the twelve places nearest to ref (x, z), or to the first test pose, or the one place `one`. The
@@ -190,7 +209,7 @@ const inpage = (id) => {
     at(o, i, T0);
     return [bt, hi - lo, lt, st0, ...l];
   };
-  return { k, ids: ZK, name: k < 0 ? '' : ZOO[id].name, qaEye: k < 0 ? null : ZOO[id].qaEye || null, qaStrike: k >= 0 && !!ZOO[id].qaStrike, qaStrikeAt: k < 0 ? null : [ZOO[id].qaStrikeOpen || 0.13, ZOO[id].qaStrikeSpan || 0.28], qaStrikeName: k < 0 ? '' : ZOO[id].qaStrikeName || 'strike', qaFins: k < 0 ? null : ZOO[id].qaFins || null, qaCruise: k >= 0 && !!ZOO[id].qaCruise, atFar, strike, cruise, tanh: TANH, near: NEAR, sun: ERA.sun, all, chosen, at: (m, i, T) => at(ZA[m], i, T), cam, rock, free, draw, drawNoDodge, bz: (m, i) => m >= 0 ? ZA[m].list[i * 8 + 6] : 0, headLen, peak };
+  return { k, ids: ZK, name: k < 0 ? '' : ZOO[id].name, qaEye: k < 0 ? null : ZOO[id].qaEye || null, qaStrike: k >= 0 && !!ZOO[id].qaStrike, qaStrikeAt: k < 0 ? null : [ZOO[id].qaStrikeOpen || 0.13, ZOO[id].qaStrikeSpan || 0.28], qaStrikeName: k < 0 ? '' : ZOO[id].qaStrikeName || 'strike', qaFins: k < 0 ? null : ZOO[id].qaFins || null, qaCruise: k >= 0 && !!ZOO[id].qaCruise, qaGroup: k >= 0 && ZOO[id].qaGroup ? { name: ZOO[id].qaGroup.name, every: ZOO[id].qaGroup.every, dist: ZOO[id].qaGroup.dist || 0, near: ZOO[id].qaGroup.near || 0, el: ZOO[id].qaGroup.el || 84 } : null, qaOne: k >= 0 && !!ZOO[id].qaOne, oneAt, atFar, strike, cruise, group, groupAt, tanh: TANH, near: NEAR, sun: ERA.sun, all, chosen, at: (m, i, T) => at(ZA[m], i, T), cam, rock, free, draw, drawNoDodge, bz: (m, i) => m >= 0 ? ZA[m].list[i * 8 + 6] : 0, headLen, peak };
 };
 
 await needCard();
@@ -202,7 +221,7 @@ const js = JSON.stringify, tt = (call) => c.w('__tt.' + call);
 const end = async (code, say) => { if (say) console.log(say); const logs = c.news(); console.log(logs.length ? 'console:\n' + logs.join('\n') : 'console: no messages'); await c.done(); process.exit(code); };
 // into the scene as with a captured mouse, frame loop stopped, full resolution and full draw distance
 await c.w(`ui(false); body.className = 'g p'; frame = () => {}; F[TIME] = ${time}; pix = PIXMAX; det = 1; dynT = -Infinity; resize(); zooOff(); window.__tt = (${inpage})(${js(id)}); 0`);
-const I = await c.ev('({ k: __tt.k, ids: __tt.ids, name: __tt.name, qaEye: __tt.qaEye, qaStrike: __tt.qaStrike, qaStrikeAt: __tt.qaStrikeAt, qaStrikeName: __tt.qaStrikeName, qaFins: __tt.qaFins, qaCruise: __tt.qaCruise, tanh: __tt.tanh, near: __tt.near, sun: __tt.sun })');
+const I = await c.ev('({ k: __tt.k, ids: __tt.ids, name: __tt.name, qaEye: __tt.qaEye, qaStrike: __tt.qaStrike, qaStrikeAt: __tt.qaStrikeAt, qaStrikeName: __tt.qaStrikeName, qaFins: __tt.qaFins, qaCruise: __tt.qaCruise, qaGroup: __tt.qaGroup, qaOne: __tt.qaOne, tanh: __tt.tanh, near: __tt.near, sun: __tt.sun })');
 if (I.k < 0) await end(1, `${id}: no entry of ZOO has this id. There are: ${I.ids.join(', ')}`);
 await sleep(2600); // the menu's blur fades out
 console.log('canvas', await c.w("W + 'x' + H"));
@@ -378,7 +397,7 @@ if (qa) {
       await tt(`draw(${T})`); await sleep(320); await c.shot(qaF(`${stem}-${k}.png`), qClip);
     }
   };
-  let gotSwim = false, gotFeel = false, gotStrike = false, gotCruise = false, gotFins = false, strikeStep = 0, cruiseT = time;
+  let gotSwim = false, gotFeel = false, gotStrike = false, gotCruise = false, gotFins = false, gotGroup = false, strikeStep = 0, cruiseT = time;
   // A picture of the animal as it is without a viewer. The camera follows the frame of the animal as it is then, and
   // the animal is drawn as if the viewer were far away: so it gives way to no camera, and what moves from one
   // picture to the next is what the animal does with itself (its jolt too). along, up: what the camera looks at, from
@@ -386,11 +405,11 @@ if (qa) {
   // (sunny: from the side of the animal that the sun shines on at that moment, not the one of the first pictures.
   // level: round the animal's level heading and the world's up, not its own: for a view from above, where the camera,
   // which has no roll, would else turn with every slope of the animal's way)
-  const farShot = async (f, T, az, el, dist, along, up, sunny, level) => {
-    const l = await tt(`atFar(${e.m}, ${e.i}, ${T})`), cc = mid(l), hh = unit(l.slice(3, 6)), hz = unit([hh[0], 0, hh[2]]), aa = Math.asin(hh[1]);
+  const farShot = async (f, T, az, el, dist, along, up, sunny, level, one) => {
+    const l = await tt(`${one ? 'oneAt' : 'atFar'}(${e.m}, ${e.i}, ${T})`), cc = mid(l), hh = unit(l.slice(3, 6)), hz = unit([hh[0], 0, hh[2]]), aa = Math.asin(hh[1]);
     const uu = [-Math.sin(aa) * hz[0], Math.cos(aa), -Math.sin(aa) * hz[2]], fr = level ? [hz, cross(hz, [0, 1, 0]), [0, 1, 0]] : [hh, cross(hh, uu), uu];
     const sd = sunny && Array.isArray(I.sun) ? (fr[1][0] * I.sun[0] + fr[1][1] * I.sun[1] + fr[1][2] * I.sun[2] < 0 ? -1 : 1) : lit;
-    const aim = add(add(cc, hh, along), uu, up), far = add(cc, fr[1], 1.5 * bz * sd);
+    const aim = add(add(cc, hh, along), uu, up), far = add(cc, fr[1], 1.5 * (one ? l[7] : bz) * sd);
     await tt(`cam(${qps(dist)}, ${js(add(aim, turn(fr, az * sd, el), dist))}, ${js(aim)}, null, 0, 0)`);
     await tt(`drawNoDodge(${T}, ${far[0]}, ${far[1]}, ${far[2]})`);
     await sleep(350); await c.shot(qaF(f), qClip);
@@ -421,10 +440,33 @@ if (qa) {
   // Cruising (see the head of this file): the whole animal from above, its length across the picture (1.3 body
   // lengths wide), from the scene time the era gives
   if (I.qaCruise && animal && !swim) {
-    const cT = await tt(`cruise(${e.m}, ${e.i}, ${time})`), dTop = 0.65 * bz * qh / qw / I.tanh * ph / qh;
-    for (let k = 0; k < 8; k++) await farShot(`swim-${k}.png`, cT + k * every3, 90, 84, dTop, 0, 0, true, true);
+    // (of a group: one animal of it, at its own size)
+    const b1 = I.qaOne ? (await tt(`oneAt(${e.m}, ${e.i}, ${time})`))[7] : bz;
+    const cT = await tt(`cruise(${e.m}, ${e.i}, ${time})`), dTop = 0.65 * b1 * qh / qw / I.tanh * ph / qh;
+    for (let k = 0; k < 8; k++) await farShot(`swim-${k}.png`, cT + k * every3, 90, 84, dTop, 0, 0, true, true, I.qaOne);
     gotCruise = true; cruiseT = cT;
     console.log(`cruise: swim-0..7 from above, ${every3} s apart from scene time ${cT.toFixed(2)} s, from ${cm(dTop)}`);
+  }
+  // A group (see the head of this file): all of it from above, from the moment the era names. The camera keeps the
+  // heading the group had at that moment across the picture and goes along with it, but not to the side
+  if (I.qaGroup && animal) {
+    let gT = time, g0 = null, dG = 0;
+    for (let tries = 0; tries < 60; tries++) {
+      gT = await tt(`group(${e.m}, ${e.i}, ${gT})`); g0 = await tt(`groupAt(${e.m}, ${e.i}, ${gT})`);
+      dG = I.qaGroup.dist || 0.5 * 1.15 * g0[6] * ph / qw / I.tanh;
+      if (g0[1] + dG * Math.sin(I.qaGroup.el * D) < -1.5) break;   // (the camera stays under the surface)
+      gT += 1;
+    }
+    const hz = unit([g0[3], 0, g0[5]]), fr = [hz, cross(hz, [0, 1, 0]), [0, 1, 0]], c0 = g0.slice(0, 3);
+    for (const [dS, stem] of I.qaGroup.near ? [[dG, ''], [I.qaGroup.near, '-near']] : [[dG, '']]) for (let k = 0; k < 8; k++) {
+      const T = gT + k * I.qaGroup.every, g = await tt(`groupAt(${e.m}, ${e.i}, ${T})`);
+      const aim = add(c0, hz, (g[0] - c0[0]) * hz[0] + (g[2] - c0[2]) * hz[2]);
+      await tt(`cam(${qps(dS)}, ${js(add(aim, turn(fr, 90, I.qaGroup.el), dS))}, ${js(aim)}, null, 0, 0)`);
+      await tt(`draw(${T})`);                                       // (the camera is far from every one of them: none gives way)
+      await sleep(350); await c.shot(qaF(`${I.qaGroup.name}${stem}-${k}.png`), qClip);
+    }
+    gotGroup = true;
+    console.log(`group: ${I.qaGroup.name}-0..7 from ${I.qaGroup.el} degrees above its side, ${I.qaGroup.every} s apart from scene time ${gT.toFixed(2)} s, from ${cm(dG)}, the group ${(-g0[1]).toFixed(1)} m deep`);
   }
   // Fins (see the head of this file): two of them close and against the light, side by side in fin.png. The camera is
   // on the side of the animal that the sun does not shine on, so the light comes through what is thin
@@ -502,6 +544,7 @@ if (qa) {
   const row8 = (stem, label) => `<h3>${label}</h3><div>` + Array.from({ length: 8 }, (_, k) => fig(`${stem}-${k}.png`, `${k}`)).join('') + '</div>';
   writeFileSync(qaF('qa.html'), `<!doctype html><meta charset="utf-8"><title>QA: ${id}</title>\n<style>body{margin:0;padding:14px;background:#0b1013;color:#c8d3d8;font:14px/1.4 system-ui,sans-serif}h2,h3{margin:14px 0 8px}div{display:flex;gap:10px;flex-wrap:wrap}img{max-width:520px}</style>\n<h2>${I.name} (${id}), body ${cm(bz)}</h2>\n<div>${fig('body.png', 'body')}${fig('head.png', 'head')}${fig('diver.png', 'diver')}${fig('skin.png', 'skin')}${I.qaEye && animal ? fig('eye.png', 'eye') : ''}${gotSwim ? fig('swim-side.png', 'swimming, from the side') + fig('swim-below.png', 'swimming, from below and behind') : ''}</div>\n${gotStrike ? `<h3>the strike</h3><div>${fig('front-shut.png', 'from the front, mouth shut')}${fig('head-below.png', 'the head from the side and a little below')}${fig('quarter.png', 'the head from the front quarter')}${fig('head-top.png', 'the head from above')}${fig('front-open.png', 'from the front, in the strike')}${fig('quarter-open.png', 'from the front quarter, in the strike')}</div>` + row8(I.qaStrikeName, 'the strike from the side, ' + strikeStep + ' s apart') : ''}${gotFins ? `<h3>fins</h3><div>${fig('fin.png', 'two fins, against the light')}</div>` : ''}
 ${gotCruise ? row8('swim', 'cruising, from above, ' + every3 + ' s apart') : ''}
+${gotGroup ? row8(I.qaGroup.name, 'its group, ' + I.qaGroup.every + ' s apart') + (I.qaGroup.near ? row8(I.qaGroup.name + '-near', 'the same from ' + I.qaGroup.near + ' m') : '') : ''}
 ${gotFeel ? row8('feel', `walking, from the front and above, ${every} s apart`) : ''}\n${gotSwim ? row8('swim', `swimming, from the side, ${every2} s apart from the crouch`) + row8('swim-top', 'the same flight from above') + row8('swim-below', 'from below, through the kick and the cruise') + row8('land', 'the landing from the side, 0.25 s apart') : ''}`);
   console.log('page', qaF('qa.html'));
   await end(0);

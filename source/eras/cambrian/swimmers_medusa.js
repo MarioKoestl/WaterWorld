@@ -108,11 +108,14 @@ function meshMedusa() {
 const S_MEDUSA = /*wgsl*/`
 // Instance: a = where it floats (the middle of its bell) and how far it drifts around that place (w), b = where in
 // its pulse it is, how fast it pulses (rad/s), the height of its bell, a seed.
-// It drifts about its place, slowly rising and sinking, and every pulse lifts it a little. mdP is repeated in
-// zooMedusa below: change one, change the other
+// It drifts about its place, slowly rising and sinking, and every pulse lifts it a little. And the current carries
+// it (cambrian-life.md, stage A): the surge of the gust at its place (gustS in air.js, the one the drifting specks
+// get) shifts it down the current and back. It gives way to the water by two fifths of what a speck does and
+// holds against the rest: a hand's width from a lull to a gust, 10 cm to either side at the very most, so it stays
+// about its place. mdP is repeated in zooMedusa below: change one, change the other
 fn mdP(t: f32, a: vec4f, b: vec4f) -> vec3f {
-  let d = t * .033 + b.w * 40.;
-  return a.xyz + vec3f(a.w * cos(d), 1.6 * TSC * sin(t * .045 + b.w * 17.) + .03 * b.z * sin(t * b.y + b.x - 1.6), a.w * sin(d * 1.3 + 1.));
+  let d = t * .033 + b.w * 40.; let sg = .4 * gustS(a.xz, t);
+  return a.xyz + vec3f(a.w * cos(d) + DRIFT.x * sg, 1.6 * TSC * sin(t * .045 + b.w * 17.) + .03 * b.z * sin(t * b.y + b.x - 1.6), a.w * sin(d * 1.3 + 1.) + DRIFT.z * sg);
 }
 // how far the bell is drawn in at a place ph in its pulse (0 to 1): it draws in quickly and lets go slowly
 fn mdK(ph: f32) -> f32 { let u = fract(ph / TAU); return ss(0., .3, u) * ss(1., .3, u); }
@@ -144,11 +147,18 @@ const MD_MILK = 2.5;
   let rd = normalize(l.xz + vec2f(1e-5, 0.)); let td = vec2f(-rd.y, rd.x); let ta = pow(tn, 1.5);
   let own = rd * (.018 * sin(t * .9 + th * 6.28 + 2.2 * tn + sd * 31.) + .012) + td * (.022 * sin(t * .63 + th * 19. - 2.8 * tn + sd * 17.) + .05 * (fract(th * 7.37 + sd) - .5));
   l = vec3f(l.x + own.x * ta, l.y + tn * .025 * (sin(fp - 1.6 - 1.2 * tn) - sin(fp - 1.6)), l.z + own.y * ta);
+  // The current streams them to the lee side (stage A): the water goes past the bell, which keeps about its place,
+  // and takes the tentacles with it, further the stronger the gust and the further down a tentacle, each a
+  // little later than the one beside it, with a ripple that runs down it. In a lull they hang as they did. (The
+  // way the current goes, turned into the animal's own space: each stands turned its own way, c0 and s0)
+  let c0 = cos(sd * 40.); let s0 = sin(sd * 40.);
+  let gf = gust(i.a.xz, t - .3 * th - .25 * tn);
+  let lee = vec2f(FLOW.x * c0 + FLOW.y * s0, FLOW.y * c0 - FLOW.x * s0) * (ta * (.012 + .038 * gf * gf / (1. + .25 * gf * gf)) * (1. + .25 * sin(t * 2.1 - 4. * tn + th * 11.)));
+  l = vec3f(l.x + lee.x, l.y + .35 * length(lee) * tn, l.z + lee.y);
   // the soft lower half of the bell sways a little, and the tentacles with it
   let sk = (1. - hy) * (1. - hy) * .03;
   l = vec3f(l.x + sk * sin(t * .5 + sd * 13.), l.y, l.z + sk * cos(t * .43 + sd * 7.));
   // each stands turned its own way
-  let c0 = cos(sd * 40.); let s0 = sin(sd * 40.);
   let p = vec3f(l.x * c0 - l.z * s0, l.y - .5, l.x * s0 + l.z * c0);
   let n0 = vec3f(i.n.x * c0 - i.n.z * s0, i.n.y, i.n.x * s0 + i.n.z * c0);
   // and leans its own way, and a little this way and that: turned about its middle, and its normals with it
@@ -238,10 +248,14 @@ const MD_MILK = 2.5;
   return vec4f(min(max(fog(c, i.wp, z), vec3f(0.)), vec3f(40.)) * al + (gl * al * 1.5 + spec * ss(70., 35., dist)) * exp(-sg(z) * dist), al);
 }
 `;
-// A jellyfish: mdP of vsMedusa. A line up its bell, from near the rim to near the top
+// A jellyfish: mdP of vsMedusa, with the surge of the current at its place (gustSJ of air.js, written out here:
+// a float handed to a function in this loop can cost an allocation). A line up its bell, from near the rim to near
+// the top
 const zooMedusa = (a, i) => {
   const t = F[TIME], sz = a[i + 6], sd = a[i + 7], d = t * 0.033 + sd * 40;
-  ZP[0] = a[i] + a[i + 3] * cos(d); ZP[1] = a[i + 1] + 1.6 * TS * sin(t * 0.045 + sd * 17) + 0.03 * sz * sin(t * a[i + 5] + a[i + 4] - 1.6) - sz * 0.4; ZP[2] = a[i + 2] + a[i + 3] * sin(d * 1.3 + 1);
+  const fu = a[i] * FLOWJ[0] + a[i + 2] * FLOWJ[1], fv = -a[i] * FLOWJ[1] + a[i + 2] * FLOWJ[0], pa = t * 0.185 - fu * 0.37 + 0.6 * sin(fv * 0.11 + t * 0.03);
+  const sg = 0.4 * (-2.140541 * cos(pa) - 0.321081 * cos(2 * pa) - 0.833333 * cos(t * 0.3 - fu * 0.6 + fv * 0.17 + 1.7) - 1.851852 * cos(t * 0.108 + fu * 0.02));
+  ZP[0] = a[i] + a[i + 3] * cos(d) + DRIFTJ[0] * sg; ZP[1] = a[i + 1] + 1.6 * TS * sin(t * 0.045 + sd * 17) + 0.03 * sz * sin(t * a[i + 5] + a[i + 4] - 1.6) - sz * 0.4; ZP[2] = a[i + 2] + a[i + 3] * sin(d * 1.3 + 1) + DRIFTJ[1] * sg;
   ZP[1] += sz * 0.4; ZH[0] = 0.55 * sz; ZH[1] = 0.4 * sz; zooDodge(1); ZP[1] -= sz * 0.4;
   ZP[3] = 0; ZP[4] = sz * 0.8; ZP[5] = 0; ZP[7] = sz * 0.22;
 };

@@ -48,6 +48,40 @@ hooks of the engine exist (`snowDrift`, `snowSize`, `snowLit`, `SNOWB`, `standSw
 `flow-gust.png`); eight pictures of a gust crossing a field, 0.5 s apart (`field-0..7.png`); `bench.mjs` before
 and after.
 
+### A-2. As built (Claude, 2026-12-18; not yet looked at by Mario)
+
+All numbers are estimates: no source says how fast this water ran or how stiff a tulip animal was.
+`node tools/flow.mjs cambrian --mat 2,3` prints every number of this section again.
+
+- **The current** (`FLOW`, `gust`, `gustS` in `air.js`, with `FLOWJ`, `gustJ`, `gustSJ`) runs south along the
+  wall, a little towards it: `(-0.14, -0.99)`. On the mean 5.0 cm/s; at test pose 1 between 0.7 and 9.4 cm/s in
+  ten minutes, a gust every 30 s on the mean (7.5 to 63 s apart). A gust is a front across the current that
+  travels downstream at 0.5 m/s, so a field far upstream leans first. No surge of waves.
+- **Specks:** 60,000 in a box of 24 m around the diver (before: 70,000 in a box of 44 m), about five times as
+  many within 10 m. Three sizes: dust of 1 to 2 mm (nine in ten), flakes of 3 to 4.5 mm, a few shreds of 5 to
+  8 mm. They sink at 8 cm/s as before and go with the surge of the current. The fastest goes 14.9 cm/s, so no
+  streaks. They light up only within 10 m (`snowLit`), so the far wall does not fill with points.
+- **Tulip animals** (`standSway3` in `look.js`): the stalk bends as an arc that keeps its length, the cup sits
+  stiff on a short neck, comes half a second late and nods. The top of an animal leans 11 degrees on the mean,
+  under 1 in the deepest lull, 27 in the strongest gust, 30 at most, and moves up to 10.8 cm. While a gust is
+  strong, waves of deeper leaning run over the field 2 m apart at 45 cm/s (`fieldWave`), each field with fronts
+  that are a little curved. Stiffness, lag and the small sway of its own come from the seed of each animal.
+- **Sponges** now sway too (their last instance number is -1): only towards the tips, 0.5 cm at most.
+- **Algae** (`leafSway` in `look.js`): every thread is turned downstream at load time (`FLOWY` in `world.js`)
+  and is pulled further over in a gust without getting longer; ripples run from foot to tip; a thread that hangs
+  on the wall swings.
+- **Jellyfish** go with two fifths of the surge: 10 cm at most from their path, and their tentacles stream to
+  the lee side. `zooMedusa` repeats it. (With the whole surge they went 26 cm: too far for a hand's width.)
+- **The engine** got two optional pieces, in general terms: `standSway3` in `LOOK.move` and `leafSway` in
+  `LOOK.leaf`. An era without them gets the same shader text as before (checked for `today`, `ordovician` and
+  `devonian` with `shaders.cjs`).
+- **Tools:** `flow.mjs` is new; `poses.mjs` got `--pose` and `--times`.
+- **Not changed:** the paths of all other animals, the mud, haze, light and colour of the water. Of the world's
+  77 buffers 70 are the same as before; the other seven are the leaves, the specks and the sway flag of the
+  three sponge kinds.
+- **Open:** the normals of a bent tulip animal are not turned with it (at 30 degrees its shading is that of an
+  upright one); the zoo's place for the field does not lean; the wave was judged on still pictures only.
+
 ## Stage B: the two hunters
 
 All numbers are estimates; the "Movement" column of `era-cambrian.md` decides where it says otherwise.

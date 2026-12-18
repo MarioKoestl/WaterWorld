@@ -56,3 +56,16 @@ body sticks out a little behind the shell; the paddles hang below its rear third
 ## Not known
 
 The colour (none drawn), the arms (not kept in this species), how it swam and how fast, the swarms (the card's).
+
+## How it moves (qa/devonian.md, section K, built 2026-12-18)
+
+No source says how a Concavicaris swam. All of this is an estimate, taken from krill and other small swimming
+crustaceans of today:
+
+- **The swarm** is a cloud about 4 m across and 2 m high, thick in the middle and thin at the rim. It drifts along
+  its path at 5 to 6 cm/s, and three slow billows of the water move its parts against each other, so that its
+  outline changes like smoke.
+- **Each animal** swims in spurts, one every 1.4 to 2 s: a few beats of the paddles (1.5 to 2.3 a second) carry it
+  up to 0.4 m/s, then it glides, slows and sinks a little. It heads its own way, round a small circle of its own.
+  The paddles rest while it glides. The arms grab now and then, as before.
+- **Where.** Three winding paths of 154 to 162 m, 7 to 17 m deep, two or three swarms on each, far apart.

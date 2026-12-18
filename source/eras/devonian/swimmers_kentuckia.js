@@ -181,9 +181,10 @@ const S_KENTUCKIA = /*wgsl*/`
 // compiled: run node tools/wgsl.mjs devonian first.
 // s is the distance from the snout in body lengths (s = .5 - z of the rest position), y its height.
 
-// Instance (unchanged): a.xyz = centre of the school's path, a.w = its radius R. b.x = seed of the fish, b.y = speed of
-// the school in radians per second (the sign is the direction), b.z = length in metres, b.w = seed of the school. The
-// path of the school is repeated in zooKentuckia: change one, change the other.
+// Instance (since qa/devonian.md, section K): a = the path of its school (where it begins in SEA_P, how many points it
+// has, the metres from one to the next) and the point of it at which the middle of the school is at time 0. b.x =
+// seed of the fish, b.y = pace of the school in m/s (above 0: the way round is the path's), b.z = length in metres
+// (world.js sets it so that the fish beats a whole number of 64ths of a beat a second), b.w = seed of the school.
 
 // back (x) and belly (y) of the body at s, every 0.05 from the snout: read off the mesh
 fn kentTB(s: f32) -> vec2f {
@@ -207,45 +208,117 @@ fn kentSS(a: f32, b: f32, x: f32) -> vec2f {
   let u = sat((x - a) / (b - a)); return vec2f(u * u * (3. - 2. * u), 6. * u * (1. - u) / (b - a));
 }
 
+// What the school with the seed gs and the pace v0 is like: x how fast it swerves to a side (m/s), y the seconds a
+// turn takes, z its swerves a second (one swerve: out to one side and back, in 12 to 18 s), w the metres a fish swims
+// a second in the mean (the swerves make its way longer than the path)
+fn kentSchool(gs: f32, v0: f32) -> vec4f {
+  let w = v0 * (.30 + .08 * seaH(gs, 8.3)); let tq = .9 + .3 * seaH(gs, 4.7);
+  let kz = (228. + floor(seaH(gs, 13.7) * 114.)) / 4096.;
+  return vec4f(w, tq, kz, v0 + .5 * w * w / v0 * (1. - .8658 * tq * kz));
+}
+// What one fish is doing at the time t (qa/devonian.md, section K): kentMove here, and again in JavaScript below
+// (change one, change the other). All numbers are estimates.
+// The school follows its path, and its pace swells and ebbs by a sixth on two slow clocks. Its shape lives: it
+// stretches into a band when it speeds up and bunches when it slows (a quarter longer or shorter), it draws together
+// across when it turns, and its outline is bent by three slow waves that never come round together. It does not swim straight along the path: it holds a course to one side of
+// it, then turns to the other, twice in 12 to 18 s at moments that differ from one time to the next. The fish in
+// front turns first and the last one 0.3 to 0.6 s later, so the turn runs through the school as a wave. Each fish
+// keeps a place in the school and wanders about it on three clocks of its own, a fish at the edge three times as far
+// as one in the middle. Every 7 to 15 s, in about every second cycle, a fish darts ahead and falls back (as before,
+// but 0.2 to 0.35 m, not up to 0.6: it has to fall back slowly enough to keep swimming). A fish that is ahead of its
+// place, by its dart or its wandering, is that much earlier on the course of the school: it swerves and swells
+// sooner, and when it falls back it swims the same course more slowly, it does not drift across it.
+// Its tail beats once per 0.7 body lengths of the way it really makes, with the swerve, the stretching and the dart.
+// p its middle, T the way it heads, kl how sharply it turns (per body length), vr its speed against its pace, bp the
+// phase of the tail, amp how wide it beats (1 cruising, 2.2 in a dart), fin.x the angle of the pectoral fins, fin.y
+// the bend of the start of a dart, rb its bank, bd the metres its tail has beaten for
+struct KentMove { p: vec3f, T: vec3f, kl: f32, vr: f32, bp: f32, amp: f32, mo: f32, fin: vec2f, rb: f32, bd: f32 }
+fn kentMove(a: vec4f, b: vec4f, t: f32) -> KentMove {
+  var m: KentMove;
+  let live = abs(b.y) >= .001; let s = b.x; let gs = b.w; let sz = b.z;
+  let pn = select(8., a.y, live); let o = select(0, i32(a.x), live);
+  let v0 = abs(b.y); let dr = sign(b.y);
+  let sc = kentSchool(gs, v0); let w = sc.x; let tq = sc.y; let kz = sc.z; let vm = sc.w;
+  // ---- its place in the school: xi along it (1 the first, -1 the last), rd and az where in the disc across it
+  let xi = 2. * seaH(s, 97.3) - 1.; let az = TAU * seaH(s, 173.7); let rd = sqrt(seaH(s, 311.9));
+  let tp = sqrt(1. - .85 * xi * xi); let edge = max(abs(xi), rd); let E = .35 + 1.1 * edge * edge;
+  // ---- its own wandering about its place: ahead, to the side, up and down (a turn of each in 11 to 25 s)
+  let ka = (164. + floor(seaH(s, 57.1) * 123.)) / 4096.; let kd = (164. + floor(seaH(s, 131.3) * 123.)) / 4096.;
+  let kv = (164. + floor(seaH(s, 211.7) * 205.)) / 4096.;
+  let qa = TAU * (seaTurns(t, ka, 4096.) + seaH(s, 61.7)); let qs = TAU * (seaTurns(t, kd, 4096.) + seaH(s, 83.1));
+  let qv = TAU * (seaTurns(t, kv, 4096.) + seaH(s, 29.9));
+  let wa = .05 * E * sin(qa); let ws = .10 * E * sin(qs); let wu = .09 * E * sin(qv);
+  // ---- the dart: every 7 to 15 s a fish may shoot ahead (in about every second cycle), out to one side, then fall
+  // back to its place over some 5 s. It starts with a quick bend of the body (a C-start, as small fish do when they
+  // bolt). tau: seconds since this cycle's dart began
+  let kt = (273. + floor(seaH(s, 53.9) * 313.)) / 4096.; let dof = seaH(s, 91.7);
+  let dx = fract(seaTurns(t, kt, 4096.) + dof); let dk = round(t * kt + dof - dx); let tau = dx / kt;
+  let dOn = step(.5, seaScat(dk, s));
+  let dd = (.20 + .15 * seaScat(dk, s + .31)) * dOn;     // how far ahead, m
+  let dj = (seaScat(dk, s + .57) - .5) * .6 * dd;        // how far out to the side, m
+  let ga = kentSS(0., .5, tau); let gb = kentSS(1.2, 6.9, tau);
+  let xo = ga.x * (1. - gb.x); let xv = ga.y * (1. - gb.x) - ga.x * gb.y;   // the dart and its rate
+  let sprint = dOn * ss(0., .12, tau) * (1. - ss(.45, .9, tau));
+  let brake = dOn * ss(.5, .8, tau) * (1. - ss(1.4, 2.4, tau));
+  // ---- its own time on the course of the school: ahd, the metres it is ahead of its place, make it that much
+  // earlier (dl seconds), and tr is how fast its time runs against the clock (below 1 while it falls back)
+  let ahd = wa + dd * xo; let dl = ahd / v0; let tr = 1. + (TAU * ka * .05 * E * cos(qa) + dd * xv) / v0;
+  // ---- the pace of the school: sw how much faster than v0 (as a part of it), D the metres that has put it ahead,
+  // st how much longer than in the mean it is (it stretches with the pace, most with the slower of the two swells)
+  let p1 = TAU * (seaTurns(t, 68. / 4096., 4096.) + seaH(gs, 5.3) + dl * 68. / 4096.);
+  let p2 = TAU * (seaTurns(t, 42. / 4096., 4096.) + seaH(gs, 9.7) + dl * 42. / 4096.);
+  let sw = .11 * sin(p1) + .05 * sin(p2); let st = .11 * sin(p1) + .15 * sin(p2);
+  let D = 0. - v0 * (.11 * cos(p1) / (TAU * 68. / 4096.) + .05 * cos(p2) / (TAU * 42. / 4096.));
+  // ---- the swerve, by the clock of this fish (the turn reaches it later the further back it swims). tc: seconds
+  // into the cycle; u1, u2: how far into its two turns; gq: 1 on the course to one side, -1 to the other; Y: the
+  // metres that has carried it to the side; gd: how fast gq changes; bn: 1 round a turn; dev: the seconds of way the
+  // turns have cost it in this cycle, against the mean
+  let zo = seaH(gs, 2.9) + (dl - (.3 + .3 * seaH(gs, 6.1)) * .5 * (1. - xi)) * kz;
+  let zx = fract(seaTurns(t, kz, 4096.) + zo); let zk = round(t * kz + zo - zx);
+  let P = 1. / kz; let tc = zx * P; let u1 = (tc - P * (.15 + .06 * seaScat(zk, gs))) / tq; let u2 = u1 - .5 * P / tq;
+  let gq = 1. - 2. * seaQ(u1) + 2. * seaQ(u2);
+  let Y = w * (tc - 2. * tq * (seaQ0(u1) - seaQ0(u2)));
+  let gd = 2. * (seaQ1(u2) - seaQ1(u1)) / tq;
+  let bn = ss(-1.8, .2 * tq, u1 * tq) * (1. - ss(.8 * tq, tq + 2.2, u1 * tq)) + ss(-1.8, .2 * tq, u2 * tq) * (1. - ss(.8 * tq, tq + 2.2, u2 * tq));
+  let dev = .8658 * tq * zx - tq * (seaTurnH(u1) + seaTurnH(u2));
+  // ---- the shape of the school: half its length, its width and its height; and the slow waves in its outline
+  let La = 2.2 * (1. + st); let Lw = .65 * (1. - .6 * st - .08 * bn); let Lv = .45 * (1. - .4 * st - .08 * bn);
+  let o1 = TAU * (seaTurns(t, 46. / 4096., 4096.) + seaH(gs, 7.9)); let o2 = TAU * (seaTurns(t, 74. / 4096., 4096.) + seaH(gs, 3.1));
+  let o3 = TAU * (seaTurns(t, 31. / 4096., 4096.) + seaH(gs, 1.7));
+  let wps = .24 * sin(2.1 * xi + o1) + .16 * sin(3.7 * xi - o2); let wpv = .18 * sin(2.9 * xi + o3);
+  // ---- where that puts it: along the path, and beside it
+  let pt = seaPathG(o, pn, select(1., a.z, live), v0, dr, a.w, D + xi * La + ahd, t);
+  let Tp = normalize(pt.d) * dr; let N = normalize(cross(vec3f(0., 1., 0.), Tp)); let U = cross(Tp, N);
+  m.p = pt.p + N * (Y + Lw * tp * rd * cos(az) + wps + ws + dj * xo) + U * (Lv * tp * rd * sin(az) + wpv + wu);
+  // ---- the way it heads: the way it moves (the course of the school at its own time, and to the side and up and
+  // down with its own wandering and its dart). It bends its body into a turn of the course and leans into it
+  let va0 = v0 * (1. + sw); let vs0 = w * gq; let c2 = va0 * va0 + vs0 * vs0;
+  let va = va0 * tr; let vs = vs0 * tr + TAU * kd * .10 * E * cos(qs) + dj * xv; let vu = TAU * kv * .09 * E * cos(qv);
+  m.T = normalize(Tp * va + N * vs + U * vu);
+  m.kl = w * gd * va0 / c2 * sz / sqrt(c2); m.rb = clamp(.5 * m.kl, -.3, .3); m.vr = sqrt(va * va + vs * vs) / v0;
+  // ---- the tail: kh, half its beats a second in the mean (a whole number of 64ths: so it is the same number here
+  // and in the zoo, and seaTurns keeps it exact). b2 counts two beats as one turn, for the fins that scull at half
+  // the beat
+  let kh = max(round(vm * 64. / (1.4 * sz)), 1.) / 64.;
+  let b2 = fract(seaTurns(t, kh, 64.) + (D + xi * (La - 2.2) + ahd * vm / v0 + .5 * w * w / v0 * dev) * kh / vm + seaH(s, 50.3));
+  m.bp = TAU * fract(2. * b2); m.amp = 1. + 1.2 * sprint; m.mo = 0.;
+  m.fin = vec2f(.12 * sin(TAU * b2 + 3. * s) * (1. - sprint) - .45 * sprint + .45 * brake,
+    sign(dj) * .35 * dOn * ss(0., .08, tau) * (1. - ss(.15, .40, tau)));
+  m.bd = vm * t;
+  return m;
+}
 @vertex fn vsKentuckia(i: VI) -> VO {
   var o: VO;
-  let t = g.cam.w; let s = i.b.x;
-  let h = vec3f(hs(s), hs(s + .37), hs(s + .71));
-  let R = i.a.w; let sz = i.b.z * (.90 + .2 * h.z);
-  // ---- the school's path, as before: each fish at its own place along it
-  let ta = t * i.b.y + i.b.w * 6.3 + (h.x - .5) * (8. / R);
-  let ph = i.b.w * 17.;
-  let P = i.a.xyz + vec3f(R * cos(ta), 1.5 * sin(2. * ta + ph), R * .7 * sin(ta));
-  let T0 = normalize(vec3f(0. - R * sin(ta), 3. * cos(2. * ta + ph), R * .7 * cos(ta))) * sign(i.b.y);
-  let S0 = normalize(cross(vec3f(0., 1., 0.), T0)); let Up0 = cross(T0, S0);
-  let v = abs(i.b.y) * .854 * R;                      // speed of the school in m/s (the mean along the ellipse)
-  // ---- its place in the school: about 1.8 m spread sideways and 1.2 m up and down, drifting slowly
-  var off = S0 * ((h.y - .5) * 1.8 + sin(t * .7 + s * 40.) * .3)
-    + Up0 * ((h.z - .5) * 1.2 + cos(t * .5 + s * 31.) * .2);
-  // ---- the dart: every 7 to 15 s a fish may shoot ahead (in about every second cycle), out to one side, then fall
-  // back to its place in the school over some 5 s. It starts with a quick bend of the body (a C-start, as small fish
-  // do when they bolt). tau: seconds since this cycle's dart began
-  let dPer = 7. + 8. * hs(s + .53);
-  let dc = t / dPer + hs(s + .91); let dk = floor(dc);
-  let tau = fract(dc) * dPer;
-  let dOn = step(.5, hs(dk * 1.37 + s * 7.1));
-  let dd = (.25 + .35 * hs(dk * .73 + s * 3.3)) * dOn;   // how far ahead, m
-  let dj = (hs(dk * 2.11 + s * 5.7) - .5) * .8 * dd;     // how far out to the side, m
-  let ga = kentSS(0., .5, tau); let gb = kentSS(1.5, 6.5, tau);
-  let xo = ga.x * (1. - gb.x); let xv = ga.y * (1. - gb.x) - ga.x * gb.y;   // the dart and its rate
-  off += T0 * dd * xo + S0 * dj * xo;
-  let sprint = dOn * ss(0., .12, tau) * (1. - ss(.45, .9, tau));
-  // which way it faces: along the school, turned toward where the dart carries it
-  let T = normalize(T0 * v + (T0 * dd + S0 * dj) * xv);
-  let S = normalize(cross(vec3f(0., 1., 0.), T)); let Up = cross(T, S);
-  // ---- the body. The tail beats once per 0.7 body lengths swum, so faster in the dart; wider in the dart. The
-  // C-start: for 0.4 s the whole body bends to the side it bolts to
+  let m = kentMove(i.a, i.b, g.cam.w); let s = i.b.x; let sz = i.b.z;
+  let T = m.T; let S0 = normalize(cross(vec3f(0., 1., 0.), T)); let U0 = cross(T, S0);
+  let cr = cos(m.rb); let sr = sin(m.rb); let S = S0 * cr - U0 * sr; let Up = U0 * cr + S0 * sr;
+  // ---- the body. The tail beats (m.bp), wider in the dart. The C-start of a dart: for 0.4 s the whole body bends to
+  // the side it bolts to. In a turn of the school it bends the way it turns
   var l = i.p; var n = i.n.xyz; let lt = i.n.w;
-  let bp = TAU * (v * t + dd * xo) / (.7 * sz) + s * 50.;
   let u = .5 - l.z;
-  let A = (.010 + .07 * u * u) * (1. + 1.2 * sprint);
-  let wv = bp - u * 5.5;
-  let cb = sign(dj) * .35 * dOn * ss(0., .08, tau) * (1. - ss(.15, .40, tau));
+  let A = (.010 + .07 * u * u) * m.amp;
+  let wv = m.bp - u * 5.5;
+  let cb = m.fin.y + .5 * m.kl;
   l.x += A * sin(wv) + cb * (l.z * l.z - .08);
   let sl = 5.5 * A * cos(wv) + 2. * cb * l.z;
   n = vec3f(n.x + sl * n.z, n.y, n.z - sl * n.x);
@@ -253,12 +326,11 @@ fn kentSS(a: f32, b: f32, x: f32) -> vec2f {
   // dart; spread out to brake as it slows
   let sx = select(-1., 1., i.p.x >= 0.);
   let pw = step(abs(lt - .30), .02) * ss(.046, .060, abs(i.p.x));
-  let brake = dOn * ss(.5, .8, tau) * (1. - ss(1.4, 2.4, tau));
-  let fa = sx * (.12 * sin(.5 * bp + 3. * s) * (1. - sprint) - .45 * sprint + .45 * brake) * pw;
+  let fa = sx * m.fin.x * pw;
   let hg = vec2f(sx * .045, -.072); let dq = l.xy - hg;
   l = vec3f(hg + vec2f(dq.x * cos(fa) - dq.y * sin(fa), dq.x * sin(fa) + dq.y * cos(fa)), l.z);
   n = vec3f(n.x * cos(fa) - n.y * sin(fa), n.x * sin(fa) + n.y * cos(fa), n.z);
-  let w = dodge(P + off, .6 * sz + 2. * g.fwd.w, 0., 0.) + (S * l.x + Up * l.y + T * l.z) * sz;
+  let w = dodge(m.p, .6 * sz + 2. * g.fwd.w, 0., 0.) + (S * l.x + Up * l.y + T * l.z) * sz;
   o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = S * n.x + Up * n.y + T * n.z; o.op = i.p; o.sd = s; o.lt = lt;
   // ---- dead on the floor (devonian-remains.md): b.y = 0.0001 marks an animal that lies still on its left side on the
   // mud, at a.xyz (world.js has raised a.y so that it is sunk in by a fifth of its width), turned by a.w
@@ -343,13 +415,99 @@ fn kentSS(a: f32, b: f32, x: f32) -> vec2f {
 }
 `;
 
+// ---------------------------------------------------------------- what it does, in JavaScript
+// kentSchool and kentMove of the shader once more. Change one, change the other. kentSchool: into GK[48..51].
+// kentMove: the fish at i of the list a, at the scene time GK[60], into GK (see GK in swimmers.js); with mid = 1 not
+// a fish but the middle of its school (the place of a fish in the very middle that neither wanders nor darts).
+// GK[44..47]: the way the path goes there and half the length of the school; GK[52]: 1 while it darts; GK[53]: 1
+// while it turns. Its clocks from GK[16] on
+const kentSchool = (gs, v0) => {
+  const w = v0 * (0.30 + 0.08 * seaH(gs, 8.3)), tq = 0.9 + 0.3 * seaH(gs, 4.7), kz = (228 + seaHN(gs, 13.7, 114)) / 4096;
+  GK[48] = w; GK[49] = tq; GK[50] = kz; GK[51] = v0 + 0.5 * w * w / v0 * (1 - 0.8658 * tq * kz);
+};
+const kentMove = (a, i, mid) => {
+  const t = GK[60], s = a[i + 4], gs = a[i + 7], sz = a[i + 6], pn = a[i + 1], v0 = abs(a[i + 5]), dr = a[i + 5] < 0 ? -1 : 1;
+  kentSchool(gs, v0); const w = GK[48], tq = GK[49], kz = GK[50], vm = GK[51];
+  const xi = mid ? 0 : 2 * seaH(s, 97.3) - 1, az = TAU * seaH(s, 173.7), rd = mid ? 0 : sqrt(seaH(s, 311.9));
+  const tp = sqrt(1 - 0.85 * xi * xi), edge = max(abs(xi), rd), E = mid ? 0 : 0.35 + 1.1 * edge * edge;
+  const ka = (164 + seaHN(s, 57.1, 123)) / 4096, kd = (164 + seaHN(s, 131.3, 123)) / 4096, kv = (164 + seaHN(s, 211.7, 205)) / 4096;
+  const ca = t * ka + seaH(s, 61.7), cs = t * kd + seaH(s, 83.1), cv = t * kv + seaH(s, 29.9);
+  const wa = 0.05 * E * sin(TAU * ca), ws = 0.10 * E * sin(TAU * cs), wu = 0.09 * E * sin(TAU * cv);
+  const kt = (273 + seaHN(s, 53.9, 313)) / 4096, dc = t * kt + seaH(s, 91.7), dk = floor(dc), tau = (dc - dk) / kt;
+  const dOn = !mid && seaScat(dk, s) >= 0.5 ? 1 : 0, dd = (0.20 + 0.15 * seaScat(dk, s + 0.31)) * dOn, dj = (seaScat(dk, s + 0.57) - 0.5) * 0.6 * dd;
+  const gax = sstep(0, 0.5, tau), gay = seaS1(0, 0.5, tau), gbx = sstep(1.2, 6.9, tau), gby = seaS1(1.2, 6.9, tau);
+  const xo = gax * (1 - gbx), xv = gay * (1 - gbx) - gax * gby;
+  const sprint = dOn * sstep(0, 0.12, tau) * (1 - sstep(0.45, 0.9, tau)), brake = dOn * sstep(0.5, 0.8, tau) * (1 - sstep(1.4, 2.4, tau));
+  const ahd = wa + dd * xo, dl = ahd / v0, tr = 1 + (TAU * ka * 0.05 * E * cos(TAU * ca) + dd * xv) / v0;
+  const c1 = (t + dl) * 68 / 4096 + seaH(gs, 5.3), c2 = (t + dl) * 42 / 4096 + seaH(gs, 9.7), p1 = TAU * c1, p2 = TAU * c2;
+  const sw = 0.11 * sin(p1) + 0.05 * sin(p2), st = 0.11 * sin(p1) + 0.15 * sin(p2), D = -v0 * (0.11 * cos(p1) / (TAU * 68 / 4096) + 0.05 * cos(p2) / (TAU * 42 / 4096));
+  const zc = t * kz + seaH(gs, 2.9) + (dl - (0.3 + 0.3 * seaH(gs, 6.1)) * 0.5 * (1 - xi)) * kz, zk = floor(zc), zx = zc - zk;
+  const P = 1 / kz, tc = zx * P, u1 = (tc - P * (0.15 + 0.06 * seaScat(zk, gs))) / tq, u2 = u1 - 0.5 * P / tq, x1 = u1 * tq, x2 = u2 * tq;
+  const gq = 1 - 2 * seaQ(u1) + 2 * seaQ(u2), Y = w * (tc - 2 * tq * (seaQ0(u1) - seaQ0(u2))), gd = 2 * (seaQ1(u2) - seaQ1(u1)) / tq;
+  const bn = sstep(-1.8, 0.2 * tq, x1) * (1 - sstep(0.8 * tq, tq + 2.2, x1)) + sstep(-1.8, 0.2 * tq, x2) * (1 - sstep(0.8 * tq, tq + 2.2, x2));
+  const dev = 0.8658 * tq * zx - tq * (seaTurnH(u1) + seaTurnH(u2));
+  const La = 2.2 * (1 + st), Lw = 0.65 * (1 - 0.6 * st - 0.08 * bn), Lv = 0.45 * (1 - 0.4 * st - 0.08 * bn);
+  const e1 = t * 46 / 4096 + seaH(gs, 7.9), e2 = t * 74 / 4096 + seaH(gs, 3.1), e3 = t * 31 / 4096 + seaH(gs, 1.7);
+  const wps = 0.24 * sin(2.1 * xi + TAU * e1) + 0.16 * sin(3.7 * xi - TAU * e2), wpv = 0.18 * sin(2.9 * xi + TAU * e3);
+  const pts = seaAtG(a, i, D + xi * La + ahd);
+  // (Tp along the path, N level and to its side, U up from the two)
+  const tl = dr / sqrt(SK[3] * SK[3] + SK[4] * SK[4] + SK[5] * SK[5]), tx = SK[3] * tl, ty = SK[4] * tl, tz = SK[5] * tl, nl = sqrt(tx * tx + tz * tz), nx = tz / nl, nz = -tx / nl;   // (not hypot: it allocates)
+  const ux = ty * nz, uy = tz * nx - tx * nz, uz = -ty * nx;
+  const side = Y + Lw * tp * rd * cos(az) + wps + ws + dj * xo, up = Lv * tp * rd * sin(az) + wpv + wu;
+  GK[0] = SK[0] + nx * side + ux * up; GK[1] = SK[1] + uy * up; GK[2] = SK[2] + nz * side + uz * up;
+  const va0 = v0 * (1 + sw), vs0 = w * gq, q2 = va0 * va0 + vs0 * vs0;
+  const va = va0 * tr, vs = vs0 * tr + TAU * kd * 0.10 * E * cos(TAU * cs) + dj * xv, vu = TAU * kv * 0.09 * E * cos(TAU * cv);
+  const hx = tx * va + nx * vs + ux * vu, hy = ty * va + uy * vu, hz = tz * va + nz * vs + uz * vu, hl = sqrt(hx * hx + hy * hy + hz * hz);
+  GK[3] = hx / hl; GK[4] = hy / hl; GK[5] = hz / hl;
+  GK[6] = w * gd * va0 / q2 * sz / sqrt(q2); GK[13] = clamp(0.5 * GK[6], -0.3, 0.3); GK[7] = sqrt(va * va + vs * vs) / v0;
+  const kh = max(round(vm * 64 / (1.4 * sz)), 1) / 64;
+  const bc = t * kh + (D + xi * (La - 2.2) + ahd * vm / v0 + 0.5 * w * w / v0 * dev) * kh / vm + seaH(s, 50.3);
+  GK[8] = TAU * seaFr(2 * bc); GK[9] = 1 + 1.2 * sprint; GK[10] = 0;
+  GK[11] = 0.12 * sin(TAU * bc + 3 * s) * (1 - sprint) - 0.45 * sprint + 0.45 * brake;
+  GK[12] = (dj > 0 ? 1 : dj < 0 ? -1 : 0) * 0.35 * dOn * sstep(0, 0.08, tau) * (1 - sstep(0.15, 0.40, tau));
+  GK[14] = bc * vm / kh;
+  GK[44] = tx; GK[45] = ty; GK[46] = tz; GK[47] = La; GK[52] = dOn && tau < 6.9 ? 1 : 0; GK[53] = (x1 > -1.8 && x1 < tq + 2.2) || (x2 > -1.8 && x2 < tq + 2.2) ? 1 : 0;
+  GK[16] = zc; GK[17] = (x1 >= -1.8) + (u1 >= 0) + (u1 >= 1) + (x1 >= tq + 2.2) + (x2 >= -1.8) + (u2 >= 0) + (u2 >= 1) + (x2 >= tq + 2.2);
+  GK[18] = dc; GK[19] = (tau >= 0.08) + (tau >= 0.12) + (tau >= 0.15) + (tau >= 0.4) + (tau >= 0.45) + (tau >= 0.5) + (tau >= 0.8) + (tau >= 0.9) + (tau >= 1.2) + (tau >= 1.4) + (tau >= 2.4) + (tau >= 6.9);
+  GK[20] = 2 * bc; GK[21] = bc; GK[22] = pts; GK[23] = pts / pn; GK[24] = t; GK[25] = ca; GK[26] = cs; GK[27] = cv;
+  GK[28] = c1; GK[29] = c2; GK[30] = e1; GK[31] = e2; GK[32] = e3;
+};
+// For the checks. tools/motion.mjs (see there for what each part means): the fish it follows (every 37th of the
+// living), the twin above, what the path and the beat are, what the pose is worth, and what section K asks its paths
+// to keep
+const kentQa = {
+  fn: 'kentMove', list: () => seaPick(KENTUCKIA.data, 900, 37), js: seaQaJs(kentMove),
+  clocks: ['the cycle of the swerve ends', 'a swerve: its two turns begin and end, and the school bunches and opens', 'the cycle of the dart ends', 'a dart: its stages', 'a tail beat ends', 'two tail beats end (the fins)', 'the next point of the path', 'a round of the path ends', 'a second of the scene time ends', 'a turn of its wandering ahead and back ends', 'a turn of its wandering to the sides ends', 'a turn of its wandering up and down ends', 'a turn of the slower swell of the pace ends', 'a turn of the quicker swell ends', 'a turn of the first wave in the outline ends', 'a turn of the second wave ends', 'a turn of the third wave ends'],
+  // (is it doing nothing but cruise at the time of the last call of js: no dart)
+  plain: () => GK[52] === 0,
+  len: (a, i) => a[i + 1] * a[i + 2], round: (a, i) => a[i + 1] * a[i + 2] / abs(a[i + 5]), cruise: (a, i) => abs(a[i + 5]),
+  stride: (a, i) => { kentSchool(a[i + 7], abs(a[i + 5])); return 32 * GK[51] / max(round(GK[51] * 64 / (1.4 * a[i + 6])), 1); },
+  // the tail tip swings 0.08 body lengths to a side and turns by 25 degrees; no jaw; a pectoral fin is 0.15 long
+  tail: 0.08, tailDeg: 25, jaw: 0, jawDeg: 0, fin: 0.15,
+  keep: { length: [150, 400], depth: [3, 20], far: 120, beat: 0.15 },
+};
+// tools/turntable.mjs --qa: the scene time, at or after t, from which the first fish of the school at i of the zoo's
+// list does nothing but cruise for 2 s (no dart, no turn of the school)
+const kentNextCruise = (a, i, t) => {
+  const d = KENTUCKIA.data, j = i * 150, plain = (T) => { GK[60] = T; kentMove(d, j, 0); return GK[52] === 0 && GK[53] === 0; };
+  let T = t; while (!(plain(T) && plain(T + 1) && plain(T + 2))) T += 0.25;
+  return T;
+};
+// ... and a second before the next turn of that school begins (its first fish turns then, its last up to 0.6 s
+// later), and where the middle of the school is at the scene time T, into o: its place, the way its path goes, and
+// how many metres it spans
+const kentNextTurn = (a, i, t) => {
+  const gs = a[i + 7]; kentSchool(gs, abs(a[i + 5])); const kz = GK[50], o = seaH(gs, 2.9);
+  for (let k = floor(t * kz + o) - 1; ; k++) for (const h of [0, 0.5]) { const tv = (k - o + h + 0.15 + 0.06 * seaScat(k, gs)) / kz - 1; if (tv >= t) return tv; }
+};
+const kentGroupAt = (a, i, T, o) => { GK[60] = T; kentMove(a, i, 1); for (let q = 0; q < 3; q++) { o[q] = GK[q]; o[3 + q] = GK[44 + q]; } o[6] = 7; };
+
 // ---------------------------------------------------------------- zoo
-// A school of Kentuckia: the path of vsKentuckia without the offset of the single fish, which spreads the school
-// about 1.8 m to either side of its middle. Two lines from the middle, each 4 / R along the orbit: one back, one
-// ahead. Runs every frame, allocates nothing
+// A school of Kentuckia: its middle (kentMove without what the single fish does), with the swerve and the swells of
+// its pace. Two lines from the middle, each half the school long as it is then: one back, one ahead. Runs every
+// frame, allocates nothing
 const zooKentuckia = (a, i, part) => {
-  const R = a[i + 3], ph = a[i + 7] * 17, ta = F[TIME] * a[i + 5] + a[i + 7] * 6.3, tb = ta + (part * 2 - 1) * 4 / R;
-  const x = R * cos(ta), y = 1.5 * sin(2 * ta + ph), z = R * 0.7 * sin(ta);
-  ZP[0] = a[i] + x; ZP[1] = a[i + 1] + y; ZP[2] = a[i + 2] + z;
-  ZP[3] = R * cos(tb) - x; ZP[4] = 1.5 * sin(2 * tb + ph) - y; ZP[5] = R * 0.7 * sin(tb) - z; ZP[7] = 1.5;
+  GK[60] = F[TIME]; kentMove(a, i, 1);
+  const k = (part * 2 - 1) * GK[47];
+  ZP[0] = GK[0]; ZP[1] = GK[1]; ZP[2] = GK[2]; ZP[3] = GK[44] * k; ZP[4] = GK[45] * k; ZP[5] = GK[46] * k; ZP[7] = 1.2;
 };

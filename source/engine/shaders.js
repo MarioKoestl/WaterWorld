@@ -260,6 +260,11 @@ fn qrot(q: vec4f, v: vec3f) -> vec3f { return v + 2. * cross(q.xyz, cross(q.xyz,
 // what stands wobbles from its foot, in waves that run through all that stands near it. p is the vertex in the
 // model, scaled, a the instance's place and scale, m its last four numbers (material, seed, texture scale, sway),
 // aux which part of the thing this is, t the scene time. It returns how far the vertex moves in x and z.
+// An era whose things bend so far that a shift in x and z would stretch them (a stalk that bows over in a current
+// comes down as it leans) says standSway3() in its LOOK.move instead: it gets, after p, the same vertex as it
+// stands in the world, turned as its instance is turned (r, from the place of the instance), and returns how far
+// the vertex moves in all three directions. The engine then asks that one and never standSway().
+const MOVE3 = /fn\s+standSway3\s*\(/.test(LOOK.move || '');
 const MOVE = LOOK.move || /*wgsl*/`
 fn standSway(p: vec3f, a: vec4f, m: vec4f, aux: f32, t: f32) -> vec2f {
   let h = max(p.y, 0.); let ph = dot(a.xz, vec2f(.11, .07)) + m.y * 2.;
@@ -278,7 +283,7 @@ struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) n
   // the last number of an instance: above 0 it bobs up and down by that much. Below 0 it sways in the current: it
   // bends from its foot, further the higher up, in waves that run through all that stands near it
   w.y += sin(g.cam.w * .3 + i.c.y * 40.) * max(i.c.w, 0.);
-  if (i.c.w < 0.) { let sw = standSway(i.p * sc, i.a, i.c, i.n.w, g.cam.w); w.x += sw.x; w.z += sw.y; }
+  if (i.c.w < 0.) { ${MOVE3 ? 'w += standSway3(i.p * sc, w - i.a.xyz, i.a, i.c, i.n.w, g.cam.w);' : 'let sw = standSway(i.p * sc, i.a, i.c, i.n.w, g.cam.w); w.x += sw.x; w.z += sw.y;'} }
   o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = qrot(i.b, i.n.xyz); o.op = i.p * i.a.w + i.c.y * 37.; o.on = i.n.xyz;
   o.m = i.c; o.q = i.b; o.ao = i.n.w;
   return o;
@@ -325,6 +330,12 @@ ${LOOK.mats}
 // ---------------------------------------------------------------- leaves (blades that sway: whatever grows in the era)
 // The kinds of leaf are the era's: LOOK.types are the cases of the switch below, one per type number, LOOK.pal the
 // colours of the specks that sparkle among them
+// What the water does to a leaf is the engine's sway() below, a slow wobble that grows with the height. An era with
+// a water of its own (a current that streams its threads out and sends ripples down them) says leafSway() in its
+// LOOK.leaf instead, and gets for every point of a leaf: a, the root of the leaf and its length; r, where the point
+// is from the root; v, how far along the leaf (0 at the root, 1 at the tip); sd, the two seeds of the leaf; ty, its
+// type; h, how high the point is over the foot of its plant; t, the scene time. It returns how far the point moves
+const LEAFMOVE = LOOK.leaf ? '\n' + LOOK.leaf : '';
 const W_LEAF = S_B + /*wgsl*/`
 override ROWS: f32 = 7.;
 override FAR: f32 = 150.;
@@ -337,7 +348,7 @@ fn sway(p: vec2f, h: f32, t: f32) -> vec2f {
   let a = .024 * pow(max(h, 0.), 1.25);
   return a * (vec2f(sin(t * .5 + ph + h * .09), cos(t * .37 + ph * 1.3 + h * .07)) + .35 * vec2f(sin(t * 1.3 + ph * 3. + h * .3), cos(t * 1.1 + ph * 2. + h * .23)));
 }
-fn shape2(v: f32) -> f32 { return sin(3.14159 * sat(v)); }
+fn shape2(v: f32) -> f32 { return sin(3.14159 * sat(v)); }${LEAFMOVE}
 ${LOOK.pal}
 @vertex fn vs(@builtin(vertex_index) vi: u32, i: LI) -> LO {
   var o: LO;
@@ -372,8 +383,7 @@ ${LOOK.types}
   let ruf = sin(v * 10. + s2 * 30. + t * .6) * i.b.z * .36 * u * shape2(v) * nearK;
   var p = c + S * (u * farK * select(i.b.z * .5 * shape, select(max(i.b.z * .5, .09) * shape, 0., ty == 1), shp_));
   p += N2 * ruf;
-  let sw = sway(i.a.xz, hA + (p.y - i.a.y), t);
-  p.x += sw.x; p.z += sw.y;
+  ${LOOK.leaf ? 'p += leafSway(i.a, p - i.a.xyz, v, vec2f(s1, s2), ty, hA + (p.y - i.a.y), t);' : 'let sw = sway(i.a.xz, hA + (p.y - i.a.y), t);\n  p.x += sw.x; p.z += sw.y;'}
   o.cp = g.vp * vec4f(p, 1.); o.wp = p; o.n = normalize(N2 + S * u * .55 - T0 * cos(v * 10. + s2 * 30. + t * .6) * u * .7 * nearK); o.uv = vec2f(u, v);
   o.col = col; o.pr = pr; o.sd = vec2f(s1, s2); o.spc = spc;
   return o;

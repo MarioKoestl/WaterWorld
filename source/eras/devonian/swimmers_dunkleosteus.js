@@ -781,11 +781,15 @@ fn dunkCoast(x: f32, gd: f32) -> f32 {
   // again in 2.5 s. tau: seconds since this hunt began (below 0: not yet in this cycle). Every hunt adds the same
   // distance, so the distance needs no sum over the hunts before
   let hPer = 18. + 12. * fract(s * 13.7);                              // a hunt every 18 to 30 s (D-6, 5)
-  let hc = t / hPer + fract(s * 2.9); let hk = floor(hc);
-  let tau = fract(hc) * hPer - 1.6 - 1.6 * (dunkHunt(hk, s) - .05);
+  // (What grows with the time is counted with seaTurns, in swimmers.js: after two hours the plain products had lost
+  // enough digits to move the two smaller animals by a millimetre from one frame to the next, a thousandth of their
+  // length. hx: how far into this cycle, kept exact; hk: which cycle; dB: the metres of this hunt alone, the whole
+  // hunts before it are counted further down, where they are needed)
+  let hx = fract(seaTurns(t, 1. / hPer, 8192.) + fract(s * 2.9)); let hk = round(t / hPer + fract(s * 2.9) - hx);
+  let tau = hx * hPer - 1.6 - 1.6 * (dunkHunt(hk, s) - .05);
   let tb = 3. + 2. * fract(s * 5.9); let vb = 2. + .6 * fract(s * 8.3);
   let te = 1. + tb;                                   // the chase ends
-  let dB = vb * (hk * (te + .75) + dunkRamp(tau) - 2.5 * dunkRamp((tau - te) / 2.5));
+  let dB = vb * (dunkRamp(tau) - 2.5 * dunkRamp((tau - te) / 2.5));
   let chase = ss(0., .8, tau) * (1. - ss(te, te + .6, tau));
   let slow = ss(te + .2, te + .8, tau) * (1. - ss(te + 3., te + 7., tau));   // little tail while it slows down
   // (calm: 1 away from a hunt, 0 from a second before it until the chewing after it is over)
@@ -794,8 +798,8 @@ fn dunkCoast(x: f32, gd: f32) -> f32 {
   // speed, and makes up for it with a few harder beats (dunkCoast). Cycles of about 30 s, one glide in each at a place
   // that changes from cycle to cycle. gx: seconds since the tail stopped, gd: how long it stays still. Not in a hunt
   let gPer = 29. + 2. * fract(s * 11.3);
-  let gc = t / gPer + fract(s * 6.7); let gk = floor(gc);
-  let gx = fract(gc) * gPer - gPer * (.05 + .6 * dunkHunt(gk, s + .31));
+  let gf = fract(seaTurns(t, 1. / gPer, 16384.) + fract(s * 6.7)); let gk = round(t / gPer + fract(s * 6.7) - gf);
+  let gx = gf * gPer - gPer * (.05 + .6 * dunkHunt(gk, s + .31));
   let gd = 2. + 2. * fract(gk * .7548777 + s * 4.1);
   let glide = ss(-.7, 0., gx) * (1. - ss(gd, gd + .9, gx)) * calm;
   let kick = ss(gd, gd + .9, gx) * (1. - ss(gd + 1.5, gd + 3.5, gx)) * calm;
@@ -803,7 +807,8 @@ fn dunkCoast(x: f32, gd: f32) -> f32 {
   // waves, 13 and 7 %, its own for each one), and a glide sets it back by up to half a metre for a while
   let f1 = .031 + .02 * fract(s * 7.31); let f2 = .083 + .03 * fract(s * 3.17);
   let q1 = f1 * t + 6.3 * fract(s * 5.13); let q2 = f2 * t + 6.3 * fract(s * 9.71);
-  let dC = v0 * (t + .13 / f1 * sin(q1) + .07 / f2 * sin(q2) - .11 * gd * dunkCoast(gx, gd) * calm);
+  // (dC: without the metres of its even pace, v0 * t, which are counted where they are needed)
+  let dC = v0 * (.13 / f1 * sin(q1) + .07 / f2 * sin(q2) - .11 * gd * dunkCoast(gx, gd) * calm);
   var vr = 1. + .13 * cos(q1) + .07 * cos(q2);       // speed in cruising speeds
   vr += vb * (ss(0., 1., tau) - ss(te, te + 2.5, tau)) / v0;
   // ---- where on its path, and which way it faces (D-5, 9 to 11). Its path is a table (dunkPath), and a metre swum
@@ -812,7 +817,9 @@ fn dunkCoast(x: f32, gd: f32) -> f32 {
   // hard: in one of its tight turns (2.5 body lengths in radius; the path bends no tighter than 4 elsewhere)
   let live = abs(i.b.y) >= .001;
   let pn = select(8., i.a.y, live);                  // (a dead one has no path: any piece of one, see below)
-  var pu = (dr * (dC + dB) + i.a.w) / (pn * select(1., i.a.z, live)); pu = (pu - floor(pu)) * pn;
+  // (in rounds of its path: the even pace and the whole hunts as turns that stay exact, the rest in metres)
+  let Lp = pn * select(1., i.a.z, live);
+  let pu = fract(dr * (seaTurns(t, v0 / Lp, 131072.) + fract(hk * fract(vb * (te + .75) / Lp)) + (dC + dB) / Lp) + i.a.w / Lp) * pn;
   let pt = dunkPath(select(0, i32(i.a.x), live), pn, pu);
   let P = pt.p; let dl = length(pt.d);
   let T = pt.d / dl * dr;
@@ -869,7 +876,7 @@ fn dunkCoast(x: f32, gd: f32) -> f32 {
   // 2 s; short and fast in the burst (the distance of the burst counts with a stride of its own, and the beat is
   // narrower). No beat in a glide, harder beats after it and in a tight turn
   let amp = (.85 + .15 * min(vr, 2.)) * (1. - .42 * chase) * (1. - .65 * slow) * (1. - glide * (1. - hard)) * (1. + .22 * kick + .28 * hard);
-  let bp = 6.2831853 * fract(dC / (.50 * sz) + dB / (.85 * sz) + s * 4.77);
+  let bp = 6.2831853 * fract(seaTurns(t, v0 / (.50 * sz), 1024.) + dC / (.50 * sz) + fract(hk * fract(vb * (te + .75) / (.85 * sz))) + dB / (.85 * sz) + s * 4.77);
   // ---- the pectoral fins are held out like planes and only trim, by up to 8 degrees: with the turn (the fin on the
   // inside goes down), a slow drift of their own, spread while it glides and to brake after the snap
   let sx = select(-1., 1., i.p.x >= 0.);
@@ -1243,7 +1250,7 @@ const dunkZooAt = (a, i) => {
 // part 0: from its middle to the tail, part 1: from its middle to the snout (the last line points the way it swims)
 const zooDunkleosteus = (a, i, part) => {
   dunkZooAt(a, i);
-  const sz = a[i + 6], k = (a[i + 5] < 0 ? -1 : 1) * (part * 2 - 1) * 0.5 * sz / hypot(DK[3], DK[4], DK[5]);
+  const sz = a[i + 6], k = (a[i + 5] < 0 ? -1 : 1) * (part * 2 - 1) * 0.5 * sz / sqrt(DK[3] * DK[3] + DK[4] * DK[4] + DK[5] * DK[5]);   // (not hypot: it allocates)
   ZP[0] = DK[0]; ZP[1] = DK[1]; ZP[2] = DK[2];
   ZP[3] = DK[3] * k; ZP[4] = DK[4] * k; ZP[5] = DK[5] * k; ZP[7] = 0.3 * sz;
 };

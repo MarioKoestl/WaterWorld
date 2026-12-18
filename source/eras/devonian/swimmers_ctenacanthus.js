@@ -300,15 +300,88 @@ function meshCtenacanthus() {
 
 // ---------------------------------------------------------------- shaders
 const S_CTENACANTHUS = /*wgsl*/`
-// Instance: a.xyz = centre of its path, a.w = radius R of its path. b.x = seed, b.y = cruising speed in m/s (the sign
-// is the direction), b.z = length in metres, b.w = seed2. Each animal swims alone. Path and distance along it are
-// repeated in zooCtenacanthus: change one, change the other.
+// Instance: a.x = where its path begins in SEA_P (swimmers.js), a.y = how many points that path has, a.z = the
+// metres from one point to the next, a.w = how far along it the animal is at time 0, in metres. b.x = seed, b.y =
+// cruising speed in m/s (the sign is the direction), b.z = length in metres, b.w = how many metres above the path it
+// keeps: two share a path, each at a height of its own, so they can pass each other.
+// (A dead one on the floor: a.xyz its place, a.w its turn, b.y = 0.0001.)
 
-// where it swims: a circle with a slower one on top, so the path wanders; it rises and sinks a little. Every
-// frequency is a multiple of 0.5, so the path repeats after 4 pi and the angle can be wrapped. a: the angle along it
-fn ctenPath(c: vec3f, R: f32, a: f32, ph: f32) -> vec3f {
-  return c + vec3f(R * cos(a) + .1 * R * cos(1.5 * a + ph), 1.2 * sin(2. * a + ph) + .5 * sin(3.5 * a + 2. * ph),
-                   R * sin(a) + .1 * R * sin(1.5 * a + 1.7 * ph));
+// What the animal is doing at a moment: where it is and how it holds itself (qa/devonian.md, section S; every number
+// is an estimate: nothing is known of how Ctenacanthus hunted). vsCtenacanthus draws that. ctenMove in JavaScript,
+// below the shaders, is its twin for the zoo and for the checks: change one, change the other (node tools/motion.mjs
+// devonian says whether the two agree). The parts mean what they mean in CladoMove
+struct CtenMove { p: vec3f, T: vec3f, kl: f32, vr: f32, bp: f32, amp: f32, mo: f32, fin: vec2f, rb: f32, bd: f32 }
+fn ctenMove(a: vec4f, b: vec4f, t: f32) -> CtenMove {
+  var m: CtenMove;
+  let s = b.x; let sz = b.z; let live = abs(b.y) >= .001;
+  let v0 = max(abs(b.y), .01); let dr = select(-1., 1., b.y >= 0.);
+  // ---- a strike: every 60 to 120 s it surges 4 m forward, about 2 m/s faster at its peak 0.8 s in, then glides out of
+  // it. tau: seconds since the strike began. The surge is t/T0 e^(-t/T0), its distance the integral of that: at the
+  // end of a period nothing of it is left. A shark with teeth for seizing prey (estimate)
+  // (The cycles a second, kc, are a whole number of 4096ths: the same number in the shader and in the zoo, and
+  // seaTurns counts with it for hours without loss. lp: how far into this cycle, lk: which cycle)
+  let kc = (34. + floor(fract(s * 13.7) * 35.)) / 4096.; let lPer = 1. / kc; let lf = fract(s * 2.9);
+  let lp = fract(seaTurns(t, kc, 4096.) + lf); let lk = round(t * kc + lf - lp);
+  let tau = lp * lPer;
+  let ex = exp(0. - tau / .8);
+  let dS = (1. - (1. + tau / .8) * ex) * 4.;                        // (lk strikes before this one have added 4 m each)
+  let push = ss(0., .3, tau) * (1. - ss(.7, 1.0, tau));
+  let glS = ss(.9, 1.4, tau) * (1. - ss(3., 7., tau));
+  // (calm: 1 away from a strike, 0 from a second before it until it has glided out of it)
+  let calm = ss(7., 9., tau) * (1. - ss(lPer - 2.5, lPer - 1.2, tau));
+  // ---- the glide of a loner: every 15 to 40 s it holds its tail still for 1.5 to 3 s and coasts, losing a fifth of
+  // its speed, and makes up for it with a few harder beats (seaCoast). Cycles of 26.5 to 28 s, one glide in each at a
+  // place that changes from cycle to cycle. gx: seconds since the tail stopped, gd: how long it stays still
+  let kg = (146. + floor(fract(s * 11.3) * 9.)) / 4096.; let gPer = 1. / kg; let gf = fract(s * 6.7);
+  let gp = fract(seaTurns(t, kg, 4096.) + gf); let gk = round(t * kg + gf - gp);
+  let gx = gp * gPer - gPer * (.05 + .43 * seaScat(gk, s + .31));
+  let gd = 1.5 + 1.5 * fract(gk * .7548777 + s * 4.1);
+  let gl = ss(-.7, 0., gx) * (1. - ss(gd, gd + .9, gx)) * calm;
+  let kick = ss(gd, gd + .9, gx) * (1. - ss(gd + 1.5, gd + 3.5, gx)) * calm;
+  // ---- how far it has swum. Its cruising speed swells and ebbs slowly (two waves, 7 and 3 %, its own for each one:
+  // with the paces of world.js it stays within 0.5 to 0.8 m/s while it cruises)
+  let f1 = .031 + .02 * fract(s * 7.31); let f2 = .083 + .03 * fract(s * 3.17);
+  let q1 = f1 * t + 6.3 * fract(s * 5.13); let q2 = f2 * t + 6.3 * fract(s * 9.71);
+  // dW: its metres besides those that grow with the time; those are counted in rounds of the path and in beats of the
+  // tail at once (seaTurns)
+  let dW = v0 * (.07 / f1 * sin(q1) + .03 / f2 * sin(q2) - .11 * gd * seaCoast(gx, gd) * calm) + dS;
+  m.bd = v0 * t + 4. * lk + dW;
+  m.vr = 1. + .07 * cos(q1) + .03 * cos(q2) + 4. * tau / .64 * ex / v0;
+  // ---- the mouth: nearly shut while it swims (estimate). At the peak of the strike the snap (open in 0.08 s, 0.15 s
+  // open, shut in 0.10 s), then two swallows
+  let sT = tau - .85;
+  let snap = sat(sT / .08) * (1. - sat((sT - .23) / .10));
+  let cq = tau - 1.6;
+  let cw = sin(3.14159 * sat(fract(cq) / .55));
+  let chew = (.30 - .10 * floor(cq)) * cw * cw * step(0., cq) * step(cq, 1.999);
+  m.mo = max(snap, chew);
+  // ---- where on its path, and which way it swims. The path is a table (seaPath): long straight legs and wide turns,
+  // and a metre swum is a metre along it. T: the way it goes, with the slope of the path: its nose follows it up and
+  // down. kl: how sharply the path turns, per body length (+ toward its right side)
+  let pn = select(8., a.y, live); let ph = select(1., a.z, live);
+  let Lp = pn * ph;
+  let lap = dr * (seaTurns(t, v0 / Lp, 131072.) + fract(lk * (4. / Lp)) + dW / Lp) + select(0., a.w, live) / Lp;
+  let pt = seaPath(select(0, i32(a.x), live), pn, fract(lap) * pn);
+  let dl = length(pt.d);
+  m.T = pt.d / dl * dr;
+  m.p = pt.p + vec3f(0., b.w, 0.);
+  m.kl = clamp(dot(pt.c, normalize(cross(vec3f(0., 1., 0.), m.T))) / (dl * dl) * sz, -.6, .6);
+  // ---- the tail beat: one beat per 0.7 body lengths swum, wider in the push of a strike and after a glide, small
+  // while it glides out of a strike, none in a glide: the body is straight then
+  m.amp = (.85 + .15 * min(m.vr, 2.)) * (1. + .5 * push + .22 * kick) * (1. - .6 * glS) * (1. - gl);
+  // (half: the beats so far, halved, since the fins scull once in two beats, and without the whole ones)
+  let st = .70 * sz;
+  let half = seaTurns(t, .5 * v0 / st, 512.) + fract(lk * (2. / st)) + .5 * dW / st + s * 2.385;
+  m.bp = TAU * fract(2. * half);
+  // ---- the pectoral fins: they scull a little (once in two beats), spread down to brake while it glides out of a
+  // strike, and steer (the fin on the inside of the turn goes down). In a glide they are held out a little lower and
+  // trim: one up, the other down, by a few degrees and slowly
+  let glide = 1. - (1. - glS) * (1. - gl);
+  m.fin = vec2f(.06 * sin(TAU * fract(half) + 6.3 * s) * (1. - glide) - .25 * glS - .07 * gl,
+    clamp(1.5 * m.kl, -.25, .25) + .05 * gl * sin(2. * gx + 6.3 * s));
+  // ---- it banks into the turn, more when fast
+  m.rb = 0. - clamp(.6 * m.kl * min(m.vr, 1.5), -.25, .25);
+  return m;
 }
 // the line of the shut mouth (it reaches back to 0.12), and behind its corner the line to the hinge
 fn ctenMouthY(s: f32) -> f32 { return 0. - .012 - .016 * pow(sat(s / .12), 1.1) - .9 * max(s - .12, 0.); }
@@ -357,43 +430,11 @@ fn ctenRotN(nn: vec3f, angle: f32) -> vec3f {
 
 @vertex fn vsCtenacanthus(i: VI) -> VO {
   var o: VO;
-  let t = g.cam.w; let s = i.b.x;
-  let R = i.a.w; let ph = i.b.w * 17.; let sz = i.b.z;
-  let v0 = abs(i.b.y); let L = .9 * R;               // L: metres of path per radian, about
-  // ---- how far it has swum. Its cruising speed swells and ebbs slowly (two waves, 20 and 12 %, its own for each one)
-  let f1 = .031 + .02 * fract(s * 7.31); let f2 = .083 + .03 * fract(s * 3.17);
-  let q1 = f1 * t + 6.3 * fract(s * 5.13); let q2 = f2 * t + 6.3 * fract(s * 9.71);
-  var dist = v0 * (t + .20 / f1 * sin(q1) + .12 / f2 * sin(q2));
-  var vr = 1. + .20 * cos(q1) + .12 * cos(q2);       // speed in cruising speeds
-  // ---- a strike: every 60 to 120 s it surges 4 m forward, about 2 m/s faster at its peak 0.8 s in, then glides out of
-  // it. tau: seconds since the strike began. The surge is t/T0 e^(-t/T0), its distance the integral of that. A shark
-  // with teeth for seizing prey (estimate: nothing is known of how it hunted)
-  let lPer = 60. + 60. * fract(s * 13.7);
-  let lc = t / lPer + fract(s * 2.9);
-  let tau = fract(lc) * lPer;
-  let ex = exp(0. - tau / .8);
-  dist += (floor(lc) + 1. - (1. + tau / .8) * ex) * 4.;
-  vr += 4. * tau / .64 * ex / v0;
-  let push = ss(0., .3, tau) * (1. - ss(.7, 1.0, tau));
-  let glide = ss(.9, 1.4, tau) * (1. - ss(3., 7., tau));
-  // ---- the mouth: nearly shut while it swims (estimate). At the peak of the strike the snap (open in 0.08 s, 0.15 s
-  // open, shut in 0.10 s), then two swallows
-  let sT = tau - .85;
-  let snap = sat(sT / .08) * (1. - sat((sT - .23) / .10));
-  let cq = (tau - 1.6) / 1.0;
-  let cw = sin(3.14159 * sat(fract(cq) / .55));
-  let chew = (.30 - .10 * floor(cq)) * cw * cw * step(0., cq) * step(cq, 1.999);
-  let mo = max(snap, chew);
-  // ---- where on its path, and which way it faces. The sign of b.y says which way round it goes
-  var a = sign(i.b.y) * dist / L + i.b.w * 6.3 + s * 3.7;
-  a -= 12.566371 * floor(a / 12.566371);
-  let e = .6 / L;
-  let P = ctenPath(i.a.xyz, R, a, ph);
-  let Pa = ctenPath(i.a.xyz, R, a + e, ph); let Pb = ctenPath(i.a.xyz, R, a - e, ph);
-  let dd = .5 * length(Pa - Pb);
-  let T = (Pa - Pb) / (2. * dd) * sign(i.b.y);
-  let S = normalize(cross(vec3f(0., 1., 0.), T)); let Up = cross(T, S);
-  let kl = clamp(dot(Pa + Pb - 2. * P, S) / (dd * dd) * sz, -.6, .6);
+  let s = i.b.x; let sz = i.b.z;
+  // ---- what it is doing now (ctenMove), and its own frame: T the way it swims, S its right side, Up its back
+  let m = ctenMove(i.a, i.b, g.cam.w);
+  let T = m.T; let S = normalize(cross(vec3f(0., 1., 0.), T)); let Up = cross(T, S);
+  let kl = m.kl; let mo = m.mo; let amp = m.amp; let bp = m.bp;
   var l = i.p; var n = i.n.xyz;
   let lt = i.n.w; let sR = .5 - i.p.z;
   let isFin = step(.4, lt);
@@ -405,16 +446,11 @@ fn ctenRotN(nn: vec3f, angle: f32) -> vec3f {
   l = ctenRotY(l, vec3f(0., -.030, .380), jawA);
   l = ctenRotY(l, vec3f(0., .045, .330), headA);
   n = ctenRotN(ctenRotN(n, jawA), headA);
-  // ---- the tail beat: one beat per 0.7 body lengths swum, wider in the push of a strike, small while it glides
-  let amp = (.85 + .15 * min(vr, 2.)) * (1. + .5 * push) * (1. - .6 * glide);
-  let bp = TAU * dist / (.70 * sz) + s * 30.;
-  // ---- the pectoral fins turn about a hinge at their root: they scull a little, steer (the fin on the inside of the
-  // turn goes down) and spread down to brake while it glides after a strike
+  // ---- the pectoral fins turn about a hinge at their root
   let sx = select(-1., 1., i.p.x >= 0.);
   let pw = isFin * step(lt, .55) * ss(.222, .232, sR) * (1. - ss(.37, .39, sR)) * ss(.050, .080, abs(i.p.x))
     * step(i.p.y, -.02);
-  let up = .06 * sin(.5 * bp + 6.3 * s) * (1. - glide) - clamp(1.5 * kl, -.25, .25) * sx - .25 * glide;
-  let fa = sx * up * pw;
+  let fa = sx * (m.fin.x - m.fin.y * sx) * pw;
   let hg = vec2f(sx * .050, -.055); let dq = l.xy - hg;
   l = vec3f(hg + vec2f(dq.x * cos(fa) - dq.y * sin(fa), dq.x * sin(fa) + dq.y * cos(fa)), l.z);
   n = vec3f(n.x * cos(fa) - n.y * sin(fa), n.x * sin(fa) + n.y * cos(fa), n.z);
@@ -429,11 +465,11 @@ fn ctenRotN(nn: vec3f, angle: f32) -> vec3f {
   l.x += yr * (zc - .1) + Aw * u * u * sin(wv) + .5 * kl * zc * zc * bw;
   let sl = yr + Aw * (6. * u * u * cos(wv) - 2. * u * sin(wv)) + kl * zc * bw;
   n = vec3f(n.x + sl * n.z, n.y, n.z - sl * n.x);
-  // ---- it banks into the turn, more when fast
-  let rb = 0. - clamp(.6 * kl * min(vr, 1.5), -.25, .25);
+  // ---- it banks into the turn
+  let rb = m.rb;
   l = vec3f(l.x * cos(rb) - l.y * sin(rb), l.x * sin(rb) + l.y * cos(rb), l.z);
   n = vec3f(n.x * cos(rb) - n.y * sin(rb), n.x * sin(rb) + n.y * cos(rb), n.z);
-  let w = dodge(P, .6 * sz + 2. * g.fwd.w, 0., 0.) + (S * l.x + Up * l.y + T * l.z) * sz;
+  let w = dodge(m.p, .6 * sz + 2. * g.fwd.w, 0., 0.) + (S * l.x + Up * l.y + T * l.z) * sz;
   o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = S * n.x + Up * n.y + T * n.z; o.op = i.p; o.sd = s; o.lt = lt;
   // ---- dead on the floor (devonian-remains.md): b.y = 0.0001 marks an animal that lies still on its left side on the
   // mud, at a.xyz (world.js has raised a.y so that it is sunk in by a fifth of its width), turned by a.w
@@ -541,27 +577,91 @@ fn ctenRotN(nn: vec3f, angle: f32) -> vec3f {
 `;
 
 // ---------------------------------------------------------------- zoo
-// A Ctenacanthus: the same path and the same distance along it as vsCtenacanthus (change one, change the other).
-// Two lines from the middle. Nothing here allocates: it runs in every frame
-const ctenFr = (x) => x - floor(x);
-// metres swum along its path by time t: cruising speed v0 with its two slow swells, and 4 m for every strike
-const ctenZooDist = (s, v0, t) => {
-  const f1 = 0.031 + 0.02 * ctenFr(s * 7.31), f2 = 0.083 + 0.03 * ctenFr(s * 3.17);
-  const q1 = f1 * t + 6.3 * ctenFr(s * 5.13), q2 = f2 * t + 6.3 * ctenFr(s * 9.71);
-  const lPer = 60 + 60 * ctenFr(s * 13.7), lc = t / lPer + ctenFr(s * 2.9), tau = ctenFr(lc) * lPer;
-  return v0 * (t + 0.20 / f1 * sin(q1) + 0.12 / f2 * sin(q2))
-    + (floor(lc) + 1 - (1 + tau / 0.8) * exp(-tau / 0.8)) * 4;
+// Where a Ctenacanthus is and what it does: ctenMove of the shader, step for step (change one, change the other;
+// node tools/motion.mjs devonian says whether the two agree). For the animal at i in the list a, at the scene time
+// SK[60], into SK (swimmers.js): 10..12 its middle, 13..15 the way it swims, 16 kl, 17 vr, 18 bp, 19 amp, 20 mo, 21
+// and 22 fin, 23 rb, 24 bd. And for the checks its clocks: 26 the cycles of the strike, 27 seconds since its strike
+// began, 28 the cycles of the glide, 29 seconds since its tail stopped, 30 its tail beats, 31 where on the path (in
+// points), 32 the rounds of the path, 34 how long this glide is, 35 how long its cycle of strikes is. (The time comes
+// in SK[60], not as an argument: a float handed to a function can allocate. Nothing here allocates)
+const ctenMove = (a, i) => {
+  SK[63] = 0;
+  const t = SK[60], s = a[i + 4], sz = a[i + 6], v = a[i + 5], v0 = abs(v), dr = v < 0 ? -1 : 1;
+  const kc = (34 + floor(seaFr(s * 13.7) * 35)) / 4096, lPer = 1 / kc, lc = t * kc + seaFr(s * 2.9), lk = floor(lc), tau = (lc - lk) * lPer, ex = exp(-tau / 0.8);
+  const dS = (1 - (1 + tau / 0.8) * ex) * 4;
+  const push = sstep(0, 0.3, tau) * (1 - sstep(0.7, 1.0, tau)), glS = sstep(0.9, 1.4, tau) * (1 - sstep(3, 7, tau));
+  const calm = sstep(7, 9, tau) * (1 - sstep(lPer - 2.5, lPer - 1.2, tau));
+  const kg = (146 + floor(seaFr(s * 11.3) * 9)) / 4096, gPer = 1 / kg, gc = t * kg + seaFr(s * 6.7), gk = floor(gc);
+  const gx = (gc - gk) * gPer - gPer * (0.05 + 0.43 * seaScat(gk, s + 0.31)), gd = 1.5 + 1.5 * seaFr(gk * 0.7548777 + s * 4.1);
+  const gl = sstep(-0.7, 0, gx) * (1 - sstep(gd, gd + 0.9, gx)) * calm, kick = sstep(gd, gd + 0.9, gx) * (1 - sstep(gd + 1.5, gd + 3.5, gx)) * calm;
+  const f1 = 0.031 + 0.02 * seaFr(s * 7.31), f2 = 0.083 + 0.03 * seaFr(s * 3.17);
+  const q1 = f1 * t + 6.3 * seaFr(s * 5.13), q2 = f2 * t + 6.3 * seaFr(s * 9.71);
+  const dW = v0 * (0.07 / f1 * sin(q1) + 0.03 / f2 * sin(q2) - 0.11 * gd * seaCoast(gx, gd) * calm) + dS, bd = v0 * t + 4 * lk + dW;
+  const vr = 1 + 0.07 * cos(q1) + 0.03 * cos(q2) + 4 * tau / 0.64 * ex / v0;
+  const sT = tau - 0.85, snap = clamp(sT / 0.08, 0, 1) * (1 - clamp((sT - 0.23) / 0.10, 0, 1));
+  const cq = tau - 1.6, cw = sin(3.14159 * clamp(seaFr(cq) / 0.55, 0, 1));
+  const chew = cq >= 0 && cq <= 1.999 ? (0.30 - 0.10 * floor(cq)) * cw * cw : 0;
+  SK[20] = snap > chew ? snap : chew;
+  const n = a[i + 1], Lp = Math.fround(n * a[i + 2]), lap = dr * (t * Math.fround(v0 / Lp) + lk * 4 / Lp + dW / Lp) + a[i + 3] / Lp;
+  SK[9] = (lap - floor(lap)) * n; seaAt(a[i] | 0, n | 0);
+  const dl = sqrt(SK[3] * SK[3] + SK[4] * SK[4] + SK[5] * SK[5]), tx = SK[3] / dl * dr, tz = SK[5] / dl * dr, sl = sqrt(tx * tx + tz * tz);
+  SK[10] = SK[0]; SK[11] = SK[1] + a[i + 7]; SK[12] = SK[2];
+  SK[13] = tx; SK[14] = SK[4] / dl * dr; SK[15] = tz;
+  const kl = clamp((SK[6] * tz - SK[8] * tx) / sl / (dl * dl) * sz, -0.6, 0.6);
+  SK[16] = kl; SK[17] = vr; SK[24] = bd;
+  SK[19] = (0.85 + 0.15 * (vr < 2 ? vr : 2)) * (1 + 0.5 * push + 0.22 * kick) * (1 - 0.6 * glS) * (1 - gl);
+  const st = Math.fround(Math.fround(0.70) * sz), half = t * Math.fround(0.5 * v0 / st) + lk * 2 / st + 0.5 * dW / st + s * 2.385, turns = 2 * half, glide = 1 - (1 - glS) * (1 - gl);
+  SK[18] = TAU * seaFr(turns);
+  SK[21] = 0.06 * sin(TAU * seaFr(half) + 6.3 * s) * (1 - glide) - 0.25 * glS - 0.07 * gl;
+  SK[22] = clamp(1.5 * kl, -0.25, 0.25) + 0.05 * gl * sin(2 * gx + 6.3 * s);
+  SK[23] = -clamp(0.6 * kl * (vr < 1.5 ? vr : 1.5), -0.25, 0.25);
+  SK[26] = lc; SK[27] = tau; SK[28] = gc; SK[29] = gx; SK[30] = turns; SK[31] = SK[9]; SK[32] = lap; SK[34] = gd; SK[35] = lPer;
 };
-// the point of its path at angle g, written to ZP at k (ctenPath in the shader)
-const ctenZooPath = (a, i, g, k) => {
-  const R = a[i + 3], ph = a[i + 7] * 17;
-  ZP[k] = a[i] + R * cos(g) + 0.1 * R * cos(1.5 * g + ph);
-  ZP[k + 1] = a[i + 1] + 1.2 * sin(2 * g + ph) + 0.5 * sin(3.5 * g + 2 * ph);
-  ZP[k + 2] = a[i + 2] + R * sin(g) + 0.1 * R * sin(1.5 * g + 1.7 * ph);
-};
+// part 0: from its middle to the tail, part 1: from its middle to the snout (the last line points the way it swims).
+// The zoo asks for both, one after the other: the second is read from what the first has left in SK (SK[61..63]: which
+// animal that was, at what time, of which kind. ctenMove itself clears that mark, so nobody else's numbers are taken)
 const zooCtenacanthus = (a, i, part) => {
-  const s = a[i + 4], v = a[i + 5], L = 0.9 * a[i + 3];
-  const g = (v < 0 ? -1 : 1) * ctenZooDist(s, abs(v), F[TIME]) / L + a[i + 7] * 6.3 + s * 3.7;
-  ctenZooPath(a, i, g, 0); ctenZooPath(a, i, g + (part * 2 - 1) * 4 / L, 3);
-  ZP[3] -= ZP[0]; ZP[4] -= ZP[1]; ZP[5] -= ZP[2]; ZP[7] = 3.0;
+  if (SK[63] !== 2 || SK[61] !== i || SK[62] !== F[TIME]) { SK[60] = F[TIME]; ctenMove(a, i); SK[61] = i; SK[62] = F[TIME]; SK[63] = 2; }
+  const k = (part * 2 - 1) * 0.5 * a[i + 6];
+  ZP[0] = SK[10]; ZP[1] = SK[11]; ZP[2] = SK[12];
+  ZP[3] = SK[13] * k; ZP[4] = SK[14] * k; ZP[5] = SK[15] * k; ZP[7] = 0.25 * a[i + 6];
+};
+// For the checks. tools/motion.mjs (see there for what each part means): the twin of the shader's ctenMove with its
+// state and its clocks, what the path and the beat are, what the pose is worth in body lengths and in degrees, and
+// what section S asks this kind to keep
+const ctenQa = {
+  fn: 'ctenMove',
+  js: (a, i, t, o) => {
+    SK[60] = t; ctenMove(a, i);
+    for (let q = 0; q < 6; q++) o[q] = SK[10 + q];
+    o[6] = SK[23]; o[7] = SK[18] / TAU; o[8] = SK[19]; o[9] = SK[20]; o[10] = SK[21]; o[11] = SK[22]; o[12] = SK[16]; o[13] = SK[24];
+    const tau = SK[27], sT = tau - 0.85, cq = tau - 1.6, gx = SK[29], gd = SK[34], lPer = SK[35];
+    o[14] = SK[26]; o[15] = (tau >= 0.3) + (tau >= 0.7) + (sT >= 0) + (tau >= 0.9) + (sT >= 0.08) + (tau >= 1) + (sT >= 0.23) + (sT >= 0.33) + (tau >= 1.4) + (tau >= 3) + (tau >= 7) + (tau >= 9) + (tau >= lPer - 2.5) + (tau >= lPer - 1.2);
+    o[16] = clamp(cq, -0.5, 2.5) + (cq >= 1.999 ? 1 : 0);
+    o[17] = SK[28]; o[18] = (gx >= -0.7) + (gx >= 0) + (gx >= gd) + (gx >= gd + 0.9) + (gx >= gd + 1.5) + (gx >= gd + 3.5);
+    o[19] = SK[30]; o[20] = 0.5 * SK[30]; o[21] = SK[31]; o[22] = SK[32]; o[23] = t;
+  },
+  clocks: ['the cycle of the strike ends', 'a strike: its stages and the snap', 'the swallows after a strike', 'the cycle of the glide ends', 'a glide: its stages', 'a tail beat ends', 'two tail beats end (the fins)', 'the next point of the path', 'a round of the path ends', 'a second of the scene time ends'],
+  // (is it doing nothing but cruise at the time of the last call of js: no strike and no glide)
+  plain: () => SK[27] > 9 && SK[27] < SK[35] - 2.5 && (SK[29] < -1 || SK[29] > SK[34] + 3.5),
+  len: (a, i) => a[i + 1] * a[i + 2], cruise: (a, i) => abs(a[i + 5]), stride: (a, i) => 0.70 * a[i + 6],
+  // the tail tip swings 0.11 body lengths to a side and turns by 38 degrees; the jaw is 0.12 long and drops by 32
+  // degrees; a pectoral fin is 0.2 long
+  tail: 0.11, tailDeg: 38, jaw: 0.12, jawDeg: 32, fin: 0.2,
+  keep: { length: [250, 400], depth: [8, 30], far: 120, floor: 3, bend: 2, cruise: [0.5, 0.8], beat: 0.15 },
+};
+// tools/turntable.mjs --qa: the scene time, at or after t, from which the animal at i does nothing but cruise for
+// 2.5 s: no strike and no glide in them, and its path bends by less than 0.1 per body length
+const ctenNextCruise = (a, i, t) => {
+  const plain = (T) => { SK[60] = T; ctenMove(a, i); return SK[27] > 9 && SK[27] < SK[35] - 3 && (SK[29] < -1.5 || SK[29] > SK[34] + 4) && abs(SK[16]) < 0.1; };
+  let T = t; while (!(plain(T) && plain(T + 1.25) && plain(T + 2.5))) T += 0.25;
+  return T;
+};
+// ... and the scene time, at or after t, at which its tail stops for the next glide that no strike is in the way of
+const ctenNextGlide = (a, i, t) => {
+  const s = a[i + 4], gPer = 4096 / (146 + floor(seaFr(s * 11.3) * 9)), lPer = 4096 / (34 + floor(seaFr(s * 13.7) * 35));
+  for (let k = floor(t / gPer + seaFr(s * 6.7)) - 1; ; k++) {
+    const tg = (k - seaFr(s * 6.7) + 0.05 + 0.43 * seaScat(k, s + 0.31)) * gPer, tau = seaFr(tg / lPer + seaFr(s * 2.9)) * lPer;
+    if (tg >= t && tau > 10 && tau < lPer - 10) return tg;
+  }
 };

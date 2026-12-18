@@ -70,3 +70,17 @@ it is left out.
 - Length: the card says about 1.8 m, `world.js` 1.4 to 1.8 m. KGS: likely less than six feet; OK: a whole ctenacanth
   of 1.6 m. `devonian-models.md` names an abstract of 2025 with 4.1 m for C. concinnus: not found again, not checked.
 - Not known: the colour, the widths (no view from above), the teeth in detail, how it swam and hunted.
+
+## How it moves (qa/devonian.md, section S, built 2026-12-18)
+
+No source measures how a Ctenacanthus swam. What the game shows is an estimate, and every number is one:
+
+- **A steady cruiser.** A sturdy body with two spined dorsal fins: long straight stretches and wide turns, 0.5 to
+  0.8 m/s as before, one tail beat for every 0.7 body lengths.
+- **The glide** (every 15 to 40 s, 1.5 to 3 s without a beat, the body straight, the pectoral fins trimming, a fifth
+  of its speed lost and made up with harder beats) is taken from living sharks of this build, which beat and coast
+  in turns. Nothing in the fossils says it.
+- **The surge** (4 m forward every 60 to 120 s, with a snap of the jaws) stays as it was. An estimate too: how it
+  hunted is not known (see above).
+- **Where.** Three paths of 305 to 343 m, 9 to 29 m deep, two animals on each, half a round apart, one a metre
+  above the path and one a metre below it.

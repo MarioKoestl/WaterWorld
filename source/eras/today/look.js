@@ -12,6 +12,14 @@
 // z the water moves a vertex of something that stands and sways (the last number of its instance below 0). Without
 // it the engine's own wobble is used (W_SOLID in engine/shaders.js). The Ordovician has one: one current for the
 // whole sea.
+// In its place LOOK.move may have standSway3(p, r, a, m, aux, t) -> vec3f: r is where the vertex is from the foot of
+// its instance (after size and turn), and the answer moves it in all three directions, so that a stalk can bend as
+// an arc and keep its length. The Cambrian has one, for its fields of tulip animals.
+// LOOK.leaf (not here, it is optional): WGSL with a function leafSway(a, r, v, sd, ty, h, t) -> vec3f, how far the
+// water moves a vertex of a leaf: a its instance, r where the vertex is from the foot of the leaf, v along the leaf
+// (0 at the foot, 1 at the tip), sd two random numbers of the leaf, ty its type, h its height over the ground.
+// Without it the engine's own swaying is used (W_LEAF in engine/shaders.js). The Cambrian has one: its threads of
+// algae stream downstream.
 // LOOK.pal: the colour of a sparkling speck among the leaves, for a random number h.
 // LOOK.types: the cases of the switch over the leaf type in W_LEAF. Each sets col (colour), pr (x chance to sparkle,
 // y translucency, z iridescence, w glow), spc (colour of the sparkle), shp (shape of the outline), wav and fls (how it
