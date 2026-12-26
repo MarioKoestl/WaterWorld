@@ -74,28 +74,110 @@ function meshMarrella() {
   }
   return m;
 }
+// How it swims (mrMove in the shaders; all of it estimates, nothing is known of how Marrella swam). MR_LOW: how high
+// over the mud its middle is when it has settled, in metres (its legs reach 3 mm below its middle). MR_SLOW: how much
+// of its pace it loses while it is settled. MR_BOB: how far it rises for every second its spurt has put it ahead.
+// MR_TH, MR_D1: how steeply it climbs back from the mud (radians), and the seconds of its own time in which it tilts
+// up to that and levels out again. MR_SPURT: how fast it is in a spurt against its mean pace
+const MR_LOW = 0.009, MR_SLOW = 0.9, MR_BOB = 0.005, MR_TH = 0.5, MR_D1 = 0.5, MR_SPURT = 0.14 + 1.9111111;
 const S_MARRELLA = /*wgsl*/`
 const MR_NL = ${mrNum(MR_N - 1)}; const MR_Z0 = ${mrNum(MR_Z0)}; const MR_DZ = ${mrNum(MR_DZ)}; const MR_GX0 = ${mrNum(MR_GX0)}; const MR_GDX = ${mrNum(MR_GDX)};
 const MR_GC = vec2f(${mrNum(MR_GC[0])}, ${mrNum(MR_GC[2])}); const MR_GD = vec3f(${MR_GD.map(mrNum).join(', ')});
-// Instance: a = the middle of the round its swarm makes (x, z) and how wide that round is (w), b = its own seed, the
-// speed of the swarm (rad/s, the sign is the direction), its length, the seed of the swarm.
-// The round of a swarm (mrP) is repeated in zooMarrella below, which has to know where a swarm is: change one,
-// change the other
-fn mrP(ta: f32, a: vec4f, ph: f32) -> vec2f { return a.xz + a.w * vec2f(cos(ta) * (1. + .22 * sin(2. * ta + ph)), .7 * sin(ta) * (1. + .22 * cos(3. * ta + ph))); }
+const MR_LOW = ${mrNum(MR_LOW)}; const MR_SLOW = ${mrNum(MR_SLOW)}; const MR_BOB = ${mrNum(MR_BOB)}; const MR_TH = ${mrNum(MR_TH)}; const MR_D1 = ${mrNum(MR_D1)};
+// Instance: a = the path of its swarm (where its points begin in SEA_P of swimmers.js, how many they are, the rounds
+// a second, where on it the swarm is at the start, 0 to 1), b = its own seed, the seed of its swarm, its length, how
+// far the swarm spreads from its middle (m).
+
+// What one animal is doing at a moment (docs/briefs/cambrian-life.md, stage C; every number is an estimate). mrMove in
+// JavaScript, below the shaders, is its twin for the zoo and for the checks: change one, change the other (node
+// tools/motion.mjs cambrian says whether the two agree).
+// The swarm is a low cloud that drifts along its path (a ring of SEA_WAYS.marrella) at 1.2 cm/s: thick and high in
+// its middle, thin and low at its rim. Its outline lives: it is longer one way than the other, by a fifth to a third,
+// along an axis that turns once in 7.6 minutes, and two slow billows push its parts different ways.
+// Each animal swims its own way in the cloud, a level circle 5 to 17 cm in radius, at 2.2 to 3 cm/s in the mean. It
+// swims in spurts: every 1.6 to 2.4 s its paddles beat three to five times and it shoots ahead at twice its mean pace
+// and rises a little, then they rest, it glides at a seventh of it and sinks. Its own time th runs as fast as it
+// swims: the paddles and its way both go by th, so the way it makes is the way it beats for.
+// About three in ten of those that swim low settle: every 24 to 40 s such an animal stops rowing (its own time runs at
+// a tenth), sinks to 9 mm over the mud in one to four seconds, stays there for one to three, and then rows up again
+// at a slant of up to 29 degrees to the height it had. The climb goes by its own time too, and the way it makes up
+// the slant is taken off its way round the circle: what it climbs it has beaten for.
+// p: its middle, with the height over the mud as y (the mud is added by whoever draws it); T: the way it heads; vr:
+// its speed against its mean pace; bp: the phase of the paddles; amp: how hard they beat (0: at rest); fin.x: how
+// much it has settled (0 to 1); bd: the metres it has swum. (kl, mo, rb: what tools/motion.mjs asks of every kind)
+struct MrMove { p: vec3f, T: vec3f, kl: f32, vr: f32, bp: f32, amp: f32, mo: f32, fin: vec2f, rb: f32, bd: f32 }
+fn mrMove(a: vec4f, b: vec4f, t: f32) -> MrMove {
+  var m: MrMove;
+  let s = b.x; let gs = b.y; let n = a.y; let o = i32(a.x);
+  // ---- the cloud: its middle on the path, the place of this animal in it (az: which way from the middle, hr: how far
+  // out, 0 to 1, more of them near the middle; hz: how high), its outline and its billows
+  let lr = fract(seaTurns(t, a.z, 131072.) + a.w); let pt = seaPath(o, n, lr * n);
+  let az = TAU * seaH(s, 97.3); let hr = pow(seaH(s, 311.9), .75); let hz = seaH(s, 173.7);
+  let sl = b.w * hr * vec2f(cos(az), sin(az));
+  let ps = TAU * (seaTurns(t, 9. / 4096., 4096.) + seaH(gs, 7.1)); let ax = vec2f(cos(ps), sin(ps));
+  let st = .2 + .08 * sin(TAU * (seaTurns(t, 23. / 4096., 4096.) + seaH(gs, 3.7)));
+  let b1 = TAU * (seaTurns(t, 45. / 4096., 4096.) + seaH(gs, 5.3)); let b3 = TAU * (seaTurns(t, 58. / 4096., 4096.) + seaH(gs, 2.9));
+  let la = dot(sl, ax);
+  let wq = pt.p.xy + ax * la * (1. + st) + (sl - ax * la) * (1. - .8 * st) + .05 * vec2f(sin(b1 + 8. * sl.y), sin(b3 + 8. * sl.x));
+  let hb = (.5 + 2.2 * hz * sqrt(hz) * (1. - .55 * hr * hr)) * TSC;
+  // ---- its pace and its circle
+  let vo = .022 + .008 * seaH(s, 83.1); let kc = (120. + floor(seaH(s, 211.7) * 160.)) / 4096.; let rc = vo / (TAU * kc);
+  let dc = select(-1., 1., seaH(s, 61.7) < .5);
+  // ---- settling (se: 1 for one that does). ts: the seconds since this settling began (each cycle begins a little
+  // sooner or later than the last); dp: how far down it is to the mud; Ds: how long it stays slow (it sinks for Dk of
+  // that); sg: how much it has settled; I: the seconds of that so far; ls: its sinking. lk: which cycle
+  let dp = hb - MR_LOW; let se = step(hb, .06) * step(seaH(s, 71.3), .6);
+  let kq = (102. + floor(seaH(s, 59.3) * 68.)) / 4096.; let lf = seaH(s, 13.7);
+  let lp = fract(seaTurns(t, kq, 4096.) + lf); let lk = round(t * kq + lf - lp);
+  let ts = (lp - .04 - .25 * seaScat(lk, s)) / kq;
+  let Dk = dp / .012; let Ds = 1.8 + Dk + 1.8 * seaH(s, 43.1);
+  let sg = (ss(0., .6, ts) - ss(Ds, Ds + .6, ts)) * se;
+  let I = .6 * (seaRamp(ts / .6) - seaRamp((ts - Ds) / .6));
+  let ls = ss(.6, .6 + Dk, ts);
+  // (lo: the seconds its own time has lost to the settling, without those of the whole cycles before this one, which
+  // are lk * MR_SLOW * Ds: each clock below takes its own part of them, so that nothing large is rounded)
+  let los = MR_SLOW * se; let lo = los * I;
+  // ---- the spurt, by its own time: sx how far into its cycle, bmp 1 while the paddles beat, dth the seconds the
+  // spurt has put its own time ahead
+  let ks = (1707. + floor(seaH(s, 57.1) * 853.)) / 4096.;
+  let sx = fract(seaTurns(t, ks, 1024.) - fract(lk * (ks * los * Ds)) - ks * lo + seaH(s, 131.3));
+  let bmp = ss(0., .15, sx) * (1. - ss(.45, .60, sx));
+  let dth = (1.9111111 * .15 * (seaRamp(sx / .15) - seaRamp((sx - .45) / .15)) - .86 * sx) / ks;
+  let v0 = .14 + 1.9111111 * bmp;
+  m.vr = v0 * (1. - MR_SLOW * sg);
+  // ---- the climb back, by its own time too (ro: the seconds of it since the climb began. It begins 1.5 s after the
+  // slow time, when its own time runs at full pace again). The slant th rises to MR_TH in MR_D1 seconds, holds for D2
+  // (as long as the height takes) and falls again. A: the integral of sin(th), the height it has made, as seconds at
+  // its pace; C: that of 1 - cos(th), the way round its circle it has not made; Ct: all of C in one climb
+  let ro = ts - Ds - 1.5 + dth;
+  let D2 = (dp / vo - 2. * MR_D1 * (1. - cos(MR_TH)) / MR_TH) / sin(MR_TH);
+  let x1 = sat(ro / MR_D1); let y1 = clamp(ro - MR_D1, 0., D2); let z1 = sat((ro - MR_D1 - D2) / MR_D1);
+  let th = MR_TH * (x1 - z1) * se;
+  let A = MR_D1 * (1. - cos(MR_TH * x1)) / MR_TH + sin(MR_TH) * y1 + MR_D1 * (cos(MR_TH * (1. - z1)) - cos(MR_TH)) / MR_TH;
+  let C = MR_D1 * (x1 - sin(MR_TH * x1) / MR_TH) + (1. - cos(MR_TH)) * y1 + MR_D1 * (z1 - (sin(MR_TH) - sin(MR_TH * (1. - z1))) / MR_TH);
+  let Ct = 2. * MR_D1 * (1. - sin(MR_TH) / MR_TH) + (1. - cos(MR_TH)) * D2;
+  // ---- its place: round its circle by its own time, less what the climbs have taken
+  let ct = fract(seaTurns(t, kc, 4096.) - fract(lk * (kc * (los * Ds + se * Ct))) + kc * (dth - lo - se * C));
+  let al = TAU * (dc * ct + seaH(s, 29.9)); let ca = cos(al); let sa = sin(al);
+  m.p = vec3f(wq.x + rc * ca, hb + MR_BOB * dth + se * (vo * A - dp * ls), wq.y + rc * sa);
+  // (it heads the way it swims, nose up in the spurt and in the climb)
+  let pi = th + .1 * bmp * (1. - sg);
+  m.T = vec3f(0. - sa * dc * cos(pi), sin(pi), ca * dc * cos(pi));
+  // ---- the paddles: 1.5 to 2 beats for every second of its own time, so 3 to 4 a second in the spurt
+  let kb = (96. + floor(seaH(s, 41.3) * 33.)) / 64.;
+  m.bp = TAU * fract(seaTurns(t, kb, 256.) - fract(lk * (kb * los * Ds)) + kb * (dth - lo) + seaH(s, 20.3));
+  m.amp = sat((v0 - .14) / 1.2) * (1. - .95 * sg);
+  m.kl = 0.; m.mo = 0.; m.rb = 0.; m.fin = vec2f(sg, 0.);
+  m.bd = vo * (t + dth - lo - lk * (los * Ds));
+  return m;
+}
 @vertex fn vsMarrella(i: VI) -> VO {
   var o: VO;
-  let t = g.cam.w; let s = i.b.x; let h = vec3f(hs(s), hs(s + .37), hs(s + .71)); let R = i.a.w; let ph = i.b.w * 17.; let au = i.n.w;
-  // each animal has its place in the swarm (so far along the round, so far to the side, so high over the mud) and
-  // wanders about that place
-  let ta = t * i.b.y + i.b.w * 6.3 + ((h.x - .5) * 14. + 1.5 * sin(t * .23 + s * 40.)) * TSC / R;
-  let p0 = mrP(ta, i.a, ph); let T2 = normalize(mrP(ta + .4 * TSC / R, i.a, ph) - p0) * sign(i.b.y); let S2 = vec2f(T2.y, -T2.x);
-  let q = p0 + S2 * ((h.y - .5) * 8. + sin(t * .31 + s * 31.)) * TSC;
-  let bob = t * .5 + s * 50.;
-  let y = ground(q) + (.4 + 2.2 * h.z * sqrt(h.z) + .3 * sin(bob)) * TSC;
-  // it heads along the round, turning a little this way and that, nose up while it rises and down while it sinks
-  let yaw = .5 * sin(t * .7 + s * 23.);
-  var T = vec3f(T2.x, 0., T2.y) * cos(yaw) + vec3f(S2.x, 0., S2.y) * sin(yaw); let S = vec3f(T.z, 0., -T.x);
-  T = normalize(T + vec3f(0., .3 * cos(bob), 0.)); let Up = cross(T, S);
+  let t = g.cam.w; let s = i.b.x; let au = i.n.w;
+  // where it is and how it heads (mrMove), over the mud under it
+  let m = mrMove(i.a, i.b, t);
+  let q = m.p.xz; let y = ground(q) + m.p.y;
+  let T = m.T; let S = normalize(vec3f(T.z, 0., -T.x)); let Up = cross(T, S);
   // How its parts move (aux says which part a vertex is of, and how far out along it). wl: down a leg, wg: out along
   // a gill, wf: along a feeler, wp: out along a paddle
   var l = i.p; let sg = select(-1., 1., l.x > 0.);
@@ -110,9 +192,10 @@ fn mrP(ta: f32, a: vec4f, ph: f32) -> vec2f { return a.xz + a.w * vec2f(cos(ta) 
   l += vec3f(0., .022 * sin(gt), .012 * cos(gt)) * wg;
   // the feelers sweep slowly from side to side and feel up and down
   l += vec3f(sg * .06 * sin(t * 1.1 + s * 20. + sg * .9 - wf * 1.5), .035 * sin(t * .8 + s * 13. + sg - wf * 2.), 0.) * wf * wf;
-  // the paddles row: back fast and flat out, forward slowly and drooping
-  let ro = t * 5. + s * 44.; let rs = sin(ro + .6 * sin(ro));
-  l += vec3f(0., -.03 * max(cos(ro), 0.), -.085 * rs) * wp;
+  // the paddles row, as fast as it swims (m.bp): back fast and flat out, forward slowly and drooping. Between two
+  // spurts and on the mud they rest, laid back
+  let ro = m.bp; let rs = sin(ro + .6 * sin(ro));
+  l += vec3f(0., -.03 * max(cos(ro), 0.) * m.amp, -.085 * mix(.55, rs, m.amp)) * wp;
   // the trunk bends up and down behind the shield, and its legs and gills go with it
   let ub = sat((.22 - i.p.z) / .6) * (step(au, -.4) + step(.01, au) * step(au, .625));
   l.y += ub * ub * (.03 + .05 * sin(t * 2.1 + s * 37.));
@@ -188,13 +271,101 @@ fn mrP(ta: f32, a: vec4f, ph: f32) -> vec2f { return a.xz + a.w * vec2f(cos(ta) 
   return fin(fog(c, i.wp, zone(i.wp)));
 }
 `;
-// A swarm of Marrella: mrP of vsMarrella. The swarm spreads 0.4 m along its round to both sides of its middle: a
-// line through the middle, 0.23 m each way, each end 6 cm over the mud that is under it
+// ---------------------------------------------------------------- what it does, in JavaScript
+// mrMove of the shader once more, step for step (change one, change the other), for the animal at i of the list a, at
+// the scene time SK[60], into SK (swimmers.js): 16..18 its middle (17: its height over the mud), 19..21 the way it
+// heads, 22 kl, 23 vr, 24 bp, 25 amp, 26 mo, 27 and 28 fin, 29 rb, 30 bd; 40..42 the water it swims in (its place in
+// the cloud, without its own circle, its spurts and its settling); 44: 1 while it does nothing but swim on in a spurt.
+// From 32 on its clocks (mrQa names them). Nothing here allocates
+const mrMove = (a, i) => {
+  const t = SK[60], o = a[i] | 0, n = a[i + 1], s = a[i + 4], gs = a[i + 5], R = a[i + 7];
+  const lap = t * a[i + 2] + a[i + 3], lw = floor(lap);
+  SK[12] = (lap - lw) * n; seaAt(o, n | 0);
+  const az = TAU * seaH(s, 97.3), hr = pow(seaH(s, 311.9), 0.75), hz = seaH(s, 173.7), sx0 = R * hr * cos(az), sz0 = R * hr * sin(az);
+  const c0 = t * 9 / 4096 + seaH(gs, 7.1), c4 = t * 23 / 4096 + seaH(gs, 3.7), c1 = t * 45 / 4096 + seaH(gs, 5.3), c3 = t * 58 / 4096 + seaH(gs, 2.9);
+  const axx = cos(TAU * c0), axz = sin(TAU * c0), st = 0.2 + 0.08 * sin(TAU * c4), la = sx0 * axx + sz0 * axz;
+  const wx = SK[0] + axx * la * (1 + st) + (sx0 - axx * la) * (1 - 0.8 * st) + 0.05 * sin(TAU * c1 + 8 * sz0);
+  const wz = SK[1] + axz * la * (1 + st) + (sz0 - axz * la) * (1 - 0.8 * st) + 0.05 * sin(TAU * c3 + 8 * sx0);
+  const hb = (0.5 + 2.2 * hz * sqrt(hz) * (1 - 0.55 * hr * hr)) * TS;
+  const vo = 0.022 + 0.008 * seaH(s, 83.1), kc = (120 + floor(Math.fround(seaH(s, 211.7) * 160))) / 4096, rc = vo / (TAU * kc), dc = seaH(s, 61.7) < 0.5 ? 1 : -1;
+  const dp = hb - MR_LOW, se = hb <= 0.06 && seaH(s, 71.3) <= 0.6 ? 1 : 0;
+  const kq = (102 + floor(Math.fround(seaH(s, 59.3) * 68))) / 4096, lc = t * kq + seaH(s, 13.7), lk = floor(lc);
+  const ts = (lc - lk - 0.04 - 0.25 * seaScat(lk, s)) / kq;
+  const Dk = dp / 0.012, Ds = 1.8 + Dk + 1.8 * seaH(s, 43.1);
+  const sg = (sstep(0, 0.6, ts) - sstep(Ds, Ds + 0.6, ts)) * se, I = 0.6 * (seaRamp(ts / 0.6) - seaRamp((ts - Ds) / 0.6)), ls = sstep(0.6, 0.6 + Dk, ts);
+  const los = MR_SLOW * se, lo = los * I;
+  const ks = (1707 + floor(Math.fround(seaH(s, 57.1) * 853))) / 4096, sc = t * ks - lk * Math.fround(ks * los * Ds) - ks * lo + seaH(s, 131.3), x = sc - floor(sc);
+  const bmp = sstep(0, 0.15, x) * (1 - sstep(0.45, 0.60, x));
+  const dth = (1.9111111 * 0.15 * (seaRamp(x / 0.15) - seaRamp((x - 0.45) / 0.15)) - 0.86 * x) / ks, v0 = 0.14 + 1.9111111 * bmp;
+  const ro = ts - Ds - 1.5 + dth, D2 = (dp / vo - 2 * MR_D1 * (1 - cos(MR_TH)) / MR_TH) / sin(MR_TH);
+  const x1 = clamp(ro / MR_D1, 0, 1), y1 = clamp(ro - MR_D1, 0, D2), z1 = clamp((ro - MR_D1 - D2) / MR_D1, 0, 1), th = MR_TH * (x1 - z1) * se;
+  const A = MR_D1 * (1 - cos(MR_TH * x1)) / MR_TH + sin(MR_TH) * y1 + MR_D1 * (cos(MR_TH * (1 - z1)) - cos(MR_TH)) / MR_TH;
+  const C = MR_D1 * (x1 - sin(MR_TH * x1) / MR_TH) + (1 - cos(MR_TH)) * y1 + MR_D1 * (z1 - (sin(MR_TH) - sin(MR_TH * (1 - z1))) / MR_TH);
+  const Ct = 2 * MR_D1 * (1 - sin(MR_TH) / MR_TH) + (1 - cos(MR_TH)) * D2;
+  const cc = t * kc - lk * Math.fround(kc * (los * Ds + se * Ct)) + kc * (dth - lo - se * C), al = TAU * (dc * (cc - floor(cc)) + seaH(s, 29.9)), ca = cos(al), sa = sin(al);
+  SK[16] = wx + rc * ca; SK[17] = hb + MR_BOB * dth + se * (vo * A - dp * ls); SK[18] = wz + rc * sa; SK[40] = wx; SK[41] = hb; SK[42] = wz;
+  const pi = th + 0.1 * bmp * (1 - sg), cp = cos(pi);
+  SK[19] = -sa * dc * cp; SK[20] = sin(pi); SK[21] = ca * dc * cp;
+  const kb = (96 + floor(Math.fround(seaH(s, 41.3) * 33))) / 64, bc = t * kb - lk * Math.fround(kb * los * Ds) + kb * (dth - lo) + seaH(s, 20.3);
+  SK[22] = 0; SK[23] = v0 * (1 - MR_SLOW * sg); SK[24] = TAU * seaFr(bc); SK[25] = clamp((v0 - 0.14) / 1.2, 0, 1) * (1 - 0.95 * sg);
+  SK[26] = 0; SK[27] = sg; SK[28] = 0; SK[29] = 0; SK[30] = vo * (t + dth - lo - lk * (los * Ds));
+  SK[44] = x > 0.16 && x < 0.44 && sg === 0 && th === 0 ? 1 : 0;
+  SK[32] = lc; SK[33] = sc; SK[34] = (x >= 0.15) + (x >= 0.45) + (x >= 0.60); SK[35] = bc; SK[36] = cc; SK[37] = lap * n; SK[38] = lap;
+  SK[39] = c0; SK[45] = c4; SK[46] = c1; SK[47] = c3;
+  SK[48] = (ts >= 0) + (ts >= 0.6) + (ts >= 0.6 + Dk) + (ts >= Ds) + (ts >= Ds + 0.6); SK[49] = (ro >= 0) + (ro >= MR_D1) + (ro >= MR_D1 + D2) + (ro >= 2 * MR_D1 + D2);
+};
+// For the checks. tools/motion.mjs (see there for what each part means): the animals it follows (every 16th), the
+// twin above with its clocks, what the path and the beat are, and what stage C asks its paths to keep. drift: the
+// speed that has to follow the beat is the one through the water the swarm drifts in (SK[40..42]), not over ground.
+// A round is that of the swarm on its path; the cruising speed is that in a spurt, the only time the paddles beat
+const mrQa = {
+  fn: 'mrMove', list: () => { const d = MARRELLA.data, o = []; for (let j = 0; j < d.length; j += 128) for (let q = 0; q < 8; q++) o.push(d[j + q]); return new Float32Array(o); }, drift: true,
+  js: (a, i, t, o) => {
+    SK[60] = t; mrMove(a, i);
+    for (let q = 0; q < 6; q++) o[q] = SK[16 + q];
+    o[6] = SK[29]; o[7] = SK[24] / TAU; o[8] = SK[25]; o[9] = SK[26]; o[10] = SK[27]; o[11] = SK[28]; o[12] = SK[22]; o[13] = SK[30];
+    for (let q = 0; q < 8; q++) o[14 + q] = SK[32 + q];
+    o[22] = SK[45]; o[23] = SK[46]; o[24] = SK[47]; o[25] = SK[48]; o[26] = SK[49];
+    o[40] = SK[40]; o[41] = SK[41]; o[42] = SK[42];
+  },
+  clocks: ['the cycle of its settling ends', 'the cycle of its spurt ends', 'a spurt: the paddles are at full beat, ease off and rest', 'a paddle beat ends', 'a round of its own circle ends', 'the next point of the path', 'a round of the path ends',
+    'a turn of the long axis of its swarm ends', 'a breath of the outline ends', 'a turn of the first billow ends', 'a turn of the second billow ends', 'settling: it slows, sinks, lies, sets off and is off', 'the climb: it tilts up, holds, levels out and is level'],
+  plain: () => SK[44] > 0.5,
+  ground: (x, z) => { ZP[0] = x; ZP[1] = 0; ZP[2] = z; zooGround(); return ZP[1]; }, floorFn: 'ground',
+  len: (a, i) => SEA_P[((a[i] | 0) + a[i + 1]) * 4 + 2] - SEA_P[(a[i] | 0) * 4 + 2], round: (a, i) => 1 / a[i + 2],
+  cruise: (a, i) => MR_SPURT * (0.022 + 0.008 * seaH(a[i + 4], 83.1)), stride: (a, i) => (0.022 + 0.008 * seaH(a[i + 4], 83.1)) * 64 / (96 + floor(Math.fround(seaH(a[i + 4], 41.3) * 33))),
+  // a paddle is 0.2 long and its end swings 0.085 body lengths, 24 degrees, to either side
+  tail: 0.085, tailDeg: 24, jaw: 0, jawDeg: 0, fin: 0,
+  keep: { depth: [44.5, 48.5], beat: 0.15, mud: 0.006 },
+};
+// tools/turntable.mjs --qa. mrOne: one animal of the swarm at i of the zoo's list (the first that does not settle),
+// as a line of the zoo from its tail to its nose, at the scene time F[TIME]; gives its length. mrNextSpurt: the scene
+// time, at or after t, at which its next spurt begins. mrSwarmAt: the middle of the swarm at the scene time T, the
+// way its path goes there and how many metres it spans, into o
+const mrPick = (i) => { const d = MARRELLA.data; let j = (i >> 3) * 1280; for (let k = 0; k < 160; k++, j += 8) { SK[60] = 0; mrMove(d, j); const hz = seaH(d[j + 4], 173.7), hr = pow(seaH(d[j + 4], 311.9), 0.75); if (!((0.5 + 2.2 * hz * sqrt(hz) * (1 - 0.55 * hr * hr)) * TS <= 0.06 && seaH(d[j + 4], 71.3) <= 0.6)) break; } return j; };
+const mrOne = (a, i) => {
+  const d = MARRELLA.data, j = mrPick(i), z = d[j + 6]; SK[60] = F[TIME]; mrMove(d, j);
+  const tx = SK[19], ty = SK[20], tz = SK[21], px = SK[16], py = SK[17], pz = SK[18];
+  ZP[0] = px; ZP[1] = py; ZP[2] = pz; zooGround();
+  ZP[0] -= 0.5 * z * tx; ZP[1] -= 0.5 * z * ty; ZP[2] -= 0.5 * z * tz; ZP[3] = z * tx; ZP[4] = z * ty; ZP[5] = z * tz; ZP[7] = 0.5 * z;
+  return z;
+};
+const mrNextSpurt = (a, i, t) => { const s = MARRELLA.data[mrPick(i) + 4], ks = (1707 + floor(Math.fround(seaH(s, 57.1) * 853))) / 4096, o = seaH(s, 131.3); return (floor(t * ks + o) + 1 - o) / ks; };
+const mrSwarmAt = (a, i, T, o) => {
+  const lap = T * a[i + 2] + a[i + 3], n = a[i + 1]; SK[12] = (lap - floor(lap)) * n; seaAt(a[i] | 0, n | 0);
+  const k = 1 / hypot(SK[4], SK[5]);
+  ZP[0] = SK[0]; ZP[1] = 0.06; ZP[2] = SK[1]; zooGround();
+  o[0] = ZP[0]; o[1] = ZP[1]; o[2] = ZP[2]; o[3] = SK[4] * k; o[4] = 0; o[5] = SK[5] * k; o[6] = 1.3;
+};
+
+// ---------------------------------------------------------------- zoo
+// A swarm of Marrella: the middle of the cloud on its path (mrMove without what the single animal does). A line
+// through the middle along the axis the swarm is longer by, 0.3 m each way, each end 6 cm over the mud that is under
+// it. Runs every frame, allocates nothing
 const zooMarrella = (a, i) => {
-  const R = a[i + 3], ph = a[i + 7] * 17, ta = F[TIME] * a[i + 5] + a[i + 7] * 6.3, t0 = ta - 4.5 * TS / R, t1 = ta + 4.5 * TS / R;
-  const x = a[i] + R * cos(t0) * (1 + 0.22 * sin(2 * t0 + ph)), z = a[i + 2] + R * 0.7 * sin(t0) * (1 + 0.22 * cos(3 * t0 + ph));
-  const x1 = a[i] + R * cos(t1) * (1 + 0.22 * sin(2 * t1 + ph)), z1 = a[i + 2] + R * 0.7 * sin(t1) * (1 + 0.22 * cos(3 * t1 + ph));
-  ZP[0] = x1; ZP[1] = 1.2 * TS; ZP[2] = z1; zooGround(); const y1 = ZP[1];
-  ZP[0] = x; ZP[1] = 1.2 * TS; ZP[2] = z; zooGround();
-  ZP[3] = x1 - x; ZP[4] = y1 - ZP[1]; ZP[5] = z1 - z; ZP[7] = 2.5 * TS;
+  const t = F[TIME], lap = t * a[i + 2] + a[i + 3], n = a[i + 1]; SK[12] = (lap - floor(lap)) * n; seaAt(a[i] | 0, n | 0);
+  const c0 = TAU * (t * 9 / 4096 + seaH(a[i + 5], 7.1)), dx = 0.3 * cos(c0), dz = 0.3 * sin(c0), x = SK[0], z = SK[1];
+  ZP[0] = x + dx; ZP[1] = 1.2 * TS; ZP[2] = z + dz; zooGround(); const y1 = ZP[1];
+  ZP[0] = x - dx; ZP[1] = 1.2 * TS; ZP[2] = z - dz; zooGround();
+  ZP[3] = 2 * dx; ZP[4] = y1 - ZP[1]; ZP[5] = 2 * dz; ZP[7] = 2.5 * TS;
 };

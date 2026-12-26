@@ -1,8 +1,9 @@
 // ============================================================================
 // cambrian: what the animals of this era share
 // ============================================================================
-// The pieces their meshes are made of, the shader code they share (S_SEA: the height of the mud, giving way to the
-// viewer, the light on a skin) and what their zoo places share. Each animal has a file of its own: the swimmers in
+// The pieces their meshes are made of, the paths of those that wander (SEA_WAYS), the shader code they share (S_SEA:
+// those paths, the clocks, the height of the mud, giving way to the viewer, the light on a skin) and what their zoo
+// places share. Each animal has a file of its own: the swimmers in
 // swimmers_<name>.js, the walkers in walkers.js. Shapes follow the fossils as far as the sources in zoo.js describe
 // them. Colours and movement are free: no fossil shows them.
 // Each mesh is modelled around the origin, nose at +z, y up, and is one unit long (the jellyfish: one unit high):
@@ -76,6 +77,195 @@ function slab(m, root, d, c, u, len, wide, thick, aux, NS = 5) {
   for (const r of [rings[0], rings[NS]]) { m.quad(r[0], r[1], r[2], r[3]); m.quad(r[0], r[3], r[4], r[5]); }
 }
 
+// ---------------------------------------------------------------- where they swim
+// The paths of those that wander (docs/briefs/cambrian-life.md, stage B, by the rules of docs/briefs/motion-plan.md):
+// closed curves over the mud, kept as one table of points. The shaders get it as SEA_P (in S_SEA below), the zoo reads
+// the same numbers (seaAt). A point is four numbers: x, z, the metres swum up to it, and how much the animal searches
+// there (0 to 1). The curve through the points is a uniform cubic B-spline: neither the place nor the heading nor the
+// bend ever jumps. The points lie at equal steps of the TIME, not of the way: where they lie close the animal is
+// slow. So one number, how far through its round an animal is, gives its place, its pace and the metres it has swum,
+// and a beat that is counted in those metres cannot slip against the ground.
+// The height is not in the table. These animals keep to the mud, and the mud has no formula that gives the same in
+// JavaScript as in a shader: a path says where, and how high over the mud. The vertex shader adds the mud (ground of
+// floor.js), the zoo its grid (zooGround).
+
+// A point of the closed curve over the first n points of P (each [x, z, l, s]) at u (0 to n), or (der) its slope by
+// u. Load time only: it allocates
+const seaB = (P, n, u, der) => {
+  const k = min(floor(u), n - 1), f = u - k, e = 1 - f, o = [0, 0, 0, 0];
+  const w = der ? [-e * e / 2, (3 * f * f - 4 * f) / 2, (2 * f + 1 - 3 * f * f) / 2, f * f / 2] : [e * e * e / 6, (3 * f * f * f - 6 * f * f + 4) / 6, (3 * (f + f * f - f * f * f) + 1) / 6, f * f * f / 6];
+  for (let c = 0; c < 4; c++) for (let q = 0; q < 4; q++) o[q] += w[c] * P[(k + c) % n][q];
+  return o;
+};
+// Closes a path of n points [x, z, , s]: works out how long the curve is up to each of its knots, puts into the third
+// number of every point the value whose spline gives exactly those lengths (so the metres swum are read off the table
+// like the place), and repeats the first three points at the end, a round further on. T: the seconds a round takes
+// at the nominal pace. Gives { P: the numbers, n, len: the metres of a round, T }
+const seaClose = (P, T) => {
+  const n = P.length, S = [0], sp = (u) => { const d = seaB(P, n, u, 1); return hypot(d[0], d[1]); };
+  for (let k = 0; k < n; k++) { let s = 0; for (let j = 0; j < 8; j++) s += (sp(k + j / 8) + 4 * sp(k + (j + 0.5) / 8) + sp(k + (j + 1) / 8 - 1e-9)) / 48; S.push(S[k] + s); }
+  const L = round(S[n] * 1e4) / 1e4, e = new Array(n).fill(0);
+  for (let it = 0; it < 300; it++) for (let k = 0; k < n; k++) e[(k + 1) % n] = (6 * (S[k] - L * k / n) - e[k] - e[(k + 2) % n]) / 4;
+  P.forEach((p, j) => { p[2] = round((L * (j - 1) / n + e[j]) * 1e4) / 1e4; });
+  for (let j = 0; j < 3; j++) P.push([P[j][0], P[j][1], round((P[j][2] + L) * 1e4) / 1e4, P[j][3]]);
+  return { P: P.flat(), n, len: L, T };
+};
+// A route: a ring of waypoints [x, z, pace, spot], pace as a share of the nominal pace v0 (m/s); spot 1 marks a place
+// the animal searches. The smooth closed curve the waypoints span is cut into points at equal steps of the time, dt
+// seconds apart at that pace. Near a spot (where the curve passes that waypoint) the fourth number of the points
+// rises to 1 from 0.95 m out, and within 0.3 m the animal slows to little more than half its pace: so a search lasts
+// 10 to 15 s (stage B asks for 5 to 15). A narrower rise makes the dive to the place too steep a bend
+const seaRoute = (R, v0, dt) => {
+  const K = R.length, M = 48, D = []; let T = 0;
+  const spots = R.map((w, k) => (w[3] ? seaB(R, K, (k + K - 1) % K) : null)).filter(Boolean);
+  for (let k = 0; k <= K * M; k++) {
+    const p = seaB(R, K, min(k / M, K - 1e-9)); let slow = 0; p[3] = 0;
+    for (const q of spots) { const d = hypot(p[0] - q[0], p[1] - q[1]); p[3] = max(p[3], sstep(0.95, 0.15, d)); slow = max(slow, sstep(0.3, 0.1, d)); }
+    p[2] *= 1 - 0.45 * slow;
+    if (k) T += hypot(p[0] - D[k - 1][0], p[1] - D[k - 1][1]) / (v0 * 0.5 * (p[2] + D[k - 1][2]));
+    D.push([p[0], p[1], p[2], p[3], T]);
+  }
+  const n = round(T / dt), h = T / n, P = [];
+  for (let k = 0, j = 0; k < n; k++) {
+    const t = k * h; while (D[j + 1][4] < t) j++;
+    const u = (t - D[j][4]) / (D[j + 1][4] - D[j][4]);
+    P.push([round(mix(D[j][0], D[j + 1][0], u) * 100) / 100, round(mix(D[j][1], D[j + 1][1], u) * 100) / 100, 0, round(mix(D[j][3], D[j + 1][3], u) * 100) / 100]);
+  }
+  return seaClose(P, T);
+};
+// A ring, from a seed: K waypoints round a middle (cx, cz), r metres out on average, with two and with three lobes
+// (l2, l3: how deep, as a share of r) turned as the seed says, each waypoint straying by up to wob metres in or out:
+// a bean or a clover leaf, never a circle. turn: 1 or -1, which way round. The curve the waypoints span is cut into
+// points `step` metres apart. v: the nominal pace in m/s
+const seaRing = (seed, { K = 12, cx, cz, r, l2 = 0.3, l3 = 0.22, wob = 0.1, turn = 1, v, step = 0.3 }) => {
+  const rn = (k) => ihash(seed, k, 191), b0 = TAU * rn(104), p2 = TAU * rn(105), p3 = TAU * rn(106), R = [];
+  for (let k = 0; k < K; k++) {
+    const b = TAU * (k + 0.4 * (rn(k) - 0.5)) / K, q = r * (1 + l2 * cos(2 * b + p2) + l3 * cos(3 * b + p3)) + wob * 2 * (rn(k + 30) - 0.5);
+    R.push([cx + q * cos(b0 + turn * b), cz + q * sin(b0 + turn * b), 1, 0]);
+  }
+  return seaRoute(R, v, step / v);
+};
+// The nominal paces in m/s: AN_V of Anomalocaris (what it swam at before stage B), OP_V of Opabinia while it swims on
+// at its ease (it lingers at a seventh of that and hurries at one and a half times it: opMove)
+const AN_V = 0.11, OP_V = 0.024;
+// The routes of the four Anomalocaris, one to a garden of world.js (GARDENS there, in that order), as waypoints
+// [x, z, pace, spot] for seaRoute. Laid out by hand on a map of the sea floor and then measured: no bend tighter than
+// 1.6 body lengths (on the old oval the tightest was 1.44), 1.8 m from the camera of every test pose, never up the
+// side of a tongue, and only over mud that the formula of the shaders knows to within 4 cm. That last one decides
+// much: round a fallen block the sea floor is lumpy and higher than the formula says, as far as 4 m out from its
+// rim (0.3 m higher 1.5 m east of the middle of garden 1, rock 1.7 m east of the middle of garden 2), and the shader
+// would draw the animal that much too low. So at the gardens 1 and 2 the routes keep to the side away from the
+// block. (node tools/motion.mjs cambrian measures it.)
+// 0 and 3 swim between the gardens 1 and 4 and search both: each sets out as the other comes. 1 and 2 have no second
+// garden near enough (39 m and 78 m to the next): they wander out over the open mud and come back.
+const AN_ROUTES = [
+  // 0: home at garden 1, which it crosses twice, from the west and from the north; out to garden 4 by the north and
+  // back by the south
+  [[31.0, -33.4, 1, 0], [32.8, -32.6, 1, 0], [34.4, -32.4, 1, 0], [35.6, -32.2, 1, 1], [36.6, -31.2, 1, 0], [36.3, -29.6, 1, 0], [34.6, -28.4, 1, 0], [32.6, -28.4, 1, 0], [31.6, -26.6, 1, 0], [33.0, -25.2, 1, 0],
+    [35.0, -26.0, 1, 0], [36.2, -27.8, 1, 0], [36.7, -29.8, 1, 0], [36.6, -31.2, 1, 0], [36.1, -32.2, 1, 0], [34.9, -32.6, 1, 0], [33.2, -32.0, 1, 0], [31.2, -30.4, 1.2, 0], [29.0, -27.4, 1.4, 0], [26.0, -26.8, 1.5, 0],
+    [22.5, -23.0, 1.5, 0], [18.6, -24.4, 1.4, 0], [15.4, -22.6, 1, 0], [13.0, -22.5, 1, 1], [11.2, -23.4, 1, 0], [10.2, -25.6, 1, 0], [11.6, -27.8, 1, 0], [14.4, -28.0, 1, 0], [18.2, -30.6, 1.4, 0], [22.6, -30.2, 1.5, 0],
+    [26.4, -34.8, 1.5, 0], [29.0, -35.6, 1.3, 0]],
+  // 1: home at garden 2: a turn over it between the flight path and the large block, and a round over the plain
+  // west of it
+  [[50.4, 1.2, 1, 0], [50.4, 3.2, 0.9, 1], [50.4, 4.4, 0.6, 0], [50.63, 4.97, 0.6, 0], [51.2, 5.2, 0.6, 0], [51.77, 4.97, 0.6, 0], [52.0, 4.4, 0.6, 0], [52.0, 3.2, 0.9, 1], [52.0, 1.4, 1, 0], [51.9, -1.2, 1, 0],
+    [51.0, -4.0, 1, 0], [48.6, -6.0, 1, 0], [45.2, -5.8, 1, 0], [42.8, -3.4, 1, 0], [42.8, 0.2, 1, 0], [45.0, 2.0, 1, 0], [47.6, 0.8, 1, 0], [49.4, -0.6, 1, 0]],
+  // 2: home at garden 3 on the open basin, and out towards the end of the tongue
+  [[-9.0, -96.2, 1, 0], [-10.2, -94.8, 1, 0], [-11.4, -93.8, 1, 0], [-12.8, -92.6, 1, 0], [-13.4, -90.4, 1, 0], [-11.8, -88.4, 1, 0], [-8.8, -87.6, 1, 0], [-5, -86.4, 1.3, 0], [-1, -84.4, 1.4, 0], [2, -83.6, 1.2, 0],
+    [3.6, -85.6, 1, 0], [2.4, -88.2, 1, 0], [-1.2, -89.8, 1.3, 0], [-5, -91.6, 1.3, 0], [-8.4, -92.6, 1, 0], [-11.0, -94.4, 1, 1], [-12.0, -96.8, 1, 0], [-11.0, -99.0, 1, 0], [-8.2, -99.4, 1, 0], [-7.0, -97.4, 1, 0]],
+  // 3: home at garden 4, out to garden 1 by the south and back by the north
+  [[15.6, -24.6, 1, 0], [14.2, -23.2, 1, 0], [12.8, -22.2, 1, 1], [11.0, -22.8, 1, 0], [9.6, -24.8, 1, 0], [10.2, -27.6, 1, 0], [12.6, -29.2, 1, 0], [15.6, -28.6, 1, 0], [17.4, -26.2, 1, 0], [16.8, -23.4, 1, 0],
+    [15.0, -21.4, 1, 0], [13.0, -21.7, 1, 1], [10.6, -22.6, 1, 0], [8.0, -24.6, 1.2, 0], [9.6, -28.6, 1.4, 0], [13.6, -32.4, 1.5, 0], [18.4, -31.6, 1.5, 0], [22.6, -35.6, 1.5, 0], [27.0, -33.6, 1.5, 0], [31, -37.0, 1.3, 0], [32.6, -35.6, 1, 0],
+    [33.4, -33.6, 1, 0], [34.8, -32.4, 1, 0], [36.2, -31.8, 1, 1], [36.5, -30.2, 1, 0], [35.0, -28.8, 1, 0], [32.6, -28.6, 1.2, 0], [28.6, -29.6, 1.5, 0], [24.6, -25.8, 1.5, 0], [20.6, -27.6, 1.4, 0], [17.8, -24.6, 1.3, 0]],
+];
+// The ten Opabinias, garden by garden in the order of GARDENS (3, 2, 3, 2): [seed, x and z of the middle of its ring,
+// which way round, r]. Searched for with a script, among 18,000 rings each: no bend tighter than 3.2 body lengths,
+// outside the patch of tulip animals but within 4.4 m of its middle, clear of the swarm of Marrella and of the
+// walkers, 3.2 m from the rim of every block (so near one the mud rises against the rock, and the shader knows only
+// the mud), 0.8 m from the camera of every test pose and 1.5 m under the flight path, 0.25 m from the ring of the
+// next one, and only over mud that the formula of the shaders knows to within 5 mm (they swim 3 cm over it). Where
+// room is short the ring is a smaller one: north of garden 1, and at garden 2 between a block and the flight path
+const OP_RINGS = [
+  [35, 35.4, -32.2, -1, 0.9], [1182, 35.5, -29.3, 1, 0.7], [2091, 33.8, -34.4, -1, 0.9],
+  [296, 49.8, 2.2, 1, 0.9], [1177, 47.7, 4, 1, 0.65],
+  [445, -11.95, -92.4, 1, 0.9], [1459, -11.6, -96.1, 1, 0.9], [2270, -13.7, -93.65, -1, 0.9],
+  [475, 12.2, -20.9, -1, 0.9], [1426, 13.2, -24.3, 1, 0.9],
+];
+// The four swarms of Marrella, one to a garden in the order of GARDENS: [seed, x and z of the middle of its ring,
+// which way round, r]. MR_V: how fast the swarm drifts along it, in m/s (a round of 7 m in ten minutes: the single
+// animal is twice to five times as fast, mrMove). Searched for with a script like the rings of the Opabinias, among
+// 30,000 each: the largest ring that passes the place the swarm had before stage C, keeps the whole swarm (0.72 m to
+// all sides) out of the patch of tulip animals, off the algae and the rounds of the walkers and 3 m from the rim of
+// every block, 1.5 m under the flight path, and lies only over mud that the formula of the shaders knows to within
+// 5 mm (the animals come down to 9 mm over it). Not kept clear: the rings of the Opabinias, which a swarm drifts over
+const MR_V = 0.012;
+const MR_RINGS = [[5055, 34.7, -33.8, -1, 1.1], [5221, 49.8, 0.2, -1, 1.1], [5222, -14.4, -95.6, 1, 1.1], [5388, 10.4, -23.6, -1, 1.1]];
+// The routes of the two shoals of Metaspriggina, at the gardens 1 and 2 (the ones near the wall), as waypoints
+// [x, z, pace, spot] for seaRoute. MS_V: their nominal pace in m/s (1.5 body lengths a second; before stage C the most
+// they made); MS_ST: the body lengths a fish makes with one beat of its tail. Laid out by hand on a map, long the way
+// the wall runs: the east side of each loop is the one nearer the wall, and the pace changes along it between 0.7 and
+// 1.4 of MS_V. Measured: no bend tighter than 0.84 m (a swerve carries a fish 8 cm to the side, and on the outside
+// of a bend it has that much further to go); over mud that the formula of the shaders knows to within 5 cm (they
+// swim 0.2 to 0.8 m over it); 2.6 m and 1.7 m from the rim of a block.
+// 0 goes round the camera of test pose 1, never nearer than 1.4 m, and over the tulip animals in front of it. 1
+// turns at the north edge of the patch of garden 2: further south the flight path comes down to 0.9 m over the mud,
+// and where the route passes under it the camera is 2 m up or more
+const MS_V = 0.09, MS_ST = 0.65;
+const MS_ROUTES = [
+  [[36.7, -33.7, 1, 0], [36.85, -32.2, 0.8, 0], [36.6, -30.4, 0.7, 0], [35.8, -28.8, 1, 0], [34.3, -28.0, 1.2, 0], [33.0, -29.0, 1.4, 0], [32.7, -31.0, 1.4, 0], [33.3, -32.9, 1.2, 0], [33.6, -34.8, 1, 0], [34.3, -36.3, 0.8, 0],
+    [35.8, -36.8, 0.7, 0], [37.0, -36.2, 0.9, 0], [37.3, -34.9, 1.1, 0]],
+  [[52.3, 0.6, 0.9, 0], [52.3, 2.0, 0.8, 0], [51.96, 2.81, 0.7, 0], [51.15, 3.15, 0.7, 0], [50.34, 2.81, 0.7, 0], [50.0, 2.0, 0.8, 0], [50.0, 0.6, 1, 0], [49.3, -0.8, 1.2, 0], [48.0, -1.0, 1.4, 0], [46.9, -2.2, 1.4, 0],
+    [47.5, -3.8, 1.2, 0], [49.2, -4.0, 1, 0], [50.8, -3.5, 0.8, 0], [52.0, -2.3, 0.8, 0], [52.4, -0.8, 0.9, 0]],
+];
+// Every path, by its kind. Of each: o, where its points begin in SEA_P; n, how many they are; len, the metres of a
+// round; T, the seconds a round takes at the nominal pace
+const SEA_WAYS = {
+  anomalocaris: AN_ROUTES.map((R) => seaRoute(R, AN_V, 4)),
+  opabinia: OP_RINGS.map(([seed, cx, cz, turn, r]) => seaRing(seed, { cx, cz, r, turn, v: OP_V })),
+  marrella: MR_RINGS.map(([seed, cx, cz, turn, r]) => seaRing(seed, { cx, cz, r, turn, v: MR_V })),
+  metaspriggina: MS_ROUTES.map((R) => seaRoute(R, MS_V, 3)),
+};
+// (0 and 3 share the gardens 1 and 4. Each gets the mean of their two round times, 1 % from its own: so the two keep
+// their turns for good, and neither catches up with the other)
+{ const A = SEA_WAYS.anomalocaris, T = (A[0].T + A[3].T) / 2; A[0].T = A[3].T = T; }
+const SEA_P = new Float32Array(Object.values(SEA_WAYS).flat().flatMap((w) => w.P));
+{ let o = 0; for (const w of Object.values(SEA_WAYS).flat()) { w.o = o; o += w.n + 3; } }
+// every `step` metres a point [x, z] of a path: makeWorld keeps the lanes of the Opabinias clear with it
+const seaLane = (w, step) => { const P = Array.from({ length: w.n }, (_, k) => Array.from(w.P.slice(k * 4, k * 4 + 4))), N = Math.ceil(w.len / step); return Array.from({ length: N }, (_, k) => seaB(P, w.n, k / N * w.n)); };
+// What the motion of an animal needs between calls (nothing in a frame allocates). 0 to 11: a path at a point, see
+// seaAt; 12: where on it. From 16 on: what one animal is doing at a moment (its place, its pose, its clocks), see
+// the twin of each kind (anMove, opMove). 60: the scene time they work for
+const SK = new Float64Array(64);
+// The path that begins at o in SEA_P and has n points, at SK[12] (0 to n, in points): its place (x, z, the metres
+// swum, how much it searches) into SK[0..3], the way it goes there (by SK[12]) into SK[4..7] and how it bends (twice
+// by SK[12]) into SK[8..11]. seaPath of the shaders
+const seaAt = (o, n) => {
+  let k = floor(SK[12]); if (k > n - 1) k = n - 1; if (k < 0) k = 0;
+  const f = SK[12] - k, e = 1 - f, j = (o + k) * 4, P = SEA_P;
+  const b0 = e * e * e / 6, b2 = (3 * (f + f * f - f * f * f) + 1) / 6, b3 = f * f * f / 6;
+  const d0 = -e * e / 2, d2 = (2 * f + 1 - 3 * f * f) / 2, d3 = f * f / 2;
+  for (let q = 0; q < 4; q++) {
+    const B = P[j + 4 + q], A = P[j + q] - B, C = P[j + 8 + q] - B, D = P[j + 12 + q] - B;
+    SK[q] = B + b0 * A + b2 * C + b3 * D; SK[4 + q] = d0 * A + d2 * C + d3 * D; SK[8 + q] = e * A + (1 - 3 * f) * C + f * D;
+  }
+};
+// What the clocks of the animals are made of: the twins of seaScat, seaRamp and seaH in S_SEA below (change one,
+// change the other). seaFr: the part behind the point.
+// (seaTurns of the shader needs no twin: JavaScript counts with 16 digits, t * k loses nothing there. But a shader
+// rounds every number to a float, so where it matters the twins do too: Math.fround)
+const seaFr = (x) => x - floor(x);
+const seaScat = (k, s) => seaFr(0.618034 * k + 0.37 * sin(2.3 * k + 9 * s) + 3.1 * s);
+const seaRamp = (x) => (x <= 0 ? 0 : x < 1 ? x * x * x - 0.5 * x * x * x * x : x - 0.5);
+const seaH = (s, K) => { const p = Math.fround(s * Math.fround(K)); return p - floor(p); };
+// seaQ: a step from 0 to 1 over x = 0 to 1 that starts and ends without a jolt (neither its slope nor its bend jumps);
+// seaQ1: its slope
+const seaQ = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * x * (10 + x * (6 * x - 15)); };
+const seaQ1 = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return 30 * x * x * (1 - x) * (1 - x); };
+// for tools/motion.mjs --map: every path by its kind, as points [x, z, y]
+const qaPaths = () => ({
+  ways: Object.entries(SEA_WAYS).map(([name, ws]) => ({ name, ways: ws.map((w) => Array.from({ length: w.n }, (_, k) => { ZP[0] = w.P[k * 4]; ZP[1] = 0; ZP[2] = w.P[k * 4 + 1]; zooGround(); return [ZP[0], ZP[2], ZP[1]]; })) })),
+  views: ERA.views.map((v) => [v[0], v[2]]),
+});
+
 // ---------------------------------------------------------------- shaders
 // What all of them share comes first, with the first kind in world.js: the height of the mud for those that keep
 // close to it (the formula of floor.js, with the tongues written out), and the light on a skin.
@@ -97,6 +287,43 @@ const TGS_W = Array.from({ length: TONGUES.length * 2 }, (_, i) => 'vec4f(' + Ar
 const S_SEA = /*wgsl*/`
 const TGS = array<vec4f, ${TONGUES.length * 2}>(${TGS_W});
 const TSC = ${TS};
+// where those that wander swim: the points of the paths (see SEA_WAYS above), one path after the other. Of a
+// point: x, z, the metres swum up to it, how much the animal searches there
+const SEA_P = array<vec4f, ${SEA_P.length / 4}>(${Array.from({ length: SEA_P.length / 4 }, (_, k) => 'vec4f(' + [2, 2, 4, 2].map((d, q) => +SEA_P[k * 4 + q].toFixed(d)).join(',') + ')').join(',')});
+struct SeaAt { p: vec4f, d: vec4f, c: vec4f }
+// The path that begins at o in SEA_P and has n points, at u (0 to n, in points): its place p, the way it goes there
+// d (by u) and how it bends c (twice by u). A uniform cubic B-spline over the points: none of the three ever jumps
+fn seaPath(o: i32, n: f32, u: f32) -> SeaAt { let k = clamp(floor(u), 0., n - 1.); return seaPathF(o + i32(k), u - k); }
+// (the piece that begins at the point j of SEA_P, at f of the way to the next point. Counted from its second point:
+// the differences are a metre or less, so nothing is lost to rounding 100 m from the middle of the world)
+fn seaPathF(j: i32, f: f32) -> SeaAt {
+  let e = 1. - f;
+  let B = SEA_P[j + 1]; let A = SEA_P[j] - B; let C = SEA_P[j + 2] - B; let D = SEA_P[j + 3] - B;
+  var r: SeaAt;
+  r.p = B + (e * e * e * A + (3. * (f + f * f - f * f * f) + 1.) * C + f * f * f * D) / 6.;
+  r.d = .5 * ((2. * f + 1. - 3. * f * f) * C + f * f * D - e * e * A);
+  r.c = e * A + (1. - 3. * f) * C + f * D;
+  return r;
+}
+// What the clocks of the animals are made of (their twins in JavaScript are above S_SEA: change one, change the
+// other). seaScat: a number from 0 to 1 for event k of the animal with seed s, scattered (the golden ratio spreads
+// them, the sine shakes them). Small numbers only, so it gives the same in f32 as in the f64 of the zoo
+fn seaScat(k: f32, s: f32) -> f32 { return fract(.618034 * k + .37 * sin(2.3 * k + 9. * s) + 3.1 * s); }
+// the distance covered under a speed that rises as ss() from 0 to 1 over x = 0 to 1 (the integral of it)
+fn seaRamp(x: f32) -> f32 { return select(select(x - .5, x * x * x - .5 * x * x * x * x, x < 1.), 0., x <= 0.); }
+// fract(t * k): how far into its turn something is that turns k times a second (a cycle, the round of a path), kept
+// exact for hours. A float has 7 digits, and after half an hour t * k has used up four of them: the animal would
+// shiver. So the whole seconds are multiplied with the first bits of k apart, where nothing is lost, and only what is
+// left over is rounded. Q: a power of two with k * Q below 1024 (then it is exact for four and a half hours)
+fn seaTurns(t: f32, k: f32, Q: f32) -> f32 {
+  let tH = floor(t); let kH = floor(k * Q) / Q;
+  return fract(fract(tH * kH) + fract(tH * (k - kH)) + (t - tH) * k);
+}
+// a number from 0 to 1 from a seed (never hs(): its sine is not the same in the zoo)
+fn seaH(s: f32, K: f32) -> f32 { return fract(s * K); }
+// a step from 0 to 1 over x = 0 to 1 that starts and ends without a jolt, and its slope
+fn seaQ(x: f32) -> f32 { let u = sat(x); return u * u * u * (10. + u * (6. * u - 15.)); }
+fn seaQ1(x: f32) -> f32 { let u = sat(x); return 30. * u * u * (1. - u) * (1. - u); }
 ` + groundWgsl(TONGUES.length + 'u', (i) => 'TGS[' + i + ']') + /*wgsl*/`
 fn dodge(c: vec3f, r: f32, lv: f32, h: f32) -> vec3f {
   let v = c - g.cam.xyz; let d = length(vec3f(v.x, max(abs(v.y) - h, 0.), v.z));

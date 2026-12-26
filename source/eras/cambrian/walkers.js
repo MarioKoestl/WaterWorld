@@ -6,36 +6,50 @@
 // shows them.
 // makeWalkers(W, gardens) is called at the end of makeWorld (world.js) with the gardens of the world. A garden may
 // name a place for each walker: hallu and trilo, each [x, z, radius, how many], in metres.
-// How they walk. Each walker goes round a small regular polygon of its own (with two corners: to and fro), in the plane
-// of the ground under it: at each corner it stops, turns on the spot and walks straight on to the next one. Its legs
-// step with the way walked, not with the time: a foot on the ground stays where it was set down (the shader works out
-// where that was), so no foot slides, however fast or slow the walker goes. makeWalkers measures the ground under each
-// round on the triangles of the terrain as they are drawn, and keeps only rounds where it is a plane to within a
-// millimetre or two: the shaders put the feet on that plane and need no ground(). No round comes into another one,
-// nor into anything that stands (stones, tulip animals, sponges), nor under rock.
+// How they walk (docs/briefs/cambrian-life.md, stage D; every number of it is an estimate). Each walker goes an uneven
+// round of its own with five to nine corners (WKR), in the plane of the ground under it. At each corner it stops for a
+// while of its own and does something: the trilobite feeds (its feelers sweep and tap the mud, its head dips, its body
+// rocks), Hallucigenia lifts its front and waves its tentacles. Then it turns on the spot, its feet stepping, and walks
+// straight on to the next corner; it starts and stops softly. Its legs step with the way walked, not with the time: a
+// foot on the ground stays where it was set down (the shader works out where that was), so no foot slides, however
+// fast or slow the walker goes, and where it stops the feet that were lifted are put down. (node tools/motion.mjs
+// cambrian --only hallucigenia,olenoides measures all of that on the shader itself.) makeWalkers measures the ground
+// under each round on the triangles of the terrain as they are drawn, and keeps only rounds where it is a plane to
+// within a millimetre or two: the shaders put the feet on that plane and need no ground(). No round comes into another
+// one, nor into anything that stands (stones, tulip animals, sponges), nor under rock.
 // Each mesh is modelled around the middle of the animal, nose at +z, y up, standing on the ground at y = 0, one unit
 // long without its spines and feelers: the instance says how large it is.
 
 // ---------------------------------------------------------------- the two walkers in figures
 // In lengths of the body. For each:
 //   l0, l1, lp  how long they are: from l0 to l1 metres, more of them long the smaller lp is
-//   c0, c1      how far the corners of a round are from its middle (from c0 to c1 lengths, less where it is crowded)
+//   c0, c1      how far out from its middle a round reaches (from c0 to c1 lengths, less where it is crowded)
 //   z0, dz, nl  the legs: nl pairs at z0, z0 - dz, ..., straight out to the sides (the shaders find the pair of a
 //               vertex by its z); xf how far out a foot stands (the trilobite's: TXF below)
 //   lam, be, lf, wave  a step: how far the walker gets with one, the share of it a foot is on the ground, how high a
 //               foot is lifted, how far each pair is ahead of the pair in front of it (a share of a step)
 //   rp     a turn on the spot counts as this much way for every radian: the steps that turn the walker
-//   v0, v1 how fast it walks on average, in lengths a second: v0 + v1 * (0 to 1, from its seed)
+//   v0, v1 how fast it walks, in lengths a second: v0 + v1 * (0 to 1, from its seed)
+//   ta, tl how many seconds it takes to get to that pace and to come to rest; and how long before it goes its lifted
+//          feet leave the ground, and after it stands they come down
+//   w0, wc, w1  how long it stands at a corner, in seconds: w0 + wc * its class (0 to 4) + w1 * the q of the corner
+//          (WKR). No two walkers that are near each other are of one class (makeWalkers), and with these numbers a
+//          stop of a walker is at least 0.2 s longer or shorter than every stop of one of another class: so two
+//          neighbours may happen to stop at the same moment, but then they do not go on at the same moment
+//   gk     how much of its pace the current takes: in the strongest gust (gust in air.js, 1.9) it goes on at 1 - 0.9 gk
+//          of it, and in a lull a little faster. (All its clocks go by that, so gust and pace need no memory.)
+//   bend   a place along the body heads the way the walker will head (in front of its middle) or did head (behind it)
+//          when it has walked on by this share of the way between them: in a turn the head goes first
 //   hc, hh where its middle is over the ground, and how far it reaches up and down from there
 //   rb, ra how far its body and legs reach from its middle, and with feelers or tentacles; rf: its feet
 //   kd     its own part of how near the viewer may come before it gives way (dodge in swimmers.js)
 //   line, rad  its zoo place: a line along it, this much ahead and behind its middle, and its radius
 // (Hallucigenia: its body ends with its last pair of legs, see meshHallu, so that pair stands 0.45 behind its middle)
-const HW = { l0: 0.012, l1: 0.05, lp: 0.7, c0: 0.5, c1: 2.2, z0: 0.12, dz: 0.095, nl: 7, xf: 0.082, lam: 0.1, be: 0.65, lf: 0.035, wave: 0.13, rp: 0.5, v0: 0.05, v1: 0.03, hc: 0.11, hh: 0.2, rb: 0.52, ra: 0.52, rf: 0.42, kd: 0.9, line: 0.45, rad: 0.1 };
+const HW = { l0: 0.012, l1: 0.05, lp: 0.7, c0: 0.5, c1: 2.2, z0: 0.12, dz: 0.095, nl: 7, xf: 0.082, lam: 0.1, be: 0.65, lf: 0.035, wave: 0.13, rp: 0.5, v0: 0.1, v1: 0.06, ta: 0.9, tl: 0.35, w0: 1.35, wc: 0.32, w1: 1.6, gk: 0.3, bend: 0.12, hc: 0.11, hh: 0.2, rb: 0.52, ra: 0.52, rf: 0.42, kd: 0.9, line: 0.45, rad: 0.1 };
 //   hb     (the trilobite) how high the lower edge of the rim of its shield is over the ground when it walks
 //   sink, dig, hd  how deep one that lies half dug in is sunk, what share of them do, and how high the middle of its
 //               zoo place is over the ground (on what of its shield shows)
-const TW = { l0: 0.04, l1: 0.09, lp: 0.6, c0: 0.3, c1: 1.2, z0: 0.3, dz: 0.052, nl: 15, lam: 0.085, be: 0.625, lf: 0.03, wave: 0.125, rp: 0.5, v0: 0.16, v1: 0.14, hc: 0.13, hh: 0.14, rb: 0.62, ra: 1.3, rf: 0.47, kd: 0.9, line: 0.4, rad: 0.3, hb: 0.07, sink: 0.095, dig: 0.12, hd: 0.1 };
+const TW = { l0: 0.04, l1: 0.09, lp: 0.6, c0: 0.3, c1: 1.2, z0: 0.3, dz: 0.052, nl: 15, lam: 0.085, be: 0.625, lf: 0.03, wave: 0.125, rp: 0.5, v0: 0.22, v1: 0.16, ta: 0.5, tl: 0.25, w0: 1.02, wc: 0.48, w1: 2.4, gk: 0, bend: 0.15, hc: 0.13, hh: 0.14, rb: 0.62, ra: 1.3, rf: 0.47, kd: 0.9, line: 0.4, rad: 0.3, hb: 0.07, sink: 0.095, dig: 0.12, hd: 0.1 };
 // The trilobite in the round. Every fossil of it in the Burgess Shale is pressed flat, so its heights come from the
 // restorations that Whittington drew after relatives kept in the round (Fossils and Strata 4, 1975; Palaeontology 23,
 // 1980), its outline from his drawings and from the specimen USNM 65510 (Royal Ontario Museum). In lengths of the body:
@@ -93,6 +107,35 @@ const TR_LK = [0.6, 0.78, 0.93, 1, 1, 1, 1, 1, 1, 0.97, 0.9, 0.8, 0.7, 0.6, 0.5]
 const TXF = Array.from({ length: TW.nl }, (_, k) => k < 3 ? [0.2, 0.26, 0.305][k] : k < 10 ? trW(TW.z0 - k * TW.dz, 1) + 0.03 : [0.275, 0.24, 0.205, 0.17, 0.135][k - 10]);
 // a number as WGSL takes it as a float
 const wkNum = (v) => { const s = String(+v.toFixed(6)); return /[.e]/.test(s) ? s : s + '.'; };
+
+// ---------------------------------------------------------------- their rounds
+// The shapes of the rounds, WK_SH of them, of 5, 6, 7, 8, 9, 5, 6 ... corners. A shape is WK_ROW rows of eight numbers,
+// one for each corner and one more for the first corner again, a round further on. Of a corner: its place (x, z; the
+// corner that is furthest from the middle is at 1), the angle of the side that leaves it, how far the walker turns there
+// (from the side before, + is from x towards z); then, added up over all the corners before it: the angles turned, the
+// sides, and q; and last its own q, which says how long the walker stands there (w1 of HW and TW). q is 0, 1 or 2 and a
+// little more, a little different at every corner.
+// Uneven on purpose: found by trying seeds until the longest side is at least 1.7 times the shortest, no side is
+// shorter than 0.42, no turn is less than 20 degrees or more than 140, the turns differ by 40 degrees, the corners
+// by a third of the round in how far out they are, and turns to the other side are welcome
+const WK_SH = 30, WK_ROW = 10;
+const wkTurn = (d) => d - TAU * round(d / TAU);
+const WKR = (() => {
+  const out = new Float32Array(WK_SH * WK_ROW * 8), six = (v) => round(v * 1e6) / 1e6;
+  for (let sh = 0; sh < WK_SH; sh++) for (let seed = 0, n = 5 + sh % 5; ; seed++) {
+    const h = (k) => ihash(seed, k, 211 + sh), P = Array.from({ length: n }, (_, k) => { const a = TAU * (k + 0.9 * (h(k) - 0.5)) / n, r = 0.3 + 0.7 * h(k + 20); return [r * cos(a), r * sin(a)]; });
+    const R = P.map((p) => hypot(...p)), far = max(...R), at = (k) => P[k % n].map((v) => six(v / far)), to = (k) => { const a = at(k), b = at(k + 1); return [b[0] - a[0], b[1] - a[1]]; };
+    const D = P.map((_, k) => hypot(...to(k)));
+    if (min(...D) < (n < 7 ? 0.5 : 0.42) || max(...D) < 1.7 * min(...D) || 1 - min(...R) / far < 0.35) continue;
+    const H = P.map((_, k) => atan2(to(k)[1], to(k)[0])), T = H.map((v, k) => wkTurn(v - H[(k + n - 1) % n])), A = T.map(abs);
+    if (min(...A) < 0.35 || max(...A) > 2.45 || max(...A) - min(...A) < 0.7) continue;
+    // (at one corner at least it stands long, at one it stops only for a moment)
+    const long = floor(h(40) * n), q = P.map((_, k) => (k === long ? 2 : k === (long + 2) % n ? 0 : h(k + 41) < 0.45 ? 0 : h(k + 41) < 0.82 ? 1 : 2) + 0.04 * h(k + 60));
+    for (let k = 0, a = 0, d = 0, w = 0; k <= n; k++) { out.set([...at(k), H[k % n], T[k % n], a, d, w, q[k % n]], (sh * WK_ROW + k) * 8); a += A[k % n]; d += D[k % n]; w += q[k % n]; }
+    break;
+  }
+  return out;
+})();
 
 // ---------------------------------------------------------------- meshes
 // Hallucigenia sparsa, in the round: a soft tube of a body on seven pairs of legs, with seven pairs of long spines on
@@ -292,35 +335,69 @@ function meshTrilo() {
 // What both walkers share comes with the first of them. They light their skin with skin() and give way to the viewer
 // with dodge() of S_SEA (swimmers.js).
 const S_WALK = /*wgsl*/`
-// Instance: a = the middle of its round, on the ground (x, y, z), and how far the corners of the round are from that
-// middle (w; the sign says which way round it goes, 0 that it stays where it is), b = how much the ground rises along
-// x and along z, its length, how many corners its round has (2 to 5) plus a seed (the fraction).
+// Instance: a = the middle of its round, on the ground (x, y, z), and how far the round reaches from that middle (w; the
+// sign says which way round it goes, 0 that it stays where it is), b = how much the ground rises along x and along z,
+// its length, and three things in one number: the shape of its round (WK_T) + ${WK_SH} times its class (0 to 4) + its seed
+// (the fraction).
 // A walker is worked out in lengths of its body, in the plane of its ground (wkFrame: e1 and e2 along it, N up from
-// it). wkOf, wkS and wkPose are repeated in wkAt in walkers.js: change one, change the other
-struct WK { rc: f32, A: f32, dir: f32, b0: f32, Lp: f32, Ls: f32 };
-fn wkOf(a: vec4f, b: vec4f, rp: f32) -> WK {
-  var w: WK; w.rc = abs(a.w) / b.z; w.dir = sign(a.w); w.A = TAU / floor(b.w); w.b0 = fract(b.w) * 37.7;
-  // a turn on the spot counts as rp of the way for each radian, a side of the round is 2 rc sin(A / 2) long
-  w.Lp = rp * w.A; w.Ls = w.Lp + 2. * w.rc * sin(.5 * w.A);
+// it). What it does at a time is one function for each of them, hlMove and trMove, made of what follows. Their twins in
+// JavaScript, for the zoo and the checks, are below the shaders: change one, change the other (node tools/motion.mjs
+// cambrian says whether they agree).
+// The shapes of the rounds (WKR in walkers.js), two vectors a corner
+const WK_T = array<vec4f, ${WKR.length / 4}>(${Array.from({ length: WKR.length / 4 }, (_, k) => 'vec4f(' + Array.from(WKR.subarray(k * 4, k * 4 + 4), (v) => +v.toFixed(6)).join(',') + ')').join(',')});
+// the figures of one kind that its walking needs (HW and TW)
+struct WG { rp: f32, v0: f32, v1: f32, lam: f32, ta: f32, tl: f32, w0: f32, wc: f32, w1: f32, gk: f32, bend: f32 };
+// a walker: where its shape begins in WK_T, its corners, how far its round reaches, which way round, how the round is
+// turned; rp, its pace, the shortest it stands; the way of a round with its turns (S) and the seconds it takes (C); how
+// long a step is (so that a round is a whole number of steps: the legs do not jump where it ends); its seed
+struct WK { j: i32, n: i32, rc: f32, dir: f32, b0: f32, rp: f32, v: f32, wb: f32, S: f32, C: f32, lam: f32, sd: f32 };
+fn wkOf(a: vec4f, b: vec4f, G: WG) -> WK {
+  var w: WK; let c = floor(b.w); let cl = floor(c / ${WK_SH}.); let sh = c - ${WK_SH}. * cl; let nc = 5. + sh - 5. * floor(sh / 5.);
+  w.sd = b.w - c; w.j = i32(sh) * ${WK_ROW * 2}; w.n = i32(nc);
+  w.rc = abs(a.w) / b.z; w.dir = sign(a.w); w.b0 = w.sd * 37.7; w.rp = G.rp;
+  w.v = G.v0 + G.v1 * fract(w.sd * 7.3); w.wb = G.w0 + G.wc * cl;
+  let q = WK_T[w.j + 2 * w.n + 1];
+  w.S = G.rp * q.x + w.rc * q.y; w.C = nc * (w.wb + G.ta) + G.w1 * q.z + w.S / w.v; w.lam = w.S / round(w.S / G.lam);
   return w;
 }
-// how far it has walked at the time t: one side of its round in a while its speed v (lengths a second on average)
-// gives, standing still at each corner and fastest halfway
-fn wkS(t: f32, w: WK, sd: f32, v: f32) -> f32 {
-  let u = t * v * TAU / w.Ls + sd * 53.1;
-  return abs(w.dir) * w.Ls * (u - 1.3333333 * sin(u) + .16666667 * sin(2. * u)) / TAU;
+// Where it is in its round at the time t. k: the corner it was at last; x: the seconds since it stopped there, dw: how
+// long it stands; s: the way it has walked in this round, turns and all; vr: how fast it goes (1: at its pace); up: how
+// much its steps lift its feet (0 while it stands: then all of them are on the ground); e: how much it does what it
+// stops for (0 to 1, less in a short stop). It stands, then its way grows softly from nothing to its pace and softly
+// back to nothing at the next corner. surge: the seconds the gusts have carried what drifts here ahead (gustS): the
+// walker is behind by the share gk of them, so it is slower in a gust
+struct WT { k: i32, x: f32, dw: f32, s: f32, vr: f32, up: f32, e: f32 };
+fn wkWhen(w: WK, G: WG, k: i32) -> f32 { let c = WK_T[w.j + 2 * k + 1]; return f32(k) * (w.wb + G.ta) + G.w1 * c.z + (w.rp * c.x + w.rc * c.y) / w.v; }
+fn wkTime(t: f32, w: WK, G: WG, surge: f32) -> WT {
+  var o: WT;
+  // (the rounds a second are a whole number of 32768ths: the same number here and in the zoo, and exact for hours)
+  let kr = round(32768. / w.C) / 32768.;
+  let T = fract(seaTurns(t, kr, 32768.) + seaH(w.sd, 53.1) - G.gk * surge * kr) * w.C;
+  var k = 0; var t0 = 0.;
+  for (var q = 1; q < w.n; q++) { let u = wkWhen(w, G, q); if (T < u) { break; } k = q; t0 = u; }
+  let c = WK_T[w.j + 2 * k + 1]; let d = WK_T[w.j + 2 * k + 3]; let mv = abs(w.dir);
+  o.k = k; o.x = T - t0; o.dw = w.wb + G.w1 * c.w;
+  let m = (w.rp * (d.x - c.x) + w.rc * (d.y - c.y)) / w.v + G.ta; let y = o.x - o.dw; let y1 = (y - m) / G.ta + 1.;
+  o.s = mv * (w.rp * c.x + w.rc * c.y + w.v * G.ta * (seaRamp(y / G.ta) - seaRamp(y1)));
+  o.vr = mv * (ss(0., 1., y / G.ta) - ss(0., 1., y1));
+  o.up = mv * (1. - ss(0., G.tl, o.x) * (1. - ss(o.dw - G.tl, o.dw, o.x)));
+  let r1 = clamp(.3 * o.dw, .3, 1.1);
+  o.e = mv * ss(.1, .1 + r1, o.x) * (1. - ss(o.dw - r1 - .05, o.dw - .05, o.x)) * (.5 + .5 * ss(1., 3., o.dw));
+  return o;
 }
-// where it is after it has walked s (from the middle of its round, along e1 and e2) and the angle it heads in. A side
-// begins with the turn at its corner
+// the difference of two headings, the short way round
+fn wkWrap(d: f32) -> f32 { return d - TAU * round(d / TAU); }
+// Where it is after it has walked s of its round (from the middle of the round, along e1 and e2) and the angle it heads
+// in: first it turns at the corner, then it walks along the side. Its middle sets out softly while the last of the
+// turn is still under way (B: over how much way). s may be a little before the round or after it
 fn wkPose(s: f32, w: WK) -> vec3f {
-  let k = floor(s / w.Ls); let r = s - k * w.Ls;
-  let ak = w.b0 + k * w.A * w.dir; let h = ak + w.dir * (1.5707963 + .5 * w.A); let q = sat(r / w.Lp);
-  return vec3f(w.rc * vec2f(cos(ak), sin(ak)) + vec2f(cos(h), sin(h)) * max(r - w.Lp, 0.), h - w.dir * w.A * (1. - q * q * (3. - 2. * q)));
-}
-// the angle it heads in after it has walked s, alone (as in wkPose)
-fn wkHead(s: f32, w: WK) -> f32 {
-  let k = floor(s / w.Ls); let q = sat((s - k * w.Ls) / w.Lp);
-  return w.b0 + k * w.A * w.dir + w.dir * (1.5707963 + .5 * w.A) - w.dir * w.A * (1. - q * q * (3. - 2. * q));
+  var r = s - w.S * floor(s / w.S); var k = 0; var sk = 0.;
+  for (var q = 1; q < w.n; q++) { let c = WK_T[w.j + 2 * q + 1]; let u = w.rp * c.x + w.rc * c.y; if (r < u) { break; } k = q; sk = u; }
+  r -= sk;
+  let p = WK_T[w.j + 2 * k]; let tr = w.rp * abs(p.w); let d = w.rc * (WK_T[w.j + 2 * k + 3].y - WK_T[w.j + 2 * k + 1].y);
+  let B = max(min(.3, 1.5 * min(tr, d)), .001); let go = B * seaRamp((r - tr) / B + .5);
+  let x = w.rc * p.x + go * cos(p.z); let z = w.dir * (w.rc * p.y + go * sin(p.z)); let c0 = cos(w.b0); let s0 = sin(w.b0);
+  return vec3f(c0 * x - s0 * z, s0 * x + c0 * z, w.b0 + w.dir * (p.z - p.w * (1. - ss(0., tr, r))));
 }
 // a point f of the body (x across, z ahead) as it is when the walker stands at B, seen from the walker at A
 fn wkTo(A: vec3f, B: vec3f, f: vec2f) -> vec2f {
@@ -330,9 +407,10 @@ fn wkTo(A: vec3f, B: vec3f, f: vec2f) -> vec2f {
 // Where a foot is (in the body's frame: x, height, z) when the walker has walked s and stands at P. f: where it is at
 // rest, ph: how far it is ahead in its step. On the ground it stays where it was set down: where its place at rest is
 // in the middle of that time on the ground. Lifted, it swings from where it left the ground to where it will be set
-// down. lam, be, lf: a step (HW and TW in walkers.js)
-fn wkFoot(s: f32, P: vec3f, f: vec2f, ph: f32, w: WK, lam: f32, be: f32, lf: f32) -> vec3f {
-  let p = fract(s / lam + ph);
+// down. be, lf: a step (HW and TW in walkers.js), lf times the up of wkTime: where the walker stands, a foot that was
+// lifted is put down where it is, and it is lifted again there before the walker goes on
+fn wkFoot(s: f32, P: vec3f, f: vec2f, ph: f32, w: WK, be: f32, lf: f32) -> vec3f {
+  let lam = w.lam; let p = fract(s / lam + ph);
   if (p < be) { let q = wkTo(P, wkPose(s + (.5 * be - p) * lam, w), f); return vec3f(q.x, 0., q.y); }
   let s0 = s - (p - be) * lam; let s1 = s + (1. - p) * lam;
   let a = wkTo(wkPose(s0, w), wkPose(s0 - .5 * be * lam, w), f);
@@ -342,10 +420,10 @@ fn wkFoot(s: f32, P: vec3f, f: vec2f, ph: f32, w: WK, lam: f32, be: f32, lf: f32
 }
 struct WF { e1: vec3f, e2: vec3f, N: vec3f };
 fn wkFrame(b: vec4f) -> WF { var o: WF; o.e1 = normalize(vec3f(1., b.x, 0.)); o.N = normalize(vec3f(-b.x, 1., -b.y)); o.e2 = cross(o.e1, o.N); return o; }
-// a point l of the body (x across, y up, z ahead, in lengths) in the world, when it stands at P
-fn wkWorld(a: vec4f, L: f32, fr: WF, P: vec3f, l: vec3f) -> vec3f {
-  return a.xyz + L * (fr.e1 * (P.x + l.x * sin(P.z) + l.z * cos(P.z)) + fr.e2 * (P.y - l.x * cos(P.z) + l.z * sin(P.z)) + fr.N * l.y);
-}
+// a point l of the body (x across, y up, z ahead, in lengths) when it stands at P: along e1, up from the ground and
+// along e2, from the middle of its round, in lengths; and in the world
+fn wkLay(P: vec3f, l: vec3f) -> vec3f { return vec3f(P.x + l.x * sin(P.z) + l.z * cos(P.z), l.y, P.y - l.x * cos(P.z) + l.z * sin(P.z)); }
+fn wkWorld(a: vec4f, L: f32, fr: WF, P: vec3f, l: vec3f) -> vec3f { let q = wkLay(P, l); return a.xyz + L * (fr.e1 * q.x + fr.e2 * q.z + fr.N * q.y); }
 fn wkDir(fr: WF, P: vec3f, n: vec3f) -> vec3f { return (fr.e1 * sin(P.z) - fr.e2 * cos(P.z)) * n.x + fr.N * n.y + (fr.e1 * cos(P.z) + fr.e2 * sin(P.z)) * n.z; }
 // how far all of it moves to give way to the viewer: dodge of S_SEA for its middle c, along the plane of its ground.
 // r: its own part of how near the viewer may come, h: how far it reaches up and down from c
@@ -354,63 +432,105 @@ fn wkGive(c: vec3f, r: f32, h: f32, b: vec4f) -> vec3f {
   d.y = b.x * d.x + b.y * d.z;
   return d;
 }
+// What a walker is doing at a moment. p: its middle, T: the way it heads, P: where it stands in its round (wkPose), s:
+// the way walked in this round, vr, up, e: see wkTime, kl: how far its body is bent sideways, from end to end in
+// radians, bp: the phase of its steps, amp: how much it steps, bd: the metres it has gone over the ground in this
+// round; and what hlMove and trMove add: mo, fin and rb
+struct WkMove { p: vec3f, T: vec3f, P: vec3f, s: f32, vr: f32, up: f32, e: f32, kl: f32, bp: f32, amp: f32, mo: f32, fin: vec2f, rb: f32, bd: f32 };
+// what is the same for both. hc: how high its middle is over the ground
+fn wkMove(a: vec4f, b: vec4f, w: WK, G: WG, q: WT, hc: f32) -> WkMove {
+  var m: WkMove; let fr = wkFrame(b);
+  m.P = wkPose(q.s, w); m.p = wkWorld(a, b.z, fr, m.P, vec3f(0., hc, 0.)); m.T = wkDir(fr, m.P, vec3f(0., 0., 1.));
+  m.s = q.s; m.vr = q.vr; m.up = q.up; m.e = q.e;
+  m.kl = wkWrap(wkPose(q.s + .5 * G.bend, w).z - wkPose(q.s - .5 * G.bend, w).z);
+  m.bp = TAU * fract(q.s / w.lam); m.amp = q.vr;
+  return m;
+}
+struct WkSkin { l: vec3f, n: vec3f };
 `;
+const wkFig = (sp) => 'WG(' + [sp.rp, sp.v0, sp.v1, sp.lam, sp.ta, sp.tl, sp.w0, sp.wc, sp.w1, sp.gk, sp.bend].map(wkNum).join(', ') + ')';
 const S_HALLU = /*wgsl*/`
 const HL_Z0 = ${wkNum(HW.z0)}; const HL_DZ = ${wkNum(HW.dz)}; const HL_NL = ${wkNum(HW.nl - 1)}; const HL_XF = ${wkNum(HW.xf)};
-const HL_LAM = ${wkNum(HW.lam)}; const HL_BE = ${wkNum(HW.be)}; const HL_LF = ${wkNum(HW.lf)}; const HL_WAVE = ${wkNum(HW.wave)};
-const HL_RP = ${wkNum(HW.rp)}; const HL_V0 = ${wkNum(HW.v0)}; const HL_V1 = ${wkNum(HW.v1)}; const HL_HC = ${wkNum(HW.hc)}; const HL_HH = ${wkNum(HW.hh)}; const HL_KD = ${wkNum(HW.kd)};
+const HL_G = ${wkFig(HW)}; const HL_BE = ${wkNum(HW.be)}; const HL_LF = ${wkNum(HW.lf)}; const HL_WAVE = ${wkNum(HW.wave)};
+const HL_HC = ${wkNum(HW.hc)}; const HL_HH = ${wkNum(HW.hh)}; const HL_KD = ${wkNum(HW.kd)};
 const HL_YA = ${wkNum(HL_YA)}; const HL_ZN = ${wkNum(HL_ZN)}; const HL_WN = ${wkNum(HL_WN)};
 const HL_EYE = vec3f(${HL_EYE.map(wkNum).join(', ')}); const HL_MC = vec3f(${HL_MC.map(wkNum).join(', ')}); const HL_MT = vec3f(${HL_MT.map(wkNum).join(', ')});
-// How it bends. HL_BEND: a place along the body heads the way the walker will head (in front of its middle) or did
-// head (behind it) when it has walked on by this share of the way between them: in a turn the head goes first and
-// the rear end follows. HL_SW: how far the trunk sways to either side with the steps of its legs. HL_PIV: the height
-// about which the neck bends up and down
-const HL_BEND = .12; const HL_SW = .01; const HL_PIV = .11;
+// HL_SW, HL_RO: how far the trunk sways to either side with the steps of its legs, and how far it rolls with them, in
+// radians: the spines on its back show that. HL_PIV: the height about which the neck bends up and down. HL_CR: how much
+// lower it crouches in a gust
+const HL_SW = .02; const HL_RO = .09; const HL_PIV = .11; const HL_CR = .024;
 fn hlG(v: f32) -> f32 { return exp(-v * v); }
 fn hlY(z: f32) -> f32 { let u = sat((z - .2) / .3); return HL_YA - .066 * u * u - .012 * ss(.38, .5, -z); }
 fn hlR(z: f32) -> f32 {
   return (.034 - .019 * ss(.14, .32, z) + .01 * hlG((z - .447) / .04)) * sqrt(max(1. - pow(max(-.455 - z, 0.) / .047, 2.), 0.)) * (1. - .4 * ss(.478, .502, z));
 }
-@vertex fn vsHallu(i: VI) -> VO {
-  var o: VO;
-  let t = g.cam.w; let L = i.b.z; let sd = fract(i.b.w); let au = i.n.w;
-  let w = wkOf(i.a, i.b, HL_RP); let s = wkS(t, w, sd, HL_V0 + HL_V1 * fract(sd * 7.3)); let P = wkPose(s, w);
-  var l = i.p; let sg = select(-1., 1., l.x > 0.);
+// What it does (its twin in JavaScript is below the shaders). mo: how far it has lifted its front, with the tentacles
+// waving, which is what it stops for; fin: how far the neck is turned to the side at the head, in radians (it looks
+// about, more while its front is up, and into a turn before the body follows), and how far it crouches (0 to 1, in a
+// gust); rb: how far it is rolled to the side. The current slows it down too (gk of HW)
+fn hlMove(a: vec4f, b: vec4f, t: f32) -> WkMove {
+  let w = wkOf(a, b, HL_G); let q = wkTime(t, w, HL_G, gustS(a.xz, t)); let sd = w.sd; let cr = ss(1.1, 1.7, gust(a.xz, t));
+  var m = wkMove(a, b, w, HL_G, q, HL_HC);
+  m.mo = q.e * (.92 + .08 * sin(t * 1.3 + sd * 31.));
+  m.fin = vec2f(.2 * sin(t * .31 + sd * 9.) + .1 * sin(t * .83 + sd * 23.) + .24 * q.e * sin(t * 1.1 + sd * 17.) + .6 * clamp(wkWrap(wkPose(q.s + .3, w).z - m.P.z), -.7, .7), cr);
+  m.rb = HL_RO * q.vr * sin(m.bp);
+  return m;
+}
+// A place ip of the mesh, with the normal and the aux nr, as the animal holds itself (m): in lengths, in the frame of its
+// body. near: with its steps (too far away to be seen, the legs are left as they are)
+fn hlSkin(ip: vec3f, nr: vec4f, t: f32, w: WK, m: WkMove, near: bool) -> WkSkin {
+  var l = ip; let au = nr.w; let sd = w.sd; let sg = select(-1., 1., l.x > 0.);
   // The tentacles feel about (aux .6 to 1, out along one): each sweeps forward and back and in and out and lifts its
-  // tip, in waves that run out along it
+  // tip, in waves that run out along it. While its front is up they wave wider and faster
   let tn = sat((au - .6) / .4) * step(.55, au); let tp = sd * 40. + sg * 1.9 + l.z * 37.;
-  l += vec3f(sg * .014 * sin(t * .8 + tp * 1.3 - tn * 2.), .011 * (.5 + .5 * sin(t * 1.1 + tp * .7 - tn * 3.)), .028 * sin(t * .9 + tp - tn * 2.5)) * tn * tn;
+  l += (vec3f(sg * .014 * sin(t * .8 + tp * 1.3 - tn * 2.), .011 * (.5 + .5 * sin(t * 1.1 + tp * .7 - tn * 3.)), .028 * sin(t * .9 + tp - tn * 2.5)) * (1. + .5 * m.e)
+    + m.e * vec3f(sg * .026 * sin(t * 2.6 + tp * 1.7 - tn * 2.4), .014 * sin(t * 3.1 + tp - tn * 2.), .042 * sin(t * 2.3 + tp * .9 - tn * 2.6))) * tn * tn;
   // The legs step (aux up to .5: how much of the way of its foot a place on a leg goes along), the two of a pair in
-  // turn, each pair a little after the one behind it. Too far away to be seen, they are left as they are
-  let wl = sat((au - .008) / .49) * step(.004, au) * step(au, .52);
+  // turn, each pair a little after the one behind it
+  let wl = sat((au - .008) / .48) * step(.004, au) * step(au, .52);
   var d = vec3f(0.);
-  if (wl > 0. && distance(g.cam.xyz, i.a.xyz) < 12. + abs(i.a.w)) {
+  if (wl > 0. && near) {
     let k = clamp(round((HL_Z0 - l.z) / HL_DZ), 0., HL_NL); let f = vec2f(sg * HL_XF, HL_Z0 - k * HL_DZ);
-    d = wkFoot(s, P, f, k * HL_WAVE + .25 + .25 * sg, w, HL_LAM, HL_BE, HL_LF) - vec3f(f.x, 0., f.y);
+    d = wkFoot(m.s, m.P, f, k * HL_WAVE + .25 + .25 * sg, w, HL_BE, HL_LF * m.up) - vec3f(f.x, 0., f.y);
   }
   // The body bends, each place along it (zc) about its own middle. The neck (nk: how much of its bend a place has,
-  // ink: how far that has carried it) lifts and lowers the head, now and then down to the mud, and turns it this way
-  // and that, and into a turn before the body follows (ya, pn). The trunk bends into a turn (dt) and sways with the
-  // steps (HL_SW). xo: how far all that puts a place to the side
+  // ink: how far that has carried it) lifts and lowers the head, now and then down to the mud, and turns it (ya, pn).
+  // Where the animal lifts its front, the trunk rises from before its middle on (pt, nt, rs) and the neck far more: the
+  // head comes up to twice the height of the back, the tentacles swing forward, and the feet stay where they are. The
+  // trunk bends into a turn (dt) and sways and rolls with the steps. xo, yo, zo: how far all that carries a place to the
+  // side, up, and back (a line that is bent does not get longer)
   let zc = clamp(l.z, -.5, .5); let ze = l.z - zc;
   let u = sat((zc - HL_ZN) / HL_WN); let nk = u * u * (3. - 2. * u); let ink = HL_WN * (u * u * u - .5 * u * u * u * u) + max(zc - HL_ZN - HL_WN, 0.);
-  let ya = .2 * sin(t * .31 + sd * 9.) + .1 * sin(t * .83 + sd * 23.) + .6 * clamp(wkHead(s + .3, w) - P.z, -.7, .7);
-  let pn = .02 + .1 * sin(t * .5 + sd * 20.) - .08 * ss(.6, 1., sin(t * .23 + sd * 50.));
-  let dt = wkHead(s + HL_BEND * zc, w) - P.z; let da = dt + ya * nk; let pa = pn * nk;
-  let xo = (HL_SW * sin(TAU * (s / HL_LAM + (HL_Z0 - zc) / HL_DZ * HL_WAVE)) + .006 * sin(t * 1.2 + sd * 15. + zc * 7.)) * (1. - nk) - .5 * dt * zc - ya * ink;
+  let v = sat((zc + .08) / .3); let nt = v * v * (3. - 2. * v); let rs = .3 * (v * v * v - .5 * v * v * v * v) + max(zc - .22, 0.);
+  let ya = m.fin.x; let pt = .22 * m.mo;
+  let pn = (.02 + .1 * sin(t * .5 + sd * 20.) - .08 * ss(.6, 1., sin(t * .23 + sd * 50.))) * (1. - m.mo) + .5 * m.mo;
+  let dt = wkWrap(wkPose(m.s + HL_G.bend * zc, w).z - m.P.z); let da = dt + ya * nk; let pa = pn * nk + pt * nt;
+  let xo = (HL_SW * m.vr * sin(m.bp + TAU * (HL_Z0 - zc) / HL_DZ * HL_WAVE) + .006 * sin(t * 1.2 + sd * 15. + zc * 7.)) * (1. - nk) - .5 * dt * zc - ya * ink;
+  let yo = pn * ink + pt * rs; let zo = -.5 * ((pn + pt) * (pn + pt) * ink + pt * pt * max(rs - ink, 0.));
+  let ro = m.rb * (1. - .6 * nk); let cr = cos(ro); let sr = sin(ro);
   let cp = cos(pa); let sp = sin(pa); let cy = cos(da); let sy = sin(da);
-  let yr = l.y - HL_PIV; let z1 = ze * cp - yr * sp;
-  var bd = vec3f(l.x * cy - z1 * sy + xo, HL_PIV + pn * ink + yr * cp + ze * sp, zc + l.x * sy + z1 * cy);
-  // (neck, head and tentacles never go into the mud)
+  let x1 = l.x * cr - (l.y - HL_PIV) * sr; let yr = l.x * sr + (l.y - HL_PIV) * cr; let z1 = ze * cp - yr * sp;
+  var bd = vec3f(x1 * cy - z1 * sy + xo, HL_PIV + yo + yr * cp + ze * sp, zc + zo + x1 * sy + z1 * cy);
+  // (in a gust it crouches, by less the nearer to the ground a place is. Neck, head and tentacles never go into the mud)
+  bd.y -= HL_CR * m.fin.y * ss(0., .05, bd.y);
   bd.y = max(bd.y, .004 * (1. - step(.004, au) * step(au, .52)));
   // A leg goes with the body where it leaves it, and with its foot at its end: a foot on the ground stays there. It has
-  // no joint: lifted, the whole leg bows outwards
-  l = mix(bd, l, wl) + vec3f(d.x * wl + sg * .55 * d.y * sin(3.1415927 * wl), d.y * pow(wl, 2.5), d.z * wl);
-  let n1 = vec3f(i.n.x, i.n.y * cp + i.n.z * sp, i.n.z * cp - i.n.y * sp); let n = vec3f(n1.x * cy - n1.z * sy, n1.y, n1.x * sy + n1.z * cy);
-  let fr = wkFrame(i.b); let c = wkWorld(i.a, L, fr, P, vec3f(0., HL_HC, 0.));
-  let wp = wkWorld(i.a, L, fr, P, l) + wkGive(c, HL_KD * L, HL_HH * L, i.b);
+  // no joint: lifted, the whole leg bows outwards, and a little when the animal crouches
+  l = mix(bd, l, wl) + vec3f(d.x * wl + sg * (.55 * d.y + .4 * HL_CR * m.fin.y) * sin(3.1415927 * wl), d.y * pow(wl, 2.5), d.z * wl);
+  let n0 = vec3f(nr.x * cr - nr.y * sr, nr.x * sr + nr.y * cr, nr.z);
+  let n1 = vec3f(n0.x, n0.y * cp + n0.z * sp, n0.z * cp - n0.y * sp);
+  return WkSkin(l, vec3f(n1.x * cy - n1.z * sy, n1.y, n1.x * sy + n1.z * cy));
+}
+// for the checks (tools/motion.mjs): where the place q of the mesh (its aux in q.w) is at a time, from the middle of the
+// round in the plane of its ground, in lengths (y: how high over that plane)
+fn hlFoot(a: vec4f, b: vec4f, t: f32, q: vec4f) -> vec3f { let m = hlMove(a, b, t); return wkLay(m.P, hlSkin(q.xyz, vec4f(0., 1., 0., q.w), t, wkOf(a, b, HL_G), m, true).l); }
+@vertex fn vsHallu(i: VI) -> VO {
+  var o: VO;
+  let t = g.cam.w; let L = i.b.z; let w = wkOf(i.a, i.b, HL_G); let m = hlMove(i.a, i.b, t); let fr = wkFrame(i.b);
+  let k = hlSkin(i.p, i.n, t, w, m, distance(g.cam.xyz, i.a.xyz) < 12. + abs(i.a.w));
+  let wp = wkWorld(i.a, L, fr, m.P, k.l) + wkGive(m.p, HL_KD * L, HL_HH * L, i.b);
   // (the fragment shader needs the length too: it travels with the seed, as whole thousandths of a quarter millimetre)
-  o.cp = g.vp * vec4f(wp, 1.); o.wp = wp; o.n = wkDir(fr, P, n); o.op = i.p; o.sd = floor(L * 4000.) + sd; o.lt = au;
+  o.cp = g.vp * vec4f(wp, 1.); o.wp = wp; o.n = wkDir(fr, m.P, k.n); o.op = i.p; o.sd = floor(L * 4000.) + w.sd; o.lt = i.n.w;
   return o;
 }
 // The skin. Colours are free: no fossil shows them. Rose and violet: the back dark mauve, darkest in a saddle round
@@ -485,57 +605,82 @@ fn hlR(z: f32) -> f32 {
 `;
 const S_TRILO = /*wgsl*/`
 const TR_Z0 = ${wkNum(TW.z0)}; const TR_DZ = ${wkNum(TW.dz)}; const TR_NL = ${wkNum(TW.nl - 1)}; const TR_XF = array<f32, ${TW.nl}>(${TXF.map(wkNum).join(', ')});
-const TR_LAM = ${wkNum(TW.lam)}; const TR_BE = ${wkNum(TW.be)}; const TR_LF = ${wkNum(TW.lf)}; const TR_WAVE = ${wkNum(TW.wave)};
-const TR_RP = ${wkNum(TW.rp)}; const TR_V0 = ${wkNum(TW.v0)}; const TR_V1 = ${wkNum(TW.v1)}; const TR_HC = ${wkNum(TW.hc)}; const TR_HH = ${wkNum(TW.hh)}; const TR_KD = ${wkNum(TW.kd)};
+const TR_G = ${wkFig(TW)}; const TR_BE = ${wkNum(TW.be)}; const TR_LF = ${wkNum(TW.lf)}; const TR_WAVE = ${wkNum(TW.wave)};
+const TR_HC = ${wkNum(TW.hc)}; const TR_HD = ${wkNum(TW.hd)}; const TR_HH = ${wkNum(TW.hh)}; const TR_KD = ${wkNum(TW.kd)};
 const TR_SINK = ${wkNum(TW.sink)}; const TR_C = ${wkNum(TR_C)}; const TR_P = ${wkNum(TR_P)}; const TR_SEG = ${wkNum(TR_SEG)};
 const TR_HA = ${wkNum(TR_HA)}; const TR_HL = ${wkNum(TR_HL)}; const TR_TA = ${wkNum(TR_TA)}; const TR_TL = ${wkNum(TR_TL)}; const TR_AG = ${wkNum(TR_AG)};
-// How it bends. TR_BEND: a place along the body heads the way the walker will head (in front of its middle) or did head
-// (behind it) when it has walked on by this share of the way between them: in a turn the head goes first and the tail
-// piece follows. TR_PIV: the height about which the body bends up and down
-const TR_BEND = .15; const TR_PIV = ${wkNum(TW.hb + 0.07)};
+// TR_PIV: the height about which the body bends up and down and rocks
+const TR_PIV = ${wkNum(TW.hb + 0.07)};
 fn trG(v: f32) -> f32 { return exp(-v * v); }
 fn trIn(x: f32, zr: f32, a: f32, b: f32) -> f32 { let q = max(length(vec2f(x / a, zr / b)), 1e-4); return max(1. - q, 0.) * length(vec2f(x, zr)) / q; }
-@vertex fn vsTrilo(i: VI) -> VO {
-  var o: VO;
-  let t = g.cam.w; let L = i.b.z; let sd = fract(i.b.w); let au = i.n.w; let mv = abs(sign(i.a.w));
-  let w = wkOf(i.a, i.b, TR_RP); let s = wkS(t, w, sd, TR_V0 + TR_V1 * fract(sd * 7.3)); let P = wkPose(s, w);
-  var l = i.p; let sg = select(-1., 1., l.x > 0.);
+// The feelers in front, at an of their length (0 to 1): x how far one is swept outwards, in radians, y how far its tip is
+// down. sg: which of the two, A: how wide it sweeps, e: how much the animal feeds. They sweep while it walks, held
+// up; while it feeds they sweep on and tap the mud in turn, about once a second. The end follows the root
+fn trFeel(t: f32, sd: f32, sg: f32, an: f32, A: f32, e: f32) -> vec2f {
+  let tap = .5 + .5 * sin(t * 5.6 + sd * 19. + sg * 1.6 - an * .8);
+  return vec2f(A * (.2 * sin(t * 1.7 + sd * 31. + sg * 1.3 - an * 1.6) + .08 * sin(t * 2.9 + sd * 7. - sg * 2. - an * 2.2)),
+    e * (.13 * tap * tap - .02) + .02 * (1. - e) * sin(t * 1.3 + sd * 17. + 2. * sg - an * 3.));
+}
+// What it does (its twin in JavaScript is below the shaders). mo: how far its head dips to the mud, nibbling, which is
+// what it stops for; rb: how far its body is rocked to the side as it feeds, in radians; fin: trFeel for the end of its
+// right feeler
+fn trMove(a: vec4f, b: vec4f, t: f32) -> WkMove {
+  let w = wkOf(a, b, TR_G); let q = wkTime(t, w, TR_G, 0.); let sd = w.sd;
+  var m = wkMove(a, b, w, TR_G, q, mix(TR_HD, TR_HC, abs(w.dir)));
+  m.mo = q.e * (.78 + .22 * sin(t * 4.1 + sd * 40.));
+  m.rb = q.e * (.04 * sin(t * 2.7 + sd * 13.) + .02 * sin(t * 4.3 + sd * 29.));
+  m.fin = trFeel(t, sd, 1., 1., .35 + .65 * (q.vr + q.e), q.e);
+  return m;
+}
+// A place of the mesh as the animal holds itself, as hlSkin
+fn trSkin(ip: vec3f, nr: vec4f, t: f32, w: WK, m: WkMove, near: bool) -> WkSkin {
+  var l = ip; let au = nr.w; let sd = w.sd; let mv = abs(w.dir); let sg = select(-1., 1., l.x > 0.);
   // one that stays where it is lies half dug in: the rim of its shield and its legs under the mud
   l.y -= (1. - mv) * TR_SINK;
   // The legs step (aux up to .5: how much of the way of its foot a place on a leg goes along). The two of a pair step
   // together, each pair a little after the one behind it: waves of eight legs run forward along the body, five of
-  // them on the ground (Whittington 1980). Too far away to be seen, they are left as they are
-  let wl = sat((au - .008) / .49) * step(.004, au) * step(au, .52);
+  // them on the ground (Whittington 1980)
+  let wl = sat((au - .008) / .48) * step(.004, au) * step(au, .52);
   var d = vec3f(0.);
-  if (wl > 0. && mv > 0. && distance(g.cam.xyz, i.a.xyz) < 12. + abs(i.a.w)) {
+  if (wl > 0. && mv > 0. && near) {
     let k = clamp(round((TR_Z0 - l.z) / TR_DZ), 0., TR_NL); let f = vec2f(sg * TR_XF[u32(k)], TR_Z0 - k * TR_DZ);
-    d = wkFoot(s, P, f, k * TR_WAVE, w, TR_LAM, TR_BE, TR_LF) - vec3f(f.x, 0., f.y);
+    d = wkFoot(m.s, m.P, f, k * TR_WAVE, w, TR_BE, TR_LF * m.up) - vec3f(f.x, 0., f.y);
   }
-  // the feelers (aux .6 to 1, out along one): those in front sweep from side to side and feel up and down, those
-  // behind trail and sway a little
-  let an = sat((au - .6) / .4) * step(.55, au); let rear = step(l.z, 0.); let fa = t * .9 + sd * 31. + sg * 1.3;
-  l += vec3f(sg * mix(.05, .03, rear) * sin(fa - an * 2.), mv * mix(.02, .006, rear) * sin(t * 1.3 + sd * 17. + 2. * sg - an * 3.), 0.) * an * an;
+  // the feelers (aux .6 to 1, out along one): those in front as trFeel says, bent as a bow that keeps its length;
+  // those behind trail and sway a little
+  let an = sat((au - .6) / .4) * step(.55, au); let rear = step(l.z, 0.);
+  let fe = trFeel(t, sd, sg, an, .35 + .65 * (m.vr + m.e), m.e);
+  l += mix(vec3f(sg * .75 * fe.x, 0. - mv * fe.y, -.5 * fe.x * fe.x * an), vec3f(sg * .03 * sin(t * .9 + sd * 31. + sg * 1.3 - an * 2.), mv * .006 * sin(t * 1.3 + sd * 17. + 2. * sg - an * 3.), 0.), rear) * an * an;
   // The body bends, each place along it (zc; what reaches out beyond its ends goes with the end) about its own middle:
-  // sideways into a turn (da), and up and down: the head lifts and the tail piece dips, each in its own slow rhythm
-  // (pa: how steep the back is there, yc: how high that puts its middle)
+  // sideways into a turn (da), and up and down: walking, the head lifts and the tail piece dips, each in its own slow
+  // rhythm; feeding, the head dips to the mud (pa: how steep the back is there, yc: how high that puts its middle).
+  // And as it feeds all of it rocks a little from side to side (rb), on feet that stay where they are
   let zc = clamp(l.z, -.5, .5); let ze = l.z - zc;
-  let da = (wkHead(s + TR_BEND * zc, w) - P.z) * mv;
-  let th = mv * (.05 + .06 * sin(t * .43 + sd * 20.)); let tt = mv * (.04 + .04 * sin(t * .37 + sd * 11.));
+  let da = wkWrap(wkPose(m.s + TR_G.bend * zc, w).z - m.P.z) * mv;
+  let th = mv * ((.05 + .06 * sin(t * .43 + sd * 20.)) * (1. - m.e) - .13 * m.mo); let tt = mv * (.04 + .04 * sin(t * .37 + sd * 11.));
   let u1 = sat((zc - .02) / .28); let u2 = sat((-zc - .02) / .3);
   let pa = th * u1 * u1 * (3. - 2. * u1) + tt * u2 * u2 * (3. - 2. * u2);
   let yc = th * (.28 * (u1 * u1 * u1 - .5 * u1 * u1 * u1 * u1) + max(zc - .3, 0.)) - tt * (.3 * (u2 * u2 * u2 - .5 * u2 * u2 * u2 * u2) + max(-zc - .32, 0.));
-  let cp = cos(pa); let sp = sin(pa); let cy = cos(da); let sy = sin(da);
-  let yr = l.y - TR_PIV; let z1 = ze * cp - yr * sp;
-  var bd = vec3f(l.x * cy - z1 * sy - .5 * da * zc, TR_PIV + yc + yr * cp + ze * sp, zc + l.x * sy + z1 * cy);
+  let cr = cos(m.rb); let sr = sin(m.rb); let cp = cos(pa); let sp = sin(pa); let cy = cos(da); let sy = sin(da);
+  let x1 = l.x * cr - (l.y - TR_PIV) * sr; let yr = l.x * sr + (l.y - TR_PIV) * cr; let z1 = ze * cp - yr * sp;
+  var bd = vec3f(x1 * cy - z1 * sy - .5 * da * zc, TR_PIV + yc + yr * cp + ze * sp, zc + x1 * sy + z1 * cy);
   // (a feeler never goes into the mud; those of one that lies dug in come up out of the mud heaped in front of its rim)
   bd.y = mix(bd.y, max(bd.y, .012 + (1. - mv) * .028 * ss(.08, .2, an) * (1. - .9 * ss(.3, .9, an))), step(.55, au));
   // a leg goes with the body where it leaves it, and with its foot at its end: a foot on the ground stays there
   l = mix(bd, l, wl) + vec3f(d.x * wl, d.y * pow(wl, 2.5), d.z * wl);
-  let n1 = vec3f(i.n.x, i.n.y * cp + i.n.z * sp, i.n.z * cp - i.n.y * sp); let n = vec3f(n1.x * cy - n1.z * sy, n1.y, n1.x * sy + n1.z * cy);
-  let fr = wkFrame(i.b); let c = wkWorld(i.a, L, fr, P, vec3f(0., TR_HC, 0.));
-  let wp = wkWorld(i.a, L, fr, P, l) + wkGive(c, TR_KD * L, TR_HH * L, i.b) * mv;
+  let n0 = vec3f(nr.x * cr - nr.y * sr, nr.x * sr + nr.y * cr, nr.z);
+  let n1 = vec3f(n0.x, n0.y * cp + n0.z * sp, n0.z * cp - n0.y * sp);
+  return WkSkin(l, vec3f(n1.x * cy - n1.z * sy, n1.y, n1.x * sy + n1.z * cy));
+}
+// (for the checks, as hlFoot)
+fn trFoot(a: vec4f, b: vec4f, t: f32, q: vec4f) -> vec3f { let m = trMove(a, b, t); return wkLay(m.P, trSkin(q.xyz, vec4f(0., 1., 0., q.w), t, wkOf(a, b, TR_G), m, true).l); }
+@vertex fn vsTrilo(i: VI) -> VO {
+  var o: VO;
+  let t = g.cam.w; let L = i.b.z; let w = wkOf(i.a, i.b, TR_G); let m = trMove(i.a, i.b, t); let fr = wkFrame(i.b);
+  let k = trSkin(i.p, i.n, t, w, m, distance(g.cam.xyz, i.a.xyz) < 12. + abs(i.a.w));
+  let wp = wkWorld(i.a, L, fr, m.P, k.l) + wkGive(m.p, TR_KD * L, TR_HH * L, i.b) * abs(w.dir);
   // (the fragment shader needs the length too: it travels with the seed, as whole thousandths of a quarter millimetre)
-  o.cp = g.vp * vec4f(wp, 1.); o.wp = wp; o.n = wkDir(fr, P, n); o.op = i.p; o.sd = floor(L * 4000.) + sd; o.lt = au;
+  o.cp = g.vp * vec4f(wp, 1.); o.wp = wp; o.n = wkDir(fr, m.P, k.n); o.op = i.p; o.sd = floor(L * 4000.) + w.sd; o.lt = i.n.w;
   return o;
 }
 // The skin. Colours are free: no fossil shows them. A dark back and paler sides, the rim and the spines pale amber, a
@@ -614,24 +759,22 @@ fn trIn(x: f32, zr: f32, a: f32, b: f32) -> f32 { let q = max(length(vec2f(x / a
 // that goes where the walker goes. The plane is within tol of the drawn ground (makeWalkers), so the disc lies that
 // much over it. The disc darkens what is behind it, and adds back the haze in front of it: far away it is gone
 const S_WSHADOW = /*wgsl*/`
-// rp, v0, v1, hc, hh, kd: of the walker (HW, TW in walkers.js); sx, sz, zc: how wide and how long the patch is (half of
-// it, in lengths) and where its middle is along the body
-fn wkShadow(i: VI, rp: f32, v0: f32, v1: f32, hc: f32, hh: f32, kd: f32, sx: f32, sz: f32, zc: f32) -> VO {
+// m: what the walker does (hlMove, trMove); hc, hh, kd: of the walker (HW, TW in walkers.js); sx, sz, zc: how wide and
+// how long the patch is (half of it, in lengths) and where its middle is along the body
+fn wkShadow(i: VI, m: WkMove, hc: f32, hh: f32, kd: f32, sx: f32, sz: f32, zc: f32) -> VO {
   var o: VO;
-  let L = i.b.z; let sd = fract(i.b.w); let mv = abs(sign(i.a.w));
-  let w = wkOf(i.a, i.b, rp); let P = wkPose(wkS(g.cam.w, w, sd, v0 + v1 * fract(sd * 7.3)), w);
-  let fr = wkFrame(i.b); let c = wkWorld(i.a, L, fr, P, vec3f(0., hc, 0.));
+  let L = i.b.z; let sd = fract(i.b.w); let mv = abs(sign(i.a.w)); let P = m.P; let fr = wkFrame(i.b);
   // (it lies a little to the side that is away from the sun, as far as a shadow falls from half the walker's height,
   // and it is longer on that side: the sun is low)
   let w0 = wkWorld(i.a, L, fr, P, vec3f(i.p.x * sx, 0., zc + i.p.z * sz)); let sh = normalize(vec2f(g.sun.x, g.sun.z) + 1e-5);
   let so = sh * ((hc * L * .9 / max(g.sun.y, .25) + .7 * max(-dot((w0 - wkWorld(i.a, L, fr, P, vec3f(0., 0., zc))).xz, sh), 0.)) * mv);
   // (round one that lies dug in it lies higher: over the mud heaped up there, which would hide it)
-  let wp = w0 - vec3f(so.x, i.b.x * so.x + i.b.y * so.y, so.y) + fr.N * (min(.002, .05 * L) + .0003 + (1. - mv) * .03 * L) + wkGive(c, kd * L, hh * L, i.b) * mv;
+  let wp = w0 - vec3f(so.x, i.b.x * so.x + i.b.y * so.y, so.y) + fr.N * (min(.002, .05 * L) + .0003 + (1. - mv) * .03 * L) + wkGive(m.p, kd * L, hh * L, i.b) * mv;
   o.cp = g.vp * vec4f(wp, 1.); o.wp = wp; o.n = fr.N; o.op = i.p; o.sd = sd; o.lt = mv;
   return o;
 }
-@vertex fn vsHalluShadow(i: VI) -> VO { return wkShadow(i, HL_RP, HL_V0, HL_V1, HL_HC, HL_HH, HL_KD, .2, .62, 0.); }
-@vertex fn vsTriloShadow(i: VI) -> VO { return wkShadow(i, TR_RP, TR_V0, TR_V1, TR_HC, TR_HH, TR_KD, .62, .72, -.03); }
+@vertex fn vsHalluShadow(i: VI) -> VO { return wkShadow(i, hlMove(i.a, i.b, g.cam.w), HL_HC, HL_HH, HL_KD, .2, .62, 0.); }
+@vertex fn vsTriloShadow(i: VI) -> VO { return wkShadow(i, trMove(i.a, i.b, g.cam.w), TR_HC, TR_HH, TR_KD, .62, .72, -.03); }
 // (it returns its colour times its alpha, and the alpha: the haze that lies in front of the ground, times its alpha.
 // Weaker round one that lies dug in)
 @fragment fn fsWalkShadow(i: VO) -> @location(0) vec4f {
@@ -669,33 +812,133 @@ const TRILO_HEAP = kind({ solid: 1, mesh: () => {
 } });
 
 // ---------------------------------------------------------------- where they are, for the zoo
-// wkOf, wkS and wkPose of S_WALK, for the walker at i in its list and the scene time F[TIME]: writes its middle into
-// WKP (0 to 2) and the way it heads (3 to 5), and gives way to the viewer as its shader does. sp: HW or TW. It runs in
-// every frame and allocates nothing: no float is handed to a function
-const WKP = new Float64Array(6);
-const wkAt = (a, i, sp) => {
-  const L = a[i + 6], f = a[i + 7], nn = floor(f), sd = f - nn, w = a[i + 3], dir = w > 0 ? 1 : w < 0 ? -1 : 0, rc = (w < 0 ? -w : w) / L;
-  const A = TAU / nn, Lp = sp.rp * A, Ls = Lp + 2 * rc * sin(0.5 * A), q7 = sd * 7.3, v = sp.v0 + sp.v1 * (q7 - floor(q7));
-  const u = F[TIME] * v * TAU / Ls + sd * 53.1, s = (dir === 0 ? 0 : Ls) * (u - 4 / 3 * sin(u) + sin(2 * u) / 6) / TAU;
-  const k = floor(s / Ls), r = s - k * Ls, ak = sd * 37.7 + k * A * dir, h = ak + dir * (PI / 2 + 0.5 * A), q = r < Lp ? r / Lp : 1;
-  const ps = h - dir * A * (1 - q * q * (3 - 2 * q)), go = r > Lp ? r - Lp : 0, px = rc * cos(ak) + cos(h) * go, pz = rc * sin(ak) + sin(h) * go;
-  // the frame of its ground (wkFrame): e1 = (1, gx, 0), N = (-gx, 1, -gz), e2 = e1 x N
-  const gx = a[i + 4], gz = a[i + 5], l1 = sqrt(1 + gx * gx), e1x = 1 / l1, e1y = gx / l1, l2 = sqrt(1 + gx * gx + gz * gz), nx = -gx / l2, ny = 1 / l2, nz = -gz / l2;
-  const e2x = e1y * nz, e2y = -e1x * nz, e2z = e1x * ny - e1y * nx, cs = cos(ps), sn = sin(ps), hc = (dir === 0 ? sp.hd : sp.hc) * L;
-  WKP[3] = e1x * cs + e2x * sn; WKP[4] = e1y * cs + e2y * sn; WKP[5] = e2z * sn;
-  const mx = a[i] + L * (e1x * px + e2x * pz) + nx * hc, my = a[i + 1] + L * (e1y * px + e2y * pz) + ny * hc, mz = a[i + 2] + L * e2z * pz + nz * hc;
-  ZP[0] = mx; ZP[1] = my; ZP[2] = mz;
-  if (dir !== 0) { ZH[0] = sp.hh * L; ZH[1] = sp.kd * L; zooDodge(1); ZP[1] = my + gx * (ZP[0] - mx) + gz * (ZP[2] - mz); }
-  WKP[0] = ZP[0]; WKP[1] = ZP[1]; WKP[2] = ZP[2];
+// The twins of wkOf, wkTime, wkPose, wkMove, hlMove and trMove of the shaders, for the walker at i in its list a and the
+// scene time SK[60] (change one, change the other). They run in every frame and allocate nothing: what they hand to each
+// other lies in SK (swimmers.js). 16 to 30 as for the swimmers: 16..18 its middle, 19..21 the way it heads, 22 kl, 23
+// vr, 24 bp, 25 amp, 26 mo, 27 and 28 fin, 29 rb, 30 the metres gone over the ground. Its clocks: 32 the rounds, 33 the
+// corners (whole when it stops at one), 34 the same for when it goes on, 35 its steps. And 0..2 where it stands in its
+// round (P), 3 s, 4 up, 5 e; 40 where its shape begins in WKR, 41 its corners, 42 rc, 43 dir, 44 b0, 45 S, 46 rp, 47 to
+// 50 what wkPoseAt takes and gives, 51 C, 52 v, 53 wb, 54 lam, 55 the steps of a round, 56 x, 57 dw, 58 the way since
+// the corner, 59 the seconds from when it goes on to the next corner, 61 how much of that way is the turn, 62 what
+// wkMoveAt takes: the seconds the gusts have carried what drifts here ahead (a float handed to a function as large as
+// that one would be put on the heap)
+const wkOfAt = (a, i, sp) => {
+  const w3 = a[i + 3], c = floor(a[i + 7]), sd = a[i + 7] - c, cl = floor(c / WK_SH), sh = c - WK_SH * cl, n = 5 + sh % 5, j = sh * WK_ROW * 8, e = j + n * 8;
+  const rc = (w3 < 0 ? -w3 : w3) / a[i + 6], S = sp.rp * WKR[e + 4] + rc * WKR[e + 5], q = sd * 7.3, v = sp.v0 + sp.v1 * (q - floor(q)), wb = sp.w0 + sp.wc * cl, ns = round(S / sp.lam);
+  SK[40] = j; SK[41] = n; SK[42] = rc; SK[43] = w3 > 0 ? 1 : w3 < 0 ? -1 : 0; SK[44] = sd * 37.7; SK[45] = S; SK[46] = sp.rp;
+  SK[51] = n * (wb + sp.ta) + sp.w1 * WKR[e + 6] + S / v; SK[52] = v; SK[53] = wb; SK[54] = S / ns; SK[55] = ns;
 };
-// a walker's zoo place: a line along its body through its middle, as thick as it is wide
+// (the way SK[47] walked in the round: x, z and the angle it heads in, to SK[48..50])
+const wkPoseAt = () => {
+  const j = SK[40], n = SK[41], rc = SK[42], dir = SK[43], S = SK[45], rp = SK[46]; let r = SK[47] - S * floor(SK[47] / S), k = 0, sk = 0;
+  for (let q = 1; q < n; q++) { const u = rp * WKR[j + q * 8 + 4] + rc * WKR[j + q * 8 + 5]; if (r < u) break; k = q; sk = u; }
+  r -= sk;
+  const o = j + k * 8, dh = WKR[o + 3], tr = rp * (dh < 0 ? -dh : dh), d = rc * (WKR[o + 13] - WKR[o + 5]), H = WKR[o + 2], b = 1.5 * (tr < d ? tr : d), B = b > 0.3 ? 0.3 : b < 0.001 ? 0.001 : b;
+  const go = B * seaRamp((r - tr) / B + 0.5), x = rc * WKR[o] + go * cos(H), z = dir * (rc * WKR[o + 1] + go * sin(H)), c0 = cos(SK[44]), s0 = sin(SK[44]);
+  SK[48] = c0 * x - s0 * z; SK[49] = s0 * x + c0 * z; SK[50] = SK[44] + dir * (H - dh * (1 - sstep(0, tr, r)));
+};
+// (all: with the bend of its body, 22, which only the checks ask for)
+const wkMoveAt = (a, i, sp, all) => {
+  wkOfAt(a, i, sp);
+  const j = SK[40], n = SK[41], rc = SK[42], dir = SK[43], C = SK[51], v = SK[52], wb = SK[53], lam = SK[54], mv = dir === 0 ? 0 : 1, L = a[i + 6], sd = a[i + 7] - floor(a[i + 7]);
+  const kr = round(32768 / C) / 32768, lap = SK[60] * kr + seaH(sd, 53.1) - sp.gk * SK[62] * kr, lw = floor(lap), T = (lap - lw) * C;
+  let k = 0, t0 = 0;
+  for (let q = 1; q < n; q++) { const o = j + q * 8, u = q * (wb + sp.ta) + sp.w1 * WKR[o + 6] + (sp.rp * WKR[o + 4] + rc * WKR[o + 5]) / v; if (T < u) break; k = q; t0 = u; }
+  const o = j + k * 8, x = T - t0, dw = wb + sp.w1 * WKR[o + 7], tr = sp.rp * (WKR[o + 12] - WKR[o + 4]), d = rc * (WKR[o + 13] - WKR[o + 5]), m = (tr + d) / v + sp.ta, y = x - dw, y1 = (y - m) / sp.ta + 1;
+  const r = v * sp.ta * (seaRamp(y / sp.ta) - seaRamp(y1)), s = mv * (sp.rp * WKR[o + 4] + rc * WKR[o + 5] + r), vr = mv * (sstep(0, 1, y / sp.ta) - sstep(0, 1, y1)), r0 = 0.3 * dw, r1 = r0 < 0.3 ? 0.3 : r0 > 1.1 ? 1.1 : r0;
+  SK[4] = mv * (1 - sstep(0, sp.tl, x) * (1 - sstep(dw - sp.tl, dw, x)));
+  SK[5] = mv * sstep(0.1, 0.1 + r1, x) * (1 - sstep(dw - r1 - 0.05, dw - 0.05, x)) * (0.5 + 0.5 * sstep(1, 3, dw));
+  if (all) { SK[47] = s + 0.5 * sp.bend; wkPoseAt(); const h1 = SK[50]; SK[47] = s - 0.5 * sp.bend; wkPoseAt(); SK[22] = wkTurn(h1 - SK[50]); }
+  SK[47] = s; wkPoseAt(); SK[0] = SK[48]; SK[1] = SK[49]; SK[2] = SK[50]; SK[3] = s;
+  const b = 1.5 * (tr < d ? tr : d), B = b > 0.3 ? 0.3 : b < 0.001 ? 0.001 : b, st = s / lam;
+  SK[23] = SK[25] = vr; SK[24] = TAU * (st - floor(st)); SK[30] = L * rc * (lw * WKR[j + n * 8 + 5] + WKR[o + 5]) + L * B * seaRamp((r - tr) / B + 0.5);
+  SK[32] = lap; SK[33] = lw * n + k + x / (dw + m); SK[34] = lw * n + k + 1 + y / (dw + m); SK[35] = lw * SK[55] + st;
+  SK[56] = x; SK[57] = dw; SK[58] = r; SK[59] = m; SK[61] = tr;
+};
+// its middle, hc lengths over the ground, and the way it heads, from the frame of its ground (wkFrame: e1 = (1, gx, 0),
+// N = (-gx, 1, -gz), e2 = e1 x N)
+const wkMid = (a, i, hc) => {
+  const L = a[i + 6], gx = a[i + 4], gz = a[i + 5], l1 = sqrt(1 + gx * gx), e1x = 1 / l1, e1y = gx / l1, l2 = sqrt(1 + gx * gx + gz * gz), nx = -gx / l2, ny = 1 / l2, nz = -gz / l2;
+  const e2x = e1y * nz, e2y = -e1x * nz, e2z = e1x * ny - e1y * nx, cs = cos(SK[2]), sn = sin(SK[2]);
+  SK[16] = a[i] + L * (e1x * SK[0] + e2x * SK[1] + nx * hc); SK[17] = a[i + 1] + L * (e1y * SK[0] + e2y * SK[1] + ny * hc); SK[18] = a[i + 2] + L * (e2z * SK[1] + nz * hc);
+  SK[19] = e1x * cs + e2x * sn; SK[20] = e1y * cs + e2y * sn; SK[21] = e2z * sn;
+};
+// (hlMid, trMid: only where it is and how it heads, which is all the zoo needs. HL_RO of S_HALLU, TR_HC and TR_HD of
+// S_TRILO)
+const hlMid = (a, i, all) => { SK[62] = gustSJ(a[i], a[i + 2], SK[60]); wkMoveAt(a, i, HW, all); wkMid(a, i, HW.hc); };
+const trMid = (a, i, all) => { SK[62] = 0; wkMoveAt(a, i, TW, all); wkMid(a, i, SK[43] === 0 ? TW.hd : TW.hc); };
+const hlMove = (a, i) => {
+  hlMid(a, i, true);
+  const t = SK[60], sd = a[i + 7] - floor(a[i + 7]), cr = sstep(1.1, 1.7, gustJ(a[i], a[i + 2], t));
+  SK[47] = SK[3] + 0.3; wkPoseAt(); const dh = wkTurn(SK[50] - SK[2]);
+  SK[26] = SK[5] * (0.92 + 0.08 * sin(t * 1.3 + sd * 31));
+  SK[27] = 0.2 * sin(t * 0.31 + sd * 9) + 0.1 * sin(t * 0.83 + sd * 23) + 0.24 * SK[5] * sin(t * 1.1 + sd * 17) + 0.6 * (dh < -0.7 ? -0.7 : dh > 0.7 ? 0.7 : dh); SK[28] = cr;
+  SK[29] = 0.09 * SK[23] * sin(SK[24]);
+};
+const trMove = (a, i) => {
+  trMid(a, i, true);
+  const t = SK[60], sd = a[i + 7] - floor(a[i + 7]), e = SK[5], tap = 0.5 + 0.5 * sin(t * 5.6 + sd * 19 + 1.6 - 0.8);
+  SK[26] = e * (0.78 + 0.22 * sin(t * 4.1 + sd * 40));
+  SK[27] = (0.35 + 0.65 * (SK[23] + e)) * (0.2 * sin(t * 1.7 + sd * 31 + 1.3 - 1.6) + 0.08 * sin(t * 2.9 + sd * 7 - 2 - 2.2));
+  SK[28] = e * (0.13 * tap * tap - 0.02) + 0.02 * (1 - e) * sin(t * 1.3 + sd * 17 + 2 - 3);
+  SK[29] = e * (0.04 * sin(t * 2.7 + sd * 13) + 0.02 * sin(t * 4.3 + sd * 29));
+};
+// A walker's zoo place: a line along its body through its middle, as thick as it is wide. It gives way to the viewer
+// as its shader does, along the plane of its ground (wkGive)
 const zooWalker = (a, i, sp) => {
-  wkAt(a, i, sp);
-  const e = sp.line * a[i + 6];
-  ZP[0] = WKP[0] - WKP[3] * e; ZP[1] = WKP[1] - WKP[4] * e; ZP[2] = WKP[2] - WKP[5] * e;
-  ZP[3] = WKP[3] * 2 * e; ZP[4] = WKP[4] * 2 * e; ZP[5] = WKP[5] * 2 * e; ZP[7] = sp.rad * a[i + 6];
+  const L = a[i + 6], e = sp.line * L;
+  ZP[0] = SK[16]; ZP[1] = SK[17]; ZP[2] = SK[18];
+  if (SK[43] !== 0) { ZH[0] = sp.hh * L; ZH[1] = sp.kd * L; zooDodge(1); ZP[1] = SK[17] + a[i + 4] * (ZP[0] - SK[16]) + a[i + 5] * (ZP[2] - SK[18]); }
+  ZP[0] -= SK[19] * e; ZP[1] -= SK[20] * e; ZP[2] -= SK[21] * e;
+  ZP[3] = SK[19] * 2 * e; ZP[4] = SK[20] * 2 * e; ZP[5] = SK[21] * 2 * e; ZP[7] = sp.rad * L;
 };
-const zooHallu = (a, i) => zooWalker(a, i, HW), zooTrilo = (a, i) => zooWalker(a, i, TW);
+const zooHallu = (a, i) => { SK[60] = F[TIME]; hlMid(a, i, false); zooWalker(a, i, HW); }, zooTrilo = (a, i) => { SK[60] = F[TIME]; trMid(a, i, false); zooWalker(a, i, TW); };
+
+// ---------------------------------------------------------------- for the checks
+// tools/motion.mjs (see there for what each part means): the twin of the shader's hlMove or trMove with its clocks, what
+// the round and a step are, and what the pose is worth. feet: its feet are looked at too: fn says in the shader where a
+// place of the mesh is, pts are the places where its feet touch the ground (x, y, z, aux, and how far each is ahead in
+// its step), be the share of a step a foot is on the ground, clock the clock that counts the steps, in o. stands and
+// turns: does the walker stand, does it turn on the spot, at the time of the last call of js
+const wkQa = (move, list, sp, own) => ({
+  list, js: (a, i, t, o) => {
+    SK[60] = t; move(a, i);
+    for (let q = 0; q < 6; q++) o[q] = SK[16 + q];
+    o[6] = SK[29]; o[7] = SK[24] / TAU; o[8] = SK[25]; o[9] = SK[26]; o[10] = SK[27]; o[11] = SK[28]; o[12] = SK[22]; o[13] = SK[30];
+    o[14] = SK[32]; o[15] = SK[33]; o[16] = SK[34]; o[17] = SK[35];
+  },
+  clocks: ['a round ends', 'it stops at a corner', 'it goes on from a corner', 'a step ends'],
+  // (walking straight on at its pace)
+  plain: () => SK[56] > SK[57] + sp.ta && SK[58] > SK[61] + 0.15 && SK[56] < SK[57] + SK[59] - sp.ta,
+  stands: () => SK[56] < SK[57], turns: () => SK[56] >= SK[57] && SK[58] < SK[61],
+  len: (a, i) => { wkOfAt(a, i, sp); return a[i + 6] * SK[42] * WKR[SK[40] + SK[41] * 8 + 5]; }, cruise: (a, i) => { wkOfAt(a, i, sp); return a[i + 6] * SK[52]; },
+  stride: (a, i) => { wkOfAt(a, i, sp); return a[i + 6] * SK[54]; }, corners: (a, i) => { wkOfAt(a, i, sp); return SK[41]; },
+  ...own,
+});
+// (a walker's feet swing 0.03 of its length to either side of where they are at rest, on legs about 0.1 and 0.3 long; mo
+// lifts the front of Hallucigenia, 0.3 long, by 41 degrees and dips the head of the trilobite, 0.33 long, by 7; the
+// feeler of the trilobite is 0.75 long)
+const wkOnly = (K) => { const out = []; for (let i = 0; i < K.data.length; i += 8) if (K.data[i + 3] !== 0) out.push(...K.data.subarray(i, i + 8)); return new Float32Array(out); };
+const hlQa = wkQa(hlMove, () => wkOnly(HALLU), HW, { fn: 'hlMove', tail: 0.03, tailDeg: 20, jaw: 0.3, jawDeg: 41, fin: 0.25, keep: { depth: [44, 48.5] },
+  feet: { fn: 'hlFoot', be: HW.be, clock: 17, pts: Array.from({ length: 14 }, (_, k) => { const p = k >> 1, sx = k & 1 ? 1 : -1; return [sx * HW.xf, 0.007, HW.z0 - p * HW.dz, 63 / 127, p * HW.wave + 0.25 + 0.25 * sx]; }) } });
+const trQa = wkQa(trMove, () => wkOnly(TRILO), TW, { fn: 'trMove', tail: 0.027, tailDeg: 8, jaw: 0.33, jawDeg: 7.5, fin: 0.75, keep: { depth: [44, 48.5] },
+  feet: { fn: 'trFoot', be: TW.be, clock: 17, pts: Array.from({ length: 30 }, (_, k) => { const p = k >> 1, sx = k & 1 ? 1 : -1; return [sx * TXF[p], 0.004, TW.z0 - p * TW.dz, 63 / 127, p * TW.wave]; }) } });
+// tools/turntable.mjs --qa, scene times at or after t for the walker at i: from when it does nothing but walk straight
+// on, for 1.8 s or, where its sides are shorter, as long as the longest of them lets it; when it stops for at least 4 s
+// (3 s for one whose stops are all shorter), and when it begins to turn by more than 50 degrees. at: where it is
+const wkNext = (move, sp, what) => (a, i, t) => {
+  let best = t, most = -1;
+  for (let k = 0, q = t; k < 3 * 9; k++) {
+    SK[60] = q; move(a, i); const go = q + SK[57] - SK[56], end = go + SK[59], at = go + sp.ta + (SK[61] + 0.15) / SK[52], left = end - sp.ta - at, big = SK[61] / sp.rp;
+    const [when, much, enough] = what === 'walk' ? [at, left, 1.8] : what === 'stop' ? [go - SK[57], SK[57], 4] : [go, big, 0.9];
+    if (when >= t) { if (much >= enough) return when; if (much > most) { most = much; best = when; } }
+    q = end + 0.02;
+    // (in a gust Hallucigenia is slower than its clocks say: on until it is at the next corner)
+    for (let g = 0; g < 400; g++) { SK[60] = q; move(a, i); if (SK[56] < 0.5 * SK[57]) break; q += 0.05; }
+  }
+  return best;
+};
+const wkTurnAt = (move) => (a, i, t, o) => { SK[60] = t; move(a, i); for (let q = 0; q < 6; q++) o[q] = SK[16 + q]; o[6] = 1.5 * a[i + 6]; };
 
 // ---------------------------------------------------------------- giving them their places (load-time only)
 // The ground as it is drawn: the triangles of the terrain (T, see buildTerrain in engine/tools.js) within r of x0, z0,
@@ -800,10 +1043,36 @@ function makeWalkers(W, gardens) {
       placed.push([x, z, rb, ra]); made++; if (still) { dug++; heapNets.push(net); }
     }
   };
+  // The last number of the walkers of a list that walk (S_WALK): so far a small whole number + the seed of each. Now the
+  // seed gets its class and its shape. The class: first any, then one after the other takes the one of the five whose
+  // walkers are furthest from it and which none of its three nearest has (nor one whose three nearest it is among),
+  // until nobody changes any more: so near neighbours never have the same (w0 of HW and TW). The shape: one with 5 corners up to 9, the more the further the round reaches. (Two numbers of a round are
+  // rounded to whole ones, in the shader and in the zoo: its steps, and its rounds a second. A shape for which one of
+  // them lies so near the middle between two whole numbers that the two could round it differently is passed over)
+  const route = (sp, list) => {
+    const go = []; for (let i = 0; i < list.length; i += 8) if (list[i + 3] !== 0) go.push(i);
+    const cl = go.map((_, k) => k % 5), d2 = (k, q) => (list[go[k]] - list[go[q]]) ** 2 + (list[go[k] + 2] - list[go[q] + 2]) ** 2;
+    const third = go.map((_, k) => go.map((_, q) => (q === k ? 1e9 : d2(k, q))).sort((a, b) => a - b)[2]);
+    for (let pass = 0, still = false; pass < 60 && !still; pass++) {
+      still = true;
+      go.forEach((_, k) => {
+        const near = [0, 0, 0, 0, 0]; go.forEach((_, q) => { const d = d2(k, q); if (q !== k) near[cl[q]] += d ** -3 + (d <= third[k] || d <= third[q] ? 1e15 : 0); });
+        const best = near.indexOf(min(...near)); if (near[best] < near[cl[k]]) { cl[k] = best; still = false; }
+      });
+    }
+    const one = new Float32Array(8), half = (v) => abs(v - floor(v) - 0.5) < 0.01;
+    go.forEach((i, k) => {
+      const sd = list[i + 7] % 1, nc = floor(seaH(sd, 91.7) * (clamp(5 + floor(7 * abs(list[i + 3]) / list[i + 6]), 5, 9) - 4));
+      one[3] = list[i + 3]; one[6] = list[i + 6];
+      for (let q = 0; q < 6; q++) { one[7] = WK_SH * cl[k] + nc + 5 * ((floor(seaH(sd, 71.3) * 6) + q) % 6) + sd; wkOfAt(one, 0, sp); if (!half(SK[45] / sp.lam) && !half(32768 / SK[51])) break; }
+      list[i + 7] = one[7];
+    });
+  };
   rseed(20);
   const hallus = []; for (const s of hs) fill(HW, s, hallus, 0);
   rseed(21);
   const trilos = []; for (const s of ts) fill(TW, s, trilos, TW.dig);
+  route(HW, hallus); route(TW, trilos);
   HALLU.data = HALLU_SHADOW.data = new Float32Array(hallus); TRILO.data = TRILO_SHADOW.data = new Float32Array(trilos);
   // The mud round each trilobite that lies dug in: a low, uneven heap. It follows an egg-shaped line a little inside
   // the outline of the shield (E: how far from that line each ring is, in lengths). Inside that line it is level and

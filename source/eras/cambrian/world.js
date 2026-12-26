@@ -20,14 +20,17 @@ const THICKETS = [[46.5, -38, 7], [47, -52, 5], [57.6, 4, 6], [61, -12, 5], [45,
 
 // The gardens (scale.md, stage 3). Animals of a few centimetres cannot fill a world of 200 m: the life is gathered in
 // gardens a few metres across, with bare mud between them. Each garden, in metres: where its patch of tulip animals
-// is, how far it reaches and how many stand in it; its patch of algae; the swarm of Marrella (the middle of its round
-// and how wide it is); the shoal of Metaspriggina (x, height over the mud, z of its middle, half its length along z;
-// a shoal follows the line of the wall, so only the gardens near the wall have one); the jellyfish (middle, height
-// over the mud, how far they spread, how many); the Opabinias (the middle of the round each one makes, how wide it
-// is, which way round, where on it the animal starts, a seed); the Anomalocaris (middle of its round, height over
-// the mud, half its length, its speed in metres a second, where on its round it is at the start, a seed). The
-// Anomalocaris swims round the patch of tulip animals, just above them: seen beside them, at their depth, it reads as
-// long as it is (in front of them it looks like a giant). Where a garden lies at a fallen block (BLOCKS in
+// is, how far it reaches and how many stand in it; its patch of algae; the swarm of Marrella (where it is 40 s after
+// the start, on its ring of SEA_WAYS.marrella in swimmers.js, and how far it spreads from its middle); the shoal
+// of Metaspriggina (which of the routes of SEA_WAYS.metaspriggina it swims, x and z of where it is 25 s after the
+// start, its seed: chosen so that no fish comes nearer than 7 cm to the tulip animals under it; only the gardens near the wall have one); the jellyfish (middle, height
+// over the mud, how far they spread, how many); the Opabinias (which of the paths of SEA_WAYS.opabinia in
+// swimmers.js each one swims, where on it the animal is at the start, from 0 to 1, a seed); the Anomalocaris (which
+// of the paths of SEA_WAYS.anomalocaris it swims, how high over the mud it cruises, where on the path it is at the
+// start, a seed; `was`: the round one of them swam before stage B, x, z, width, seed, see the tulip animals in
+// makeWorld). The Anomalocaris comes over the patch of tulip animals low, just above them: seen beside them, at
+// their depth, it reads as long as it is (in front of them it looks like a giant), and then swims on, out over the
+// mud or to the next garden (its routes: AN_ROUTES in swimmers.js). Where a garden lies at a fallen block (BLOCKS in
 // floor.js, named by its z), sponges grow on the block's face that looks at the garden: between the angles `side`
 // (seen from the middle of the block), searched for from `from` metres out, `sponges` of them. And the walkers
 // (walkers.js): hallu and trilo, each x, z, radius, how many.
@@ -39,10 +42,10 @@ const GARDENS = [
     tx: 36.9, tz: -32.4, tr: 1.0, tulips: 380,
     ax: 37.4, az: -34.3, ar: 0.45,
     mx: 35.9, mz: -34.0, mr: 0.45,
-    fish: [36.6, 0.5, -32.6, 0.8],
+    fish: [0, 36.6, -32.6, 0.21],
     bells: [36.8, 1.25, -32.8, 0.65, 4],
-    opab: [[35.6, -32.8, 0.3, 1, 0.4, 0.13], [36.3, -34.9, 0.25, -1, 2, 0.57], [35.4, -31.4, 0.28, -1, 4.1, 0.79]],
-    hunter: [36.95, 0.55, -32.3, 0.95, 0.11, 4.6, 0.4571],
+    opab: [[0, 0.064, 0.13], [1, 0.318, 0.57], [2, 0.653, 0.79]],
+    hunter: [0, 0.55, 0, 0.4571],
     block: -31, side: [1.9, 4.4], from: 3.5, sponges: 60,
     hallu: [38.05, -29.75, 0.45, 30], trilo: [37.3, -30.7, 0.85, 50],
   },
@@ -52,10 +55,10 @@ const GARDENS = [
     tx: 51.3, tz: 3.5, tr: 1.1, tulips: 420,
     ax: 49.0, az: 2.6, ar: 0.5,
     mx: 51.2, mz: 1.2, mr: 0.45,
-    fish: [51.0, 0.5, 3.3, 0.8],
+    fish: [1, 51.6, 3.0, 0.44],
     bells: [51.2, 1.3, 3.6, 0.7, 4],
-    opab: [[49.7, 4.9, 0.3, -1, 1.0, 0.21], [50.0, 0.6, 0.25, 1, 3.0, 0.66]],
-    hunter: [51.3, 0.55, 3.5, 1.0, -0.11, 1.3, 0.2571],
+    opab: [[3, 0.159, 0.21], [4, 0.477, 0.66]],
+    hunter: [1, 0.5, 0, 0.2571],
     block: 4, side: [2.0, 4.4], from: 6, sponges: 70,
     hallu: [55.2, 3.6, 0.45, 30],
   },
@@ -66,8 +69,8 @@ const GARDENS = [
     ax: -11.6, az: -96.2, ar: 0.55,
     mx: -13.0, mz: -95.2, mr: 0.45,
     bells: [-11.5, 1.3, -94.4, 0.75, 5],
-    opab: [[-12.75, -93.8, 0.3, 1, 0.7, 0.34], [-13.0, -96.3, 0.25, -1, 2.4, 0.48], [-12.3, -92.25, 0.28, 1, 4.4, 0.92]],
-    hunter: [-11.2, 0.55, -94.0, 1.25, 0.11, 4.6, 0.7143],
+    opab: [[5, 0.111, 0.34], [6, 0.382, 0.48], [7, 0.7, 0.92]], was: [-12.75, -93.8, 0.3, 0.34],
+    hunter: [2, 0.55, 0, 0.7143],
     trilo: [-9.7, -92.0, 0.85, 50],
   },
   // 4, on a low, level swell of the plain, where the flight comes down and ends
@@ -76,8 +79,8 @@ const GARDENS = [
     ax: 13.1, az: -24.7, ar: 0.5,
     mx: 11.2, mz: -23.0, mr: 0.45,
     bells: [12.8, 1.3, -22.9, 0.7, 4],
-    opab: [[11.6, -21.1, 0.28, -1, 1.6, 0.27], [11.8, -25.1, 0.25, 1, 5.0, 0.61]],
-    hunter: [13.0, 0.55, -22.5, 1.15, -0.11, 2.0, 0.8571],
+    opab: [[8, 0.255, 0.27], [9, 0.796, 0.61]],
+    hunter: [3, 0.55, 0, 0.8571],
     trilo: [14.3, -20.3, 0.85, 50],
   },
 ];
@@ -212,8 +215,13 @@ function makeWorld(W) {
   GARDENS.forEach((G, gi) => {
     rseed(11 + gi);
     // tulip animals: a dense patch, thinner towards its ragged rim, none closer than 4.5 cm to another, none on the
-    // rounds of the garden's Opabinias and none under the camera of a test pose
-    const near = [], glanes = G.opab.flatMap(([x, z, R, , , sd]) => Array.from({ length: 120 }, (_, k) => opAt(x, z, R, sd, k / 120 * TAU)));
+    // paths of the garden's Opabinias and none under the camera of a test pose.
+    // (A tulip animal that would stand on such a path is left out, but counted as if it stood there: so the loop
+    // draws as many random numbers as before stage B, and all that the garden scatters after its tulip animals,
+    // sponges, algae, swarm, shoal and jellyfish, stays exactly where it was. For the same reason the one old round of
+    // an Opabinia that crossed a patch is still kept clear: `was` of garden 3)
+    const near = [], lanes = G.opab.flatMap(([k]) => seaLane(SEA_WAYS.opabinia[k], 0.025));
+    const glanes = G.was ? Array.from({ length: 120 }, (_, k) => { const ta = k / 120 * TAU, r = G.was[2] * (1 + 0.18 * sin(3 * ta + G.was[3] * 6.3)); return [G.was[0] + r * cos(ta), G.was[1] + 0.8 * r * sin(ta)]; }) : [];
     for (let i = 0, n = 0; i < 20 * G.tulips && n < G.tulips; i++) {
       const a = rnd() * TAU, r = sqrt(rnd()) * G.tr, x = G.tx + cos(a) * r, z = G.tz + sin(a) * r, keepIt = rnd() < sstep(1.08, 0.6, r / G.tr + 0.5 * (fbm(x * 2.5, 4, z * 2.5, 2) - 0.5));
       // (sw, the last number of its instance: below 0, so the current bends it, and how soft it is, from -2 for the
@@ -222,6 +230,7 @@ function makeWorld(W) {
       if (!keepIt || near.some((p) => hypot(x - p[0], z - p[1]) < 0.045) || glanes.some((p) => hypot(x - p[0], z - p[1]) < 0.04) || nearPose(x, z, 0.6)) continue;
       const y = gyExact(x, z); if (grad(x, y, z)[1] < 0.9) continue;
       near.push([x, z]); n++;
+      if (lanes.some((p) => hypot(x - p[0], z - p[1]) < 0.04)) continue;
       TULIP[sd * 3 | 0].at[cellOf(x, z)].push(x, y - 0.04 * TS, z, sc, q[0], q[1], q[2], q[3], 2, sd, 2 / TS, sw);
       piece('siphusauctum', [x, y, z], q, [0, 0, 0], [0, 4 * sc, 0], 2, 0.4 * TS);
     }
@@ -263,12 +272,29 @@ function makeWorld(W) {
     place('algae', G.ax, ay + 0.01, G.az, G.ax, ay + 0.01, G.az, 1, G.ar);
     // the swimmers of the garden
     const gy0 = gyExact(G.tx, G.tz);
-    swarms.push(G.mx, 0, G.mz, G.mr, 0, 0.04 / G.mr, 0.025, 0.91);
-    for (let i = 160; i > 0; i--) marrellas.push(G.mx, 0, G.mz, G.mr, rnd(), 0.04 / G.mr, rr(0.017, 0.025), 0.91);
+    // (the swarm of Marrella drifts round a ring of SEA_WAYS.marrella. It begins 40 s before the point of that ring
+    // that is nearest to where the swarm was before stage C, mx and mz of the garden: in front of a test pose where
+    // there is one. Its instances: see mrMove in swimmers_marrella.js)
+    const mw = SEA_WAYS.marrella[gi], ml = seaLane(mw, 0.05); let mk = 0;
+    ml.forEach((p, k) => { if (hypot(p[0] - G.mx, p[1] - G.mz) < hypot(ml[mk][0] - G.mx, ml[mk][1] - G.mz)) mk = k; });
+    const mat = fract(mk / ml.length - 40 / mw.T + 1), msd = 0.13 + 0.21 * gi;
+    swarms.push(mw.o, mw.n, 1 / mw.T, mat, 0, msd, 0.025, G.mr);
+    for (let i = 160; i > 0; i--) marrellas.push(mw.o, mw.n, 1 / mw.T, mat, rnd(), msd, rr(0.017, 0.025), G.mr);
+    // (the shoal of Metaspriggina swims a route of SEA_WAYS.metaspriggina. It begins 25 s before the point of that
+    // route that is nearest to where the shoal was before stage C. Its instances: see msMove in
+    // swimmers_metaspriggina.js. The tail of each fish beats a whole number of times in a round, so the beat does not
+    // jump where a round ends: one for every MS_ST body lengths, as near as that comes, and no two fish of a shoal the
+    // same number, so no two keep in step)
     if (G.fish) {
-      const [fx, fh, fz, fl] = G.fish, fD = wallX(fz) - fx;
-      shoals.push(fD, gyExact(fx, fz) + fh, fz, fl, 0, -0.09 / fl, 0.06, 0.62);
-      for (let i = 0; i < 30; i++) fishes.push(fD, gyExact(fx, fz) + fh, fz, fl, rnd(), -0.09 / fl, rr(0.055, 0.0625), 0.62);
+      const [fk, fx, fz, fsd] = G.fish, fw = SEA_WAYS.metaspriggina[fk], fl = seaLane(fw, 0.05), beats = []; let fn = 0;
+      fl.forEach((p, k) => { if (hypot(p[0] - fx, p[1] - fz) < hypot(fl[fn][0] - fx, fl[fn][1] - fz)) fn = k; });
+      const fat = fract(fn / fl.length - 25 / fw.T + 1);
+      shoals.push(fw.o, fw.n, 1 / fw.T, fat, 0, 0, 0.06, fsd);
+      for (let i = 0; i < 30; i++) {
+        const sd = rnd(), sz = rr(0.055, 0.0625); let nb = round(fw.len / (MS_ST * sz));
+        while (beats.includes(nb)) nb++;
+        beats.push(nb); fishes.push(fw.o, fw.n, 1 / fw.T, fat, sd, nb, sz, fsd);
+      }
     }
     const [jx, jh, jz, jr, jn] = G.bells, first = medusas.length;
     for (let i = 0, tries = 0; i < jn && tries < 400; tries++) {
@@ -276,9 +302,11 @@ function makeWorld(W) {
       let free = true; for (let k = first; k < medusas.length; k += 8) if (hypot(px - medusas[k], pz - medusas[k + 2]) < 0.3) free = false;
       if (free) { medusas.push(px, py, pz, rr(0.015, 0.035), rnd() * TAU, rr(1.9, 2.5), rr(0.18, 0.2), rnd()); i++; }
     }
-    for (const [x, z, R, dir, at, sd] of G.opab) opabinias.push(x, 0.025 + 0.008 * sd, z, R, at, dir * 0.0225 / R, 0.064 + 0.006 * fract(sd * 5), sd);
-    const [hx, hh, hz, hR, hv, hat, hsd] = G.hunter;
-    hunters.push(hx, gyExact(hx, hz) + hh, hz, hR, hat, hv / hR, 0.38, hsd);
+    // (their instances: see opMove and anMove in their files. The beats of the flaps in a round are a whole number,
+    // so the beat does not jump where a round ends: one for every OP_ST, AN_ST body lengths, as near as that comes)
+    for (const [k, at, sd] of G.opab) { const w = SEA_WAYS.opabinia[k], sz = 0.064 + 0.006 * fract(sd * 5); opabinias.push(w.o, w.n, OP_VL / w.T, at, sd, round(w.len / (OP_ST * sz)), sz, 0.025 + 0.008 * sd); }
+    const [hk, hh, hat, hsd] = G.hunter, hw = SEA_WAYS.anomalocaris[hk];
+    hunters.push(hw.o, hw.n, 1 / hw.T, hat, hsd, round(hw.len / (AN_ST * 0.38)), 0.38, hh);
   });
   MARRELLA.data = new Float32Array(marrellas); METASPRIGGINA.data = new Float32Array(fishes); MEDUSA.data = new Float32Array(medusas);
   OPABINIA.data = new Float32Array(opabinias); ANOMALOCARIS.data = new Float32Array(hunters);

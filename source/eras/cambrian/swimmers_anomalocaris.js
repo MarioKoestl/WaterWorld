@@ -37,6 +37,12 @@
 // the arms come out from under the front of the head (how far under the middle of the body, how far ahead of it): from
 // there on the shader curls them. ANL: how long they are
 const ANF = 0.17, AND = 0.15, ANY = 0.022, ANZ = 0.47, ANL = 0.32;
+// Its dash (anMove in the shaders, estimates all): AN_DA, how many times its pace it gains at the peak; AN_DT, the
+// seconds to that peak; AN_DD, the seconds of plain swimming a whole dash sets it ahead (AN_DA e AN_DT, to four
+// places: the shader and its twin take the same number). AN_LOW: how high over the mud it searches, in metres (the
+// tulip animals under it stand 0.2 high). AN_ST: the body lengths it swims with one beat of its flaps (before stage B
+// a beat took 2.62 s at 0.11 m/s)
+const AN_DA = 4, AN_DT = 0.7, AN_DD = 7.6112, AN_LOW = 0.36, AN_ST = 0.76;
 // AN_Z0, AN_DZ: where the first pair of flaps of the trunk is, and how far it is from one pair to the next (the length
 // of a segment). AN_HY: how high on the flank the flaps grow; AN_HK: how far out, as a share of the body's half width
 // (the line they beat about: the shader finds it with anWd). AN_SW, AN_PT: how far they are swept back, and how much
@@ -207,66 +213,140 @@ fn anHex(p: vec2f) -> vec2f {
   let a = p - r * floor(p / r) - h; let b = p - h - r * floor((p - h) / r) - h;
   return select(b, a, dot(a, a) < dot(b, b));
 }
-// Instance: a = the middle of its path and half the length of that path (w), b = where on it the animal starts, its
-// speed (rad/s, the sign is the direction), the length of its body, a seed.
-// The path is an oval lying along z, as wide as the seed says (anK): at least 0.7 times as wide as long, or its
-// turns would be tighter than the animal can bend. Every vertex of the trunk sits its own z further along the path,
-// so the body follows it like a train on rails and bends through the turns. Head and arms do not: they are stiff
-// and point where the neck points, and so does the tail fan behind the last segment. anK, anP and anT are repeated
-// in zooAnomalocaris below: change one, change the other
-fn anK(sd: f32) -> f32 { return .7 + .3 * fract(sd * 7.); }
-fn anP(ta: f32, a: vec4f, sd: f32) -> vec3f { return a.xyz + vec3f(a.w * anK(sd) * sin(ta), 1.6 * TSC * sin(2. * ta + sd * 6.3), a.w * cos(ta)); }
-fn anT(ta: f32, a: vec4f, sd: f32) -> vec3f { return vec3f(a.w * anK(sd) * cos(ta), 3.2 * TSC * cos(2. * ta + sd * 6.3), -a.w * sin(ta)); }
+// Instance: a.x = where its path begins in SEA_P (swimmers.js), a.y = how many points that path has, a.z = the rounds
+// it swims a second at its nominal pace, a.w = where on its round it is at time 0 (0 to 1). b.x = seed, b.y = how
+// often its flaps beat in a round (a whole number), b.z = length in metres, b.w = how high over the mud it cruises.
+
+// What the animal is doing at a moment: where it is and how it holds itself (docs/briefs/cambrian-life.md, stage B;
+// every number is an estimate: nothing is known of how Anomalocaris swam or hunted). vsAnomalocaris draws that.
+// anMove in JavaScript, below the shaders, is its twin for the zoo and for the checks: change one, change the other
+// (node tools/motion.mjs cambrian says whether the two agree).
+// p: its middle, with the height over the mud as y (the mud itself is added by whoever draws it); T: the way it
+// swims, without the slope of the mud; kl: how sharply its path turns, per body length (+ toward its +x side); vr:
+// its speed against its nominal pace; bp: the phase of the beat of its flaps; amp: how wide they beat; mo: how far
+// the arms are curled to the mouth; fin.x: how far they are spread, fin.y: how far they reach forward; rb: its bank;
+// bd: the metres it has swum; se: how much it searches (0 to 1)
+const AN_V = ${anNum(AN_V)}; const AN_DA = ${anNum(AN_DA)}; const AN_DT = ${anNum(AN_DT)}; const AN_DD = ${anNum(AN_DD)}; const AN_LOW = ${anNum(AN_LOW)};
+struct AnMove { p: vec3f, T: vec3f, kl: f32, vr: f32, bp: f32, amp: f32, mo: f32, fin: vec2f, rb: f32, bd: f32, se: f32 }
+fn anMove(a: vec4f, b: vec4f, t: f32) -> AnMove {
+  var m: AnMove;
+  let s = b.x; let n = a.y; let o = i32(a.x);
+  // ---- a dash: every 40 to 90 s it surges, up to five times as fast at its peak 0.7 s in, and glides out of it. tau:
+  // seconds since the dash began (below 0 before it). The surge is x e^(1-x) with x = tau / 0.7, the way it gains
+  // the integral of that: at the end of a cycle nothing of it is left, the dash has set it AN_DD seconds ahead.
+  // (The cycles a second, kc, are a whole number of 4096ths: the same number in the shader and in the zoo, and
+  // seaTurns counts with it for hours without loss. lp: how far into this cycle, lk: which cycle. Cycles of 60 to 69 s,
+  // the dash at a place in each that changes from cycle to cycle)
+  let kc = (59. + floor(seaH(s, 2.5) * 10.)) / 4096.; let per = 1. / kc; let lf = seaH(s, 2.9);
+  let lp = fract(seaTurns(t, kc, 4096.) + lf); let lk = round(t * kc + lf - lp);
+  let tau = (lp - .1 - .3 * seaScat(lk, s)) * per;
+  let x = max(tau, 0.) / AN_DT; let ex = exp(0. - x);
+  let dS = AN_DD * (1. - (1. + x) * ex);
+  let push = ss(0., .25, tau) * (1. - ss(1.3, 1.8, tau));
+  let gl = ss(1.5, 2., tau) * (1. - ss(4.2, 5.6, tau));
+  // ---- cruising: its speed swells and ebbs slowly (two waves, 14 and 7 %, its own for each animal). dW: the
+  // seconds that has set it ahead
+  let f1 = .05 + .02 * seaH(s, 7.31); let f2 = .13 + .04 * seaH(s, 3.17);
+  let q1 = f1 * t + 6.3 * seaH(s, 5.13); let q2 = f2 * t + 6.3 * seaH(s, 9.71);
+  let dW = .14 / f1 * sin(q1) + .07 / f2 * sin(q2);
+  // ---- where on its path. The path is a table (seaPath): its points lie at equal steps of the time, so the legs
+  // between two gardens are swum faster and a place it searches slowly. lap: the rounds so far, without the whole
+  // ones
+  let lap = seaTurns(t, a.z, 131072.) + fract(lk * (AN_DD * a.z)) + (dS + dW) * a.z + a.w;
+  let lr = fract(lap); let pt = seaPath(o, n, lr * n);
+  let Lt = SEA_P[o + i32(n)].z - SEA_P[o].z; let Lf = pt.p.z / Lt; let dl = length(pt.d.xy);
+  // ---- how high over the mud: in long waves along its way (about 9 m long, and half that), and low where it
+  // searches. dh: how that changes along the path, for the slope of its body: the head leads
+  let se = pt.p.w; let nw = max(round(Lt / 9.), 1.);
+  let w1 = TAU * nw * Lf + 6.3 * seaH(s, 3.1); let w2 = TAU * (2. * nw + 1.) * Lf + 6.3 * seaH(s, 9.7);
+  let hw = b.w * (1. + .22 * sin(w1) + .1 * sin(w2));
+  let dh = (AN_LOW - hw) * pt.d.w + (1. - se) * b.w * TAU / Lt * pt.d.z * (.22 * nw * cos(w1) + .1 * (2. * nw + 1.) * cos(w2));
+  m.p = vec3f(pt.p.x, mix(hw, AN_LOW, se), pt.p.y);
+  m.T = normalize(vec3f(pt.d.x, dh, pt.d.y));
+  m.kl = clamp((pt.c.x * pt.d.y - pt.c.y * pt.d.x) / (dl * dl * dl) * b.z, -.6, .6);
+  m.vr = dl * n * a.z * (1. + .14 * cos(q1) + .07 * cos(q2) + AN_DA * x * exp(1. - x)) / AN_V;
+  m.bd = Lt * round(t * a.z + lk * (AN_DD * a.z) + (dS + dW) * a.z + a.w - lr) + pt.p.z;
+  // ---- the flaps: one beat for every 0.76 body lengths swum (b.y beats to a round: the beat is counted in the
+  // metres of the path, so it is fast in a dash and slow where the animal searches). Wider in the push of a dash,
+  // nearly still in the glide after it
+  m.bp = TAU * fract(b.y * Lf + s * 2.385);
+  m.amp = (.7 + .3 * min(m.vr, 2.)) * (1. + .4 * push) * (1. - .88 * gl);
+  // ---- the arms. Before a dash they reach forward and spread, in its push they close and curl to the mouth, and
+  // stay there while it glides. Where it searches they reach forward and open
+  let open = ss(-.5, .05, tau) * (1. - ss(.4, .75, tau));
+  let rch = ss(-.6, -.1, tau) * (1. - ss(.45, .8, tau));
+  let sa = ss(.45, 1., se);
+  m.mo = ss(.45, .95, tau) * (1. - ss(3.4, 5.2, tau));
+  m.fin = vec2f(1. - (1. - open) * (1. - .6 * sa), 1. - (1. - rch) * (1. - .8 * sa));
+  m.se = se;
+  // it banks into its turns, more the faster it is
+  m.rb = clamp(.6 * m.kl * min(m.vr, 1.6), -.3, .3);
+  return m;
+}
 @vertex fn vsAnomalocaris(i: VI) -> VO {
   var o: VO;
-  let t = g.cam.w; let sz = i.b.z; let sd = i.b.w; let dir = sign(i.b.y); let au = i.n.w;
+  let t = g.cam.w; let sz = i.b.z; let sd = i.b.x; let au = i.n.w;
+  let m = anMove(i.a, i.b, t);
   var l = i.p; var n = i.n.xyz; let sgn = select(-1., 1., l.x > 0.);
   // The flaps beat up and down about the line along the flank that they grow from (aux .012 to .52). How far a
   // place is in its beat depends only on where it is, not on which flap it belongs to: a wave that runs back along
   // the body, the tips trailing, and where two flaps lie over one another they move as one. So a row of them works
-  // as one fin
+  // as one fin. In a turn the row on the outside beats wider, the one on the inside less
   let fl = step(.012, au) * step(au, .52); let hx = AN_HK * anWd(l.z); let hv = vec2f(abs(l.x) - hx, l.y - AN_HY);
-  let th = .34 * sin(t * 2.4 + l.z * 8. + sd * 20. - length(hv) * 6.5) * ss(0., .025, hv.x) * fl;
+  let th = .34 * min(m.amp * (1. - clamp(1.5 * m.kl, -.5, .5) * sgn), 1.9) * sin(m.bp + l.z * 8. - length(hv) * 6.5) * ss(0., .025, hv.x) * fl;
   var ct = cos(th); var st = sin(th); var nx = sgn * n.x;
   l = vec3f(sgn * (hx + hv.x * ct - hv.y * st), AN_HY + hv.x * st + hv.y * ct, l.z);
   n = vec3f(sgn * (nx * ct - n.y * st), nx * st + n.y * ct, n.z);
   // the blades of the tail fan open and close a little with that wave (aux -.42 to -.19), the one in the middle not
   let tf = step(-.42, au) * step(au, -.19);
-  let fa = (.1 * sin(t * 2.4 + l.z * 8. + sd * 20.) + .06 * sin(t * .7 + sd * 5.)) * ss(.004, .04, abs(l.x)) * tf;
+  let fa = (.1 * min(m.amp, 1.5) * sin(m.bp + l.z * 8.) + .06 * sin(t * .7 + sd * 5.)) * ss(.004, .04, abs(l.x)) * tf;
   ct = cos(fa); st = sin(fa); nx = sgn * n.x; let fv = vec2f(abs(l.x), l.y - .008);
   l = vec3f(sgn * (fv.x * ct - fv.y * st), .008 + fv.x * st + fv.y * ct, l.z);
   n = vec3f(sgn * (nx * ct - n.y * st), nx * st + n.y * ct, n.z);
-  // the eyes look about: each stalk turns a little forward and back about its foot (aux below -.7)
-  let ea = .14 * sin(t * .45 + sd * 13. + sgn * 1.3) * step(au, -.7);
+  // the eyes look about: each stalk turns a little forward and back about its foot (aux below -.7), further and
+  // quicker where the animal searches
+  let ea = (.14 * sin(t * .45 + sd * 13. + sgn * 1.3) + .2 * ss(.4, 1., m.se) * sin(t * 1.3 + sd * 7. + sgn * 2.1)) * step(au, -.7);
   ct = cos(ea); st = sin(ea); nx = sgn * n.x; let ev = vec2f(abs(l.x) - .055, l.z - .352);
   l = vec3f(sgn * (.055 + ev.x * ct - ev.y * st), l.y, .352 + ev.x * st + ev.y * ct);
   n = vec3f(sgn * (nx * ct - n.z * st), n.y, nx * st + n.z * ct);
   // The arms curl down and under and stretch again, slowly and nearly together, and open and close sideways (aux
   // above .55; in the mesh they point straight ahead, and bend from where they leave the head). They curl more
-  // tightly towards their tips: the bend at d along an arm is k0 + 2 k1 d, and its middle line is summed up in steps
+  // tightly towards their tips: the bend at d along an arm is k0 + 2 k1 d, and its middle line is summed up in steps.
+  // What the animal is doing goes over that slow flexing: reaching forward (fin.y) stretches them, spreading (fin.x)
+  // opens them, and a catch (mo) closes them and curls them under to the mouth
   let ar = step(.55, au); let d = max(l.z - AN_ZA, 0.) * ar;
-  let cu = .5 + .5 * sin(t * .6 + sd * 9. + sgn * .3); let k0 = mix(.8, 2.8, cu); let k1 = mix(2., 12., cu);
+  let cu = mix((.5 + .5 * sin(t * .6 + sd * 9. + sgn * .3)) * (1. - .85 * m.fin.y), 1., m.mo);
+  let k0 = mix(.8, 2.8, cu) + 1.4 * m.mo; let k1 = mix(2., 12., cu);
   var cl = vec2f(0.); let ds = d / 8.;
   for (var q = 0; q < 8; q++) { let dm = (f32(q) + .5) * ds; let ph = k0 * dm + k1 * dm * dm; cl += vec2f(-sin(ph), cos(ph)) * ds; }
   let an = k0 * d + k1 * d * d; let oy = l.y + AN_YA;
-  let bent = vec3f(l.x + sgn * d * (.05 + .05 * sin(t * .37 + sd * 5.)), cl.x + oy * cos(an) - AN_YA, AN_ZA + min(l.z - AN_ZA, 0.) + cl.y + oy * sin(an));
+  let spr = mix(.05 + .05 * sin(t * .37 + sd * 5.), .26, m.fin.x) * (1. - .8 * m.mo);
+  let bent = vec3f(l.x + sgn * d * spr, cl.x + oy * cos(an) - AN_YA, AN_ZA + min(l.z - AN_ZA, 0.) + cl.y + oy * sin(an));
   l = mix(l, bent, ar);
   n = mix(n, vec3f(n.x, n.y * cos(an) - n.z * sin(an), n.y * sin(an) + n.z * cos(an)), ar);
+  // ---- its own frame: T the way it swims, S its +x side, Up its back. Its path lies over the mud: the height of
+  // the mud under its middle and the slope of the mud under its length come from the formula of the floor (ground)
+  let p0 = m.p.xz; let hT = normalize(m.T.xz); let hl = length(m.T.xz);
+  let gs = (ground(p0 + hT * (.5 * sz)) - ground(p0 - hT * (.5 * sz))) / sz;
+  let T = normalize(vec3f(m.T.x, m.T.y + gs * hl, m.T.z));
+  let S0 = normalize(cross(vec3f(0., 1., 0.), T)); let U0 = cross(T, S0);
+  // (banked into the turn)
+  let S = S0 * cos(m.rb) - U0 * sin(m.rb); let Up = U0 * cos(m.rb) + S0 * sin(m.rb);
+  let c0 = vec3f(p0.x, ground(p0) + m.p.y, p0.y);
   // It gives way to the viewer: where its middle line would pass the camera closer than gr (a little more than half
   // its length, and twice the near plane), all of it moves aside, or down if the camera is right in its way, and it
   // begins to before it is there. (zooAnomalocaris has the same)
-  let ta0 = t * i.b.y + i.b.x; let zr = clamp(l.z, -.45, .3); let gr = .45 * sz + 2. * g.fwd.w;
-  let cv = g.cam.xyz - anP(ta0, i.a, sd); let T0 = normalize(anT(ta0, i.a, sd)); let al = dot(cv, T0); let lat = cv - T0 * al;
+  let gr = .45 * sz + 2. * g.fwd.w;
+  let cv = g.cam.xyz - c0; let al = dot(cv, T); let lat = cv - T * al;
   let give = normalize(lat + vec3f(0., .12 * gr, 0.)) * (-.7 * gr * (1. - ss(0., gr, length(lat))) * (1. - ss(.7 * sz, 1.4 * sz + 2. * gr, abs(al))));
-  // onto the path, banked into the turn
-  let ta = ta0 + dir * zr * sz / length(anT(ta0, i.a, sd));
-  let T = normalize(anT(ta, i.a, sd)) * dir;
-  var S = normalize(cross(vec3f(0., 1., 0.), T)); var Up = cross(T, S);
-  let bank = .12 * dir;
-  let S2 = S * cos(bank) - Up * sin(bank); Up = Up * cos(bank) + S * sin(bank); S = S2;
-  let w = anP(ta, i.a, sd) + give + (S * l.x + Up * l.y + T * (l.z - zr)) * sz;
+  // The trunk bends into the turn as an arc that keeps its length (kl: the turn of the path over one body length).
+  // Head and arms do not bend: they are stiff and point where the neck points, and so does the tail fan behind the
+  // last segment
+  let zr = clamp(l.z, -.45, .3); let pa = m.kl * zr; let cp = cos(pa); let sp = sin(pa);
+  let Tb = T * cp + S * sp; let Sb = S * cp - T * sp;
+  let w = c0 + give + (S * (.5 * zr * pa * (1. - pa * pa / 12.)) + T * (zr * (1. - pa * pa / 6.)) + Sb * l.x + Up * l.y + Tb * (l.z - zr)) * sz;
   // (the fragment shader needs the length too: it travels with the seed, as whole millimetres)
-  o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = S * n.x + Up * n.y + T * n.z; o.op = i.p; o.sd = floor(sz * 1000.) + fract(sd); o.lt = au;
+  o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = Sb * n.x + Up * n.y + Tb * n.z; o.op = i.p; o.sd = floor(sz * 1000.) + fract(sd); o.lt = au;
   return o;
 }
 // The skin. Colours are free: no fossil shows them. Brick red to orange, so that it is the one warm, strong colour
@@ -377,19 +457,95 @@ fn anT(ta: f32, a: vec4f, sd: f32) -> vec3f { return vec3f(a.w * anK(sd) * cos(t
   return fin(fog(c, i.wp, zn));
 }
 `;
-// Anomalocaris: anK, anP and anT of vsAnomalocaris. A line from the end of the body to the front of the head, which
-// are half its length along the path to either side of its middle. It gives way to the viewer as its shader does
+// ---------------------------------------------------------------- zoo
+// Where an Anomalocaris is and what it does: anMove of the shader, step for step (change one, change the other; node
+// tools/motion.mjs cambrian says whether the two agree). For the animal at i in the list a, at the scene time SK[60],
+// into SK (swimmers.js): 16..18 its middle (17: its height over the mud), 19..21 the way it swims, 22 kl, 23 vr, 24
+// bp, 25 amp, 26 mo, 27 and 28 fin, 29 rb, 30 bd, 31 se. And for the checks its clocks: 32 the cycles of the dash, 33
+// seconds since its dash began, 34 the beats of its flaps, 35 where on the path (in points, with the rounds), 36 the
+// rounds of the path. (The time comes in SK[60], not as an argument. Nothing here allocates)
+const anMove = (a, i) => {
+  SK[63] = 0;
+  const t = SK[60], o = a[i] | 0, n = a[i + 1], kr = a[i + 2], s = a[i + 4], N = a[i + 5], sz = a[i + 6], hc = a[i + 7];
+  const kc = (59 + floor(Math.fround(seaH(s, 2.5) * 10))) / 4096, per = 1 / kc, lc = t * kc + seaH(s, 2.9), lk = floor(lc);
+  const tau = (lc - lk - 0.1 - 0.3 * seaScat(lk, s)) * per, x = (tau > 0 ? tau : 0) / AN_DT, dS = AN_DD * (1 - (1 + x) * exp(-x));
+  const push = sstep(0, 0.25, tau) * (1 - sstep(1.3, 1.8, tau)), gl = sstep(1.5, 2, tau) * (1 - sstep(4.2, 5.6, tau));
+  const f1 = Math.fround(0.05 + 0.02 * seaH(s, 7.31)), f2 = Math.fround(0.13 + 0.04 * seaH(s, 3.17));
+  const q1 = f1 * t + 6.3 * seaH(s, 5.13), q2 = f2 * t + 6.3 * seaH(s, 9.71), dW = 0.14 / f1 * sin(q1) + 0.07 / f2 * sin(q2);
+  const lap = t * kr + lk * Math.fround(AN_DD * kr) + (dS + dW) * kr + a[i + 3], lw = floor(lap);
+  SK[12] = (lap - lw) * n; seaAt(o, n | 0);
+  const Lt = Math.fround(SEA_P[(o + n) * 4 + 2] - SEA_P[o * 4 + 2]), Lf = SK[2] / Lt, dl = sqrt(SK[4] * SK[4] + SK[5] * SK[5]);
+  const se = SK[3], nr = round(Lt / 9), nw = nr > 1 ? nr : 1, w1 = TAU * nw * Lf + 6.3 * seaH(s, 3.1), w2 = TAU * (2 * nw + 1) * Lf + 6.3 * seaH(s, 9.7);
+  const hw = hc * (1 + 0.22 * sin(w1) + 0.1 * sin(w2));
+  const dh = (AN_LOW - hw) * SK[7] + (1 - se) * hc * TAU / Lt * SK[6] * (0.22 * nw * cos(w1) + 0.1 * (2 * nw + 1) * cos(w2)), tl = sqrt(dl * dl + dh * dh);
+  SK[16] = SK[0]; SK[17] = hw + (AN_LOW - hw) * se; SK[18] = SK[1];
+  SK[19] = SK[4] / tl; SK[20] = dh / tl; SK[21] = SK[5] / tl;
+  const kl = clamp((SK[8] * SK[5] - SK[9] * SK[4]) / (dl * dl * dl) * sz, -0.6, 0.6);
+  const vr = dl * n * kr * (1 + 0.14 * cos(q1) + 0.07 * cos(q2) + AN_DA * x * exp(1 - x)) / AN_V;
+  SK[22] = kl; SK[23] = vr; SK[24] = TAU * seaFr(N * Lf + s * 2.385);
+  SK[25] = (0.7 + 0.3 * (vr < 2 ? vr : 2)) * (1 + 0.4 * push) * (1 - 0.88 * gl);
+  const open = sstep(-0.5, 0.05, tau) * (1 - sstep(0.4, 0.75, tau)), rch = sstep(-0.6, -0.1, tau) * (1 - sstep(0.45, 0.8, tau)), sa = sstep(0.45, 1, se);
+  SK[26] = sstep(0.45, 0.95, tau) * (1 - sstep(3.4, 5.2, tau));
+  SK[27] = 1 - (1 - open) * (1 - 0.6 * sa); SK[28] = 1 - (1 - rch) * (1 - 0.8 * sa);
+  SK[29] = clamp(0.6 * kl * (vr < 1.6 ? vr : 1.6), -0.3, 0.3); SK[30] = Lt * lw + SK[2]; SK[31] = se;
+  SK[32] = lc; SK[33] = tau; SK[34] = N * (lw + Lf) + s * 2.385; SK[35] = lap * n; SK[36] = lap;
+};
+// A line from the end of the body to the front of the head, half its length to either side of its middle, each end
+// over the mud under it (zooGround). It gives way to the viewer as its shader does
 const zooAnomalocaris = (a, i) => {
-  const R = a[i + 3], sz = a[i + 6], f = a[i + 7] * 7, k = R * (0.7 + 0.3 * (f - floor(f))), ph = a[i + 7] * 6.3, ta = F[TIME] * a[i + 5] + a[i + 4];
-  const tx = k * cos(ta), ty = 3.2 * TS * cos(2 * ta + ph), tz = R * sin(ta), d = sz * 0.5 / sqrt(tx * tx + ty * ty + tz * tz), t0 = ta - d, t1 = ta + d;
-  const x = k * sin(t0), y = 1.6 * TS * sin(2 * t0 + ph), z = R * cos(t0);
-  ZP[0] = a[i] + x; ZP[1] = a[i + 1] + y; ZP[2] = a[i + 2] + z;
-  ZP[3] = k * sin(t1) - x; ZP[4] = 1.6 * TS * sin(2 * t1 + ph) - y; ZP[5] = R * cos(t1) - z; ZP[7] = sz * 0.17;
-  const tl = 1 / sqrt(tx * tx + ty * ty + tz * tz), cx = F[CX] - a[i] - k * sin(ta), cy = F[CY] - a[i + 1] - 1.6 * TS * sin(2 * ta + ph), cz = F[CZ] - a[i + 2] - R * cos(ta);
-  const al = (cx * tx + cy * ty - cz * tz) * tl, ux = cx - tx * tl * al, uy = cy - ty * tl * al, uz = cz + tz * tl * al, ld = sqrt(ux * ux + uy * uy + uz * uz), aa = al < 0 ? -al : al;
+  SK[60] = F[TIME]; anMove(a, i);
+  const sz = a[i + 6], h = 0.5 * sz;
+  ZP[0] = SK[16] + h * SK[19]; ZP[1] = SK[17] + h * SK[20]; ZP[2] = SK[18] + h * SK[21]; zooGround();
+  const x1 = ZP[0], y1 = ZP[1], z1 = ZP[2];
+  ZP[0] = SK[16] - h * SK[19]; ZP[1] = SK[17] - h * SK[20]; ZP[2] = SK[18] - h * SK[21]; zooGround();
+  const vx = x1 - ZP[0], vy = y1 - ZP[1], vz = z1 - ZP[2], tl = 1 / sqrt(vx * vx + vy * vy + vz * vz), tx = vx * tl, ty = vy * tl, tz = vz * tl;
+  ZP[3] = vx; ZP[4] = vy; ZP[5] = vz; ZP[7] = sz * 0.17;
+  const cx = F[CX] - ZP[0] - 0.5 * vx, cy = F[CY] - ZP[1] - 0.5 * vy, cz = F[CZ] - ZP[2] - 0.5 * vz;
+  const al = cx * tx + cy * ty + cz * tz, ux = cx - tx * al, uy = cy - ty * al, uz = cz - tz * al, ld = sqrt(ux * ux + uy * uy + uz * uz), aa = al < 0 ? -al : al;
   const gr = 0.45 * sz + 2 * NEAR * F[PS], b = 0.12 * gr;
   if (ld < gr && aa < 1.4 * sz + 2 * gr) {
     const q = ld / gr, e0 = (aa - 0.7 * sz) / (0.7 * sz + 2 * gr), e = e0 < 0 ? 0 : e0, m = -0.7 * gr * (1 - q * q * (3 - 2 * q)) * (1 - e * e * (3 - 2 * e)) / sqrt(ux * ux + (uy + b) * (uy + b) + uz * uz);
     ZP[0] += ux * m; ZP[1] += (uy + b) * m; ZP[2] += uz * m;
+  }
+};
+// For the checks. tools/motion.mjs (see there for what each part means): the twin of the shader's anMove with its
+// state and its clocks, what the path and the beat are, what the pose is worth in body lengths and in degrees, and
+// what stage B asks this kind to keep
+const anQa = {
+  fn: 'anMove',
+  js: (a, i, t, o) => {
+    SK[60] = t; anMove(a, i);
+    for (let q = 0; q < 6; q++) o[q] = SK[16 + q];
+    o[6] = SK[29]; o[7] = SK[24] / TAU; o[8] = SK[25]; o[9] = SK[26]; o[10] = SK[27]; o[11] = SK[28]; o[12] = SK[22]; o[13] = SK[30];
+    o[14] = SK[32]; o[15] = SK[34]; o[16] = SK[35]; o[17] = SK[36];
+  },
+  clocks: ['the cycle of the dash ends', 'a beat of the flaps ends', 'the next point of the path', 'a round of the path ends'],
+  // (is it doing nothing but cruise at the time of the last call of js: no dash near, and no place it searches)
+  plain: () => (SK[33] < -1.5 || SK[33] > 7) && SK[31] < 0.02,
+  // p.y is the height over the mud: the depth is that of the mud under it, less that height
+  // (and floorFn: what its shader takes for the mud. The check compares the two under its way)
+  ground: (x, z) => { ZP[0] = x; ZP[1] = 0; ZP[2] = z; zooGround(); return ZP[1]; }, floorFn: 'ground',
+  len: (a, i) => SEA_P[((a[i] | 0) + a[i + 1]) * 4 + 2] - SEA_P[(a[i] | 0) * 4 + 2], cruise: () => AN_V,
+  stride: (a, i) => (SEA_P[((a[i] | 0) + a[i + 1]) * 4 + 2] - SEA_P[(a[i] | 0) * 4 + 2]) / a[i + 5],
+  // a flap is 0.17 long and swings by 19 degrees at amp 1: its tip goes 0.06 body lengths. The arms (the jaw of the
+  // check) are 0.32 long and curl through 150 degrees; spreading and reaching move them by less than a radian
+  tail: 0.06, tailDeg: 19.5, jaw: 0.32, jawDeg: 150, fin: 0.32,
+  keep: { length: [30, 100], depth: [43.5, 48.5], bend: 1.6, cruise: [0.05, 0.22], beat: 0.15, mud: 0.04 },
+};
+// tools/turntable.mjs --qa: the scene time, at or after t, from which the animal at i does nothing but cruise for
+// 2.5 s: no dash near, no place it searches, and its path bends by less than 0.1 per body length
+const anNextCruise = (a, i, t) => {
+  const plain = (T) => { SK[60] = T; anMove(a, i); return (SK[33] < -3 || SK[33] > 8) && SK[31] < 0.02 && abs(SK[22]) < 0.1; };
+  let T = t; while (!(plain(T) && plain(T + 1.25) && plain(T + 2.5))) T += 0.25;
+  return T;
+};
+// ... and the scene time, at or after t, at which its next dash begins that is not in a place it searches nor in a
+// tight turn (so that the eight pictures show the dash and nothing else)
+const anNextDash = (a, i, t) => {
+  const s = a[i + 4], per = 4096 / (59 + floor(Math.fround(seaH(s, 2.5) * 10))), lf = seaH(s, 2.9);
+  for (let k = floor(t / per + lf) - 1; ; k++) {
+    const td = (k - lf + 0.1 + 0.3 * seaScat(k, s)) * per; if (td < t) continue;
+    SK[60] = td; anMove(a, i); if (SK[31] > 0.02 || abs(SK[22]) > 0.15) continue;
+    SK[60] = td + 2; anMove(a, i); if (SK[31] < 0.02 && abs(SK[22]) < 0.15) return td;
   }
 };

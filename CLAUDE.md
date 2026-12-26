@@ -198,15 +198,29 @@ What else an animal can be (the Cambrian has an example of each: one file per an
 - **See-through** (the jellyfish): `glass: 1` in its kind. It is drawn after everything solid and laid over it, far
   ones first. For that the first three floats of its instances have to say about where each one is, and its fragment
   shader returns its colour times its alpha, and the alpha.
-- **Close to the ground** (Opabinia, the swarms of Marrella): the shader of an animal cannot ask the sea floor, so
-  the era gives it its own formula for the height of the ground (`groundWgsl` in the Cambrian's `floor.js`, which the
-  density function uses too). The engine's noise functions are there for that in every animal shader. For the zoo,
-  `makeWorld` keeps the heights it needs (`zooGround`). That formula knows only the mud: near rock the real ground
-  differs by centimetres, so keep such paths a few metres from rock.
-- **On the ground** (Hallucigenia and the trilobite, in the Cambrian's `walkers.js`): each walks a small round where
-  the drawn ground is a plane to within a millimetre or two, measured at load time on the terrain triangles, and
-  the instance carries that plane: the shader needs no formula for the ground. Its feet step with the way walked, so
-  none slides.
+- **Close to the ground** (Opabinia, Anomalocaris, the swarms of Marrella): the shader of an animal cannot ask the
+  sea floor, so the era gives it its own formula for the height of the ground (`groundWgsl` in the Cambrian's
+  `floor.js`, which the density function uses too). The engine's noise functions are there for that in every animal
+  shader. For the zoo, `makeWorld` keeps the heights it needs (`zooGround`). That formula knows only the mud: round a
+  fallen block the real ground is lumpy and up to 0.3 m higher, as far as 4 m out from its rim, and an animal there
+  is drawn that much too low. Keep such paths away from rock; `motion.mjs` measures it for a kind whose `qaMotion`
+  names the floor function of its shader (`floorFn`).
+- **On a long path** (Anomalocaris, Opabinia, Marrella, Metaspriggina: `docs/briefs/cambrian-life.md`, B-2 and C-2):
+  all paths of the era are one table (`SEA_WAYS` in the Cambrian's `swimmers.js`), made by `seaRoute` (waypoints laid
+  by hand) or `seaRing` (a ring from a seed). One function says what the animal does at a time, in WGSL and again in
+  JavaScript (`anMove`, `opMove`, `mrMove`, `msMove`): the shader draws with it, the zoo and `motion.mjs` ask its
+  twin.
+- **One of a group.** In a swarm (Marrella) the group's middle drifts along the path and each animal swims its own way
+  in it. In a shoal (Metaspriggina) each fish swims the path itself, a little sooner or later than the middle, so the
+  shoal gets longer where it is fast without anyone saying so. The zoo knows the group; `qaOne` and `qaGroup` of the
+  `ZOO` entry tell `turntable.mjs` how to show one animal and how to show the group.
+- **On the ground** (Hallucigenia and the trilobite, in the Cambrian's `walkers.js`; `docs/briefs/cambrian-life.md`,
+  D-2): each walks a small uneven round (`WKR`: thirty shapes of five to nine corners) where the drawn ground is a
+  plane to within a millimetre or two, measured at load time on the terrain triangles, and the instance carries that
+  plane: the shader needs no formula for the ground. Its feet step with the way walked, so none slides, and where it
+  stops they are all put down. One function says what a walker does at a time (`hlMove`, `trMove`, in WGSL and
+  again in JavaScript). `motion.mjs` asks the shader about every foot (`feet` in its `qaMotion`): that is the test
+  for "no foot slides".
 - **Shared code.** The shaders of all animals of an era are one module. What several of them share goes with the
   first kind (`S_SEA`).
 

@@ -26,10 +26,26 @@
 //           round is over when the tail has beaten for the length of the path
 //   drift   (optional) true: the animal swims in water that moves (a swarm that drifts). js then writes the place of
 //           that water into o[40..42], and rule 6 compares the beat with the speed through that water
+//   ground  (optional) (x, z): the height of the sea floor there, for an animal that keeps to the floor and whose p.y
+//           is its height over it (its vertex shader adds the floor from a formula that JavaScript has no exact copy
+//           of). The depths of rule 2 are then those of the floor less that height; speeds and bends stay those of
+//           the path itself, without the slope of the floor
+//   floorFn (optional, with ground) the name of the WGSL function (vec2f) -> f32 that the shader of the kind takes
+//           for the height of the floor. The tool asks it under the way of every animal and compares it with ground:
+//           where the two differ, the animal is drawn that much too low or too high (keep.mud: how many metres they
+//           may differ; 0.05 without it)
 //   len, cruise, stride   (list, i): the metres of its path, its cruising speed in m/s, the metres per tail beat
 //   tail, tailDeg, jaw, jawDeg, fin   what the pose is worth: how far the tail tip swings to a side (in body lengths)
 //           and by how many degrees it turns at amp 1, how long the jaw is and by how many degrees it drops at mo 1,
 //           how long a pectoral fin is
+//   feet    (optional) for an animal that walks: { fn, pts, be, clock }. fn is the name of the WGSL function
+//           fn(a: vec4f, b: vec4f, t: f32, q: vec4f) -> vec3f that says where the place q of the mesh (its aux in q.w)
+//           is at a time, from a point that does not move, in body lengths, y up from the ground; pts the places where
+//           its feet touch the ground: x, y, z, aux, and how far each is ahead in its step; be the share of a step a
+//           foot is on the ground; clock the number of the clock in o that counts the steps. The clock at o[15] then
+//           has to pass a whole number where the animal stops, the one at o[16] where it goes on. With it come
+//   stands, turns   (): does it stand, does it turn on the spot, at the time of the last call of js
+//   corners (list, i): the corners of its round
 //   keep    what the brief asks: length and depth (two numbers each, metres), far (metres from the middle of the
 //           world at most), bend (the path bends no tighter than this many body lengths), cruise (m/s, two numbers),
 //           beat (how far the speed over ground may be from the speed of the beat, as a part of 1) }
@@ -47,7 +63,19 @@
 //   - rule 5: the two animals whose tails beat most alike, and by how many beats they drift apart in a round;
 //   - rule 6: the largest difference between the speed over ground and the speed its tail beats for (metres per
 //     beat times beats per second), while the tail beats;
-//   - how near the animals of the kind come to each other, how far from the middle they get, how tight their way bends.
+//   - how near the animals of the kind come to each other, how far from the middle they get, how tight their way bends;
+//   - where the era names floorFn: how far the floor of the shader is from the sea floor under the way of the animals.
+// And for a walker (feet), asked of the shader, foot by foot:
+//   - no foot slides: how far a foot that is on the ground (less than a thousandth of a body length over it) gets from
+//     where it was set down, until it is lifted, 60 times a second for 34 s from the scene time 0 and again from 7200 s;
+//   - no foot jumps: how far a foot gets from one float of the scene time to the next, round the moments where it is
+//     lifted and set down;
+//   - what its feet do while it stands (all of them on the ground), turns on the spot and walks (some of them lifted);
+//   - rule 2: how long its stops are; rule 6: the steps of the walker times their length against its speed over ground,
+//     while it walks straight on;
+//   - rule 6 of docs/briefs/cambrian-life.md, stage D: its neighbours (the three nearest of its kind, for half an
+//     hour): how often two stop within a tenth of a second of each other, go on within one, or do both (and, to
+//     see how near that comes, how often they do both within two tenths).
 // Floor, rock and the lens are the business of ways.mjs (--reach), not of this tool.
 //
 // --plain:  for exhibits without qaMotion (or a page from before a rework): the same of rule 2 as far as the line of
@@ -203,10 +231,12 @@ const page = async (O) => {
     // -- rule 2 and rule 6: one round of every animal, 60 times a second
     const dt = 1 / 60; let span = 0;
     for (let a = 0; a < n; a++) {
-      const i = a * 8, sz = L[i + 6], len = qa.len(L, i), sp = [], cr = [];
+      const i = a * 8, sz = L[i + 6], len = qa.len(L, i), vc = qa.cruise(L, i), sp = [], cr = [];
       let yLo = 1e9, yHi = -1e9, far = 0, diff = 0, diffAt = 0, bend = 1e9, bendAt = 0, round = -1, bd0 = 0;
       let ax = 0, ay = 0, az = 0, ab = 0, bx = 0, by = 0, bz = 0, bb = 0, bAmp = 0, bPlain = false, wa = [0, 0, 0], wb = [0, 0, 0];
       const whole = qa.round ? qa.round(L, i) : 0;
+      // (a walker: its steps, counted, against its speed over ground)
+      let s1 = 0, s2 = 0, plains = 0, steps = 0; const stride = qa.stride(L, i);
       for (let k = 0; k < 7200 * 60; k++) {
         const t = k * dt; qa.js(L, i, t, o); const pl = qa.plain();
         const x = o[0], y = o[1], z = o[2], d = o[13], w = qa.drift ? [o[40], o[41], o[42]] : [0, 0, 0];
@@ -217,17 +247,48 @@ const page = async (O) => {
           const gx = (x - 2 * bx + ax) / (dt * dt), gy = (y - 2 * by + ay) / (dt * dt), gz = (z - 2 * bz + az) / (dt * dt);
           const kap = Math.hypot(vy * gz - vz * gy, vz * gx - vx * gz, vx * gy - vy * gx) / (v * v * v);
           sp.push(v); if (bPlain) cr.push(v);
+          if (qa.feet && pl && plains > 1) steps = Math.max(steps, Math.abs((o[qa.feet.clock] - s1) * stride / (2 * dt) - v) / v);
           // (rule 6: through the water it swims in, where that moves)
           const vw = qa.drift ? Math.hypot(vx - (w[0] - wa[0]) / (2 * dt), vy - (w[1] - wa[1]) / (2 * dt), vz - (w[2] - wa[2]) / (2 * dt)) : v;
-          if (bAmp > 0.3) { const e = Math.abs(vw - vb) / vw; if (e > diff) { diff = e; diffAt = t - dt; } }
+          // (against a twentieth of its cruising speed at least: one that turns on the spot has none)
+          if (bAmp > 0.3) { const e = Math.abs(vw - vb) / Math.max(vw, 0.05 * vc); if (e > diff) { diff = e; diffAt = t - dt; } }
           if (1 / (kap * sz) < bend) { bend = 1 / (kap * sz); bendAt = t - dt; }
         }
-        if (y < yLo) yLo = y; if (y > yHi) yHi = y; far = Math.max(far, Math.hypot(x, z));
-        ax = bx; ay = by; az = bz; ab = bb; bx = x; by = y; bz = z; bb = d; bAmp = o[8]; bPlain = pl; wa = wb; wb = w;
+        const yw = qa.ground ? y + qa.ground(x, z) : y;
+        if (yw < yLo) yLo = yw; if (yw > yHi) yHi = yw; far = Math.max(far, Math.hypot(x, z));
+        ax = bx; ay = by; az = bz; ab = bb; bx = x; by = y; bz = z; bb = d; bAmp = o[8]; bPlain = pl; wa = wb; wb = w; plains = pl ? plains + 1 : 0; if (qa.feet) { s1 = s2; s2 = o[qa.feet.clock]; }
         if (whole ? t >= whole : Math.abs(d - bd0) >= len) { round = t; break; }
       }
       sp.sort((p, q) => p - q); cr.sort((p, q) => p - q); span = Math.max(span, round);
-      K.animals.push({ size: sz, len, round, depth: [-yHi, -yLo], speed: [sp[0], pct(sp, 0.05), pct(sp, 0.5), pct(sp, 0.95), sp[sp.length - 1]], cruising: [cr[0], cr[cr.length - 1]], cruise: qa.cruise(L, i), stride: qa.stride(L, i), diff, diffAt, bend, bendAt, far });
+      K.animals.push({ size: sz, len, round, depth: [-yHi, -yLo], speed: [sp[0], pct(sp, 0.05), pct(sp, 0.5), pct(sp, 0.95), sp[sp.length - 1]], cruising: cr.length ? [cr[0], cr[cr.length - 1]] : null, cruise: qa.cruise(L, i), stride, steps, diff, diffAt, bend, bendAt, far });
+    }
+
+    // -- the floor the shader knows against the sea floor, under the way of every animal, twice a second
+    if (qa.floorFn && qa.ground) {
+      const pts = [], who = [];
+      for (let a = 0; a < n; a++) for (let t = 0; t <= K.animals[a].round; t += 0.5) { qa.js(L, a * 8, t, o); pts.push(o[0], o[2], 0, 0); who.push(a, t); }
+      const inp = new Float32Array(pts), cnt = inp.length / 4;
+      device.pushErrorScope('validation');
+      const module = device.createShaderModule({ code: W_ANIM + `
+@group(0) @binding(40) var<storage, read> qaI: array<vec4f>;
+@group(0) @binding(41) var<storage, read_write> qaO: array<vec4f>;
+@compute @workgroup_size(64) fn qaFloor(@builtin(global_invocation_id) id: vec3u) {
+  let k = id.x; if (k >= arrayLength(&qaI)) { return; }
+  qaO[k] = vec4f(${qa.floorFn}(qaI[k].xy), 0., 0., 0.);
+}` });
+      const pipe = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'qaFloor' } });
+      const err = await device.popErrorScope(); if (err) throw new Error('the shader of the floor check did not compile: ' + err.message);
+      const bi = device.createBuffer({ size: cnt * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }), bo = device.createBuffer({ size: cnt * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC }), br = device.createBuffer({ size: cnt * 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+      device.queue.writeBuffer(bi, 0, inp);
+      const bg = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 40, resource: { buffer: bi } }, { binding: 41, resource: { buffer: bo } }] });
+      const enc = device.createCommandEncoder(), ps = enc.beginComputePass();
+      ps.setPipeline(pipe); ps.setBindGroup(0, bg); ps.dispatchWorkgroups(Math.ceil(cnt / 64)); ps.end();
+      enc.copyBufferToBuffer(bo, 0, br, 0, cnt * 16); device.queue.submit([enc.finish()]);
+      await br.mapAsync(GPUMapMode.READ);
+      const H = new Float32Array(br.getMappedRange()); let worst = 0, at = null;
+      for (let k = 0; k < cnt; k++) { const d = qa.ground(inp[k * 4], inp[k * 4 + 1]) - H[k * 4]; if (Math.abs(d) >= Math.abs(worst)) { worst = d; at = [who[k * 2], who[k * 2 + 1], inp[k * 4], inp[k * 4 + 1]]; } }
+      br.unmap(); bi.destroy(); bo.destroy(); br.destroy();
+      K.floor = { worst, at };
     }
 
     // -- rule 5 and how near they come to each other: all of them at the same times, four times a second, for the
@@ -300,6 +361,99 @@ const page = async (O) => {
       });
       K.seamTimes = jobs.length;
     }
+
+    // -- the feet of a walker, in its shader, and its neighbours
+    if (qa.feet) {
+      const Q = qa.feet, NF = Q.pts.length, num = (v) => { const s = String(+v.toFixed(7)); return /[.e]/.test(s) ? s : s + '.'; };
+      const WIN = 256, code = W_ANIM + `
+@group(0) @binding(40) var<storage, read> qaI: array<vec4f>;
+@group(0) @binding(41) var<storage, read_write> qaO: array<vec4f>;
+const QAF = array<vec4f, ${NF}>(${Q.pts.map((p) => 'vec4f(' + p.slice(0, 4).map(num).join(', ') + ')').join(', ')});
+fn qaAt(k: u32, f: u32, t: f32) -> vec3f { return ${Q.fn}(qaI[3u * k], qaI[3u * k + 1u], t, QAF[f]) - vec3f(0., QAF[f].y, 0.); }
+// one foot (.y of the third vector) from the time .x on, 256 times 1/60 s: how far it slides on the ground, how high it is
+// lifted, how low it gets, how often it is set down
+@compute @workgroup_size(64) fn qaSlide(@builtin(global_invocation_id) id: vec3u) {
+  let k = id.x; if (3u * k + 2u >= arrayLength(&qaI)) { return; } let c = qaI[3u * k + 2u]; let f = u32(c.y);
+  var on = false; var foot = vec3f(0.); var o = vec4f(0., -1., 1., 0.);
+  for (var q = 0u; q < ${WIN}u; q++) {
+    let p = qaAt(k, f, c.x + f32(q) / 60.); let now = p.y < .001;
+    if (now && !on) { foot = p; o.w += 1.; }
+    if (now) { o.x = max(o.x, distance(p.xz, foot.xz)); }
+    on = now; o.y = max(o.y, p.y); o.z = min(o.z, p.y);
+  }
+  qaO[k] = o;
+}
+// one foot at 129 floats of the time in a row round .x: the largest step from one to the next
+@compute @workgroup_size(64) fn qaJump(@builtin(global_invocation_id) id: vec3u) {
+  let k = id.x; if (3u * k + 2u >= arrayLength(&qaI)) { return; } let c = qaI[3u * k + 2u]; let f = u32(c.y); let u = bitcast<u32>(c.x);
+  var was = qaAt(k, f, bitcast<f32>(u - 64u)); let first = was; var o = vec4f(0.);
+  for (var q = 1u; q < 129u; q++) { let p = qaAt(k, f, bitcast<f32>(u - 64u + q)); o.x = max(o.x, distance(p, was)); was = p; }
+  o.y = distance(first, was); qaO[k] = o;
+}
+// all feet at the time .x: how many are off the ground, the highest and the lowest
+@compute @workgroup_size(64) fn qaLift(@builtin(global_invocation_id) id: vec3u) {
+  let k = id.x; if (3u * k + 2u >= arrayLength(&qaI)) { return; } let t = qaI[3u * k + 2u].x; var o = vec4f(0., -1., 1., 0.);
+  for (var f = 0u; f < ${NF}u; f++) { let y = qaAt(k, f, t).y; o.x += select(0., 1., y > .001); o.y = max(o.y, y); o.z = min(o.z, y); }
+  qaO[k] = o;
+}`;
+      device.pushErrorScope('validation');
+      const module = device.createShaderModule({ code }), pipes = {}, bad = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error');
+      if (bad) throw new Error('the shader of the foot check: ' + bad.message + ' at ' + code.slice(Math.max(0, bad.offset - 60), bad.offset + 60));
+      for (const e of ['qaSlide', 'qaJump', 'qaLift']) pipes[e] = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: e } });
+      const err = await device.popErrorScope(); if (err) throw new Error('the shader of the foot check did not compile: ' + err.message);
+      // jobs: [animal, time, foot]. In parts, so that no one of them keeps the card for long
+      const ask = async (entry, jobs) => {
+        const cnt = jobs.length, out = new Float32Array(cnt * 4), CH = entry === 'qaLift' ? 65536 : 8192;
+        for (let s = 0; s < cnt; s += CH) {
+          const m = Math.min(CH, cnt - s), inp = new Float32Array(m * 12);
+          for (let k = 0; k < m; k++) { const [a, t, f] = jobs[s + k]; for (let q = 0; q < 8; q++) inp[k * 12 + q] = L[a * 8 + q]; inp[k * 12 + 8] = t; inp[k * 12 + 9] = f; }
+          const bi = device.createBuffer({ size: m * 48, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }), bo = device.createBuffer({ size: m * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC }), br = device.createBuffer({ size: m * 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+          device.queue.writeBuffer(bi, 0, inp);
+          const bg = device.createBindGroup({ layout: pipes[entry].getBindGroupLayout(0), entries: [{ binding: 40, resource: { buffer: bi } }, { binding: 41, resource: { buffer: bo } }] });
+          const enc = device.createCommandEncoder(), ps = enc.beginComputePass();
+          ps.setPipeline(pipes[entry]); ps.setBindGroup(0, bg); ps.dispatchWorkgroups(Math.ceil(m / 64)); ps.end();
+          enc.copyBufferToBuffer(bo, 0, br, 0, m * 16); device.queue.submit([enc.finish()]);
+          await br.mapAsync(GPUMapMode.READ); out.set(new Float32Array(br.getMappedRange()), s * 4);
+          br.unmap(); bi.destroy(); bo.destroy(); br.destroy();
+        }
+        return out;
+      };
+      const R = K.feet = { count: NF };
+      // (the windows overlap by a few times: a foot set down in one is followed on in the next from where it is there)
+      { const jobs = []; for (let a = 0; a < n; a++) for (const t0 of [0, 7200]) for (let w = 0; w < 8; w++) for (let f = 0; f < NF; f++) jobs.push([a, t0 + w * 4.25, f]);
+        const G = await ask('qaSlide', jobs); R.slide = 0; R.high = 0; R.low = 0; R.downs = 0; R.late = 0;
+        jobs.forEach((j, k) => { if (G[k * 4] > R.slide) { R.slide = G[k * 4]; R.slideAt = j; } if (j[1] >= 7200) R.late = Math.max(R.late, G[k * 4]); R.high = Math.max(R.high, G[k * 4 + 1]); R.low = Math.min(R.low, G[k * 4 + 2]); R.downs += G[k * 4 + 3]; }); R.windows = jobs.length; }
+      // where a foot is lifted and set down: its step passes be and a whole number
+      { const jobs = [], at = (a, t, f, e) => { qa.js(L, a * 8, t, o2); return Math.floor(o2[Q.clock] + Q.pts[f][4] - e); };
+        for (let a = 0; a < n; a++) for (const t0 of [60, 1800]) for (let q = 0; q < 8; q++) {
+          const f = (a * 5 + q * 7) % NF, e = q & 1 ? Q.be : 0; let was = at(a, t0 + q, f, e);
+          for (let k = 1; k < 1200; k++) { const t = t0 + q + k / 60, now = at(a, t, f, e); if (now === was) continue; let lo = t - 1 / 60, hi = t; for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (at(a, m, f, e) === was) lo = m; else hi = m; } jobs.push([a, hi, f]); break; }
+        }
+        const G = await ask('qaJump', jobs); R.jump = 0; R.jumps = jobs.length; jobs.forEach((j, k) => { if (G[k * 4] > R.jump) { R.jump = G[k * 4]; R.jumpAt = j; } }); }
+      // what they do while it stands (from half a second after it stopped until half a second before it goes), turns, walks
+      { const jobs = [], what = []; let sd = 777;
+        for (let a = 0; a < n; a++) for (let k = 0; k < 600; k++) { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; const t = Math.fround(sd / 4294967296 * 3600); qa.js(L, a * 8, t, o); let w = qa.turns() ? 1 : 2; if (qa.stands()) { w = 0; for (const d of [-0.5, 0.5]) { qa.js(L, a * 8, t + d, o); if (!qa.stands()) w = 3; } } jobs.push([a, t, 0]); what.push(w); }
+        const G = await ask('qaLift', jobs); R.does = [0, 1, 2].map(() => ({ n: 0, lifted: 0, some: 0, most: 0, high: -1, low: 1 }));
+        jobs.forEach((j, k) => { const D = R.does[what[k]]; if (!D) return; const u = G[k * 4]; D.n++; D.lifted += u; D.some += u > 0 ? 1 : 0; D.most = Math.max(D.most, u); D.high = Math.max(D.high, G[k * 4 + 1]); D.low = Math.min(D.low, G[k * 4 + 2]); }); }
+      // its stops, and those of its neighbours: when it stops and when it goes on, for half an hour. (Between two looks
+      // the clocks run evenly enough to say to a few thousandths of a second when one passes a whole number)
+      { const T = 1800, dt = 1 / 8, stops = []; let sLo = 1e9, sHi = -1e9, share = 0;
+        for (let a = 0; a < n; a++) {
+          const st = [], go = []; let p1 = 0, p2 = 0;
+          for (let k = 0; k <= T / dt; k++) { const t = k * dt; qa.js(L, a * 8, t, o); const c1 = o[15], c2 = o[16]; if (k) { const w1 = Math.floor(c1), w2 = Math.floor(c2); if (w1 > Math.floor(p1)) st.push(t - dt * (c1 - w1) / (c1 - p1)); if (w2 > Math.floor(p2)) go.push(t - dt * (c2 - w2) / (c2 - p2)); } p1 = c1; p2 = c2; }
+          while (go.length && go[0] < st[0]) go.shift(); const m = Math.min(st.length, go.length), S = []; for (let q = 0; q < m; q++) S.push([st[q], go[q]]);
+          const d = S.map((s) => s[1] - s[0]); K.animals[a].corners = qa.corners(L, a * 8); K.animals[a].stops = [Math.min(...d), d.reduce((x, y) => x + y, 0) / m, Math.max(...d)];
+          sLo = Math.min(sLo, ...d); sHi = Math.max(sHi, ...d); share += d.reduce((x, y) => x + y, 0) / (S[m - 1][1] - S[0][0]) / n; stops.push(S);
+        }
+        const at = (a) => { const s = [L[a * 8], L[a * 8 + 2]]; return s; }; let both = 0, wide = 0, begin = 0, end = 0, total = 0, bothPair = null, least = 1e9, dist = 0;
+        for (let a = 0; a < n; a++) {
+          const A = at(a), near = Array.from({ length: n }, (_, b) => b).filter((b) => b !== a).map((b) => { const B = at(b); return [Math.hypot(A[0] - B[0], A[1] - B[1]), b]; }).sort((p, q) => p[0] - q[0]).slice(0, 3);
+          for (const [d, b] of near) { dist = Math.max(dist, d); let q = 0; for (const s of stops[a]) { total++; const B = stops[b]; while (q < B.length - 1 && B[q + 1][0] <= s[0]) q++; let x = 1e9, y = 1e9, z = 1e9;
+            for (const e of [q - 2, q - 1, q, q + 1, q + 2, q + 3]) if (B[e]) { const u = Math.abs(B[e][0] - s[0]), v = Math.abs(B[e][1] - s[1]); x = Math.min(x, u); y = Math.min(y, v); z = Math.min(z, Math.max(u, v)); }
+            if (x < 0.1) begin++; if (y < 0.1) end++; if (z < 0.1) both++; if (z < 0.2) wide++; if (z < least) { least = z; bothPair = [a, b, s[0]]; } } }
+        }
+        R.stops = [sLo, sHi]; R.share = share; R.pairs = { total, begin, end, both, wide, least, at: bothPair, dist }; }
+    }
     res.kinds.push(K);
   }
   F[TIME] = t0;
@@ -312,7 +466,7 @@ if (O.map) {
   else { const f = outFile('qa', era, 'paths.png'); writeFileSync(f, Buffer.from(R.map.split(',')[1], 'base64')); console.log('map', f); }
   await c.done(); process.exit(0);
 }
-const f = (x, d = 1) => x.toFixed(d), rg = (a, d = 1) => `${f(a[0], d)} to ${f(a[1], d)}`, span = (rows, get, d = 1) => rg([Math.min(...rows.map(get)), Math.max(...rows.map(get))], d);
+const f = (x, d = 1) => (x == null ? 'none' : x.toFixed(d)), rg = (a, d = 1) => `${f(a[0], d)} to ${f(a[1], d)}`, span = (rows, get, d = 1) => rg([Math.min(...rows.map(get)), Math.max(...rows.map(get))], d);
 
 for (const p of R.places) console.log(`places  ${p.id}: ${p.n} animals, ${p.parts} lines each. instances ${p.data}, zoo lines at six times ${p.lines}`);
 for (const p of R.plain) {
@@ -325,16 +479,30 @@ for (const K of R.kinds) {
   const A = K.animals, kp = K.keep || {};
   console.log(`\n${K.id}: ${K.n} animals, shader ${K.fn}`);
   console.log('  rule 2, one round of each from the scene time 0:');
-  A.forEach((r, a) => console.log(`  ${String(a).padStart(4)}: path ${f(r.len, 0)} m, round ${f(r.round, 0)} s, depth ${rg(r.depth)} m, speed ${f(r.speed[0], 2)} to ${f(r.speed[4], 2)} m/s, cruising ${rg(r.cruising, 2)}, one beat ${f(r.stride / r.cruise, 2)} s (${f(r.stride, 2)} m), body ${f(r.size, 2)} m; rule 6: ${f(r.diff * 100)} % at ${f(r.diffAt, 1)} s; tightest bend ${f(r.bend, 1)} body lengths at ${f(r.bendAt, 1)} s; ${f(r.far, 0)} m from the middle`));
-  const dLo = Math.min(...A.map((r) => r.depth[0])), dHi = Math.max(...A.map((r) => r.depth[1])), cLo = Math.min(...A.map((r) => r.cruising[0])), cHi = Math.max(...A.map((r) => r.cruising[1]));
+  // (a walker goes a few centimetres: in those)
+  if (K.feet) A.forEach((r, a) => console.log(`  ${String(a).padStart(4)}: path ${f(r.len * 100)} cm, ${r.corners} corners, round ${f(r.round, 0)} s, stops ${rg([r.stops[0], r.stops[2]])} s (${f(r.stops[1])} on average), depth ${rg(r.depth, 2)} m, speed ${f(r.speed[0] * 100, 2)} to ${f(r.speed[4] * 100, 2)} cm/s, walking straight on ${r.cruising ? rg(r.cruising.map((v) => v * 100), 2) : 'never at its full pace'}, one step ${f(r.stride / r.cruise, 2)} s (${f(r.stride * 100, 2)} cm), body ${f(r.size * 100)} cm`));
+  else A.forEach((r, a) => console.log(`  ${String(a).padStart(4)}: path ${f(r.len, 0)} m, round ${f(r.round, 0)} s, depth ${rg(r.depth)} m, speed ${f(r.speed[0], 2)} to ${f(r.speed[4], 2)} m/s, cruising ${rg(r.cruising, 2)}, one beat ${f(r.stride / r.cruise, 2)} s (${f(r.stride, 2)} m), body ${f(r.size, 2)} m; rule 6: ${f(r.diff * 100)} % at ${f(r.diffAt, 1)} s; tightest bend ${f(r.bend, 1)} body lengths at ${f(r.bendAt, 1)} s; ${f(r.far, 0)} m from the middle`));
+  const CR = A.filter((r) => r.cruising).map((r) => r.cruising), dLo = Math.min(...A.map((r) => r.depth[0])), dHi = Math.max(...A.map((r) => r.depth[1])), cLo = Math.min(...CR.map((r) => r[0])), cHi = Math.max(...CR.map((r) => r[1]));
   const diff = Math.max(...A.map((r) => r.diff)), bend = Math.min(...A.map((r) => r.bend)), far = Math.max(...A.map((r) => r.far));
-  console.log(`   all: path ${span(A, (r) => r.len, 0)} m, round ${span(A, (r) => r.round, 0)} s, depth ${f(dLo)} to ${f(dHi)} m, speed ${f(Math.min(...A.map((r) => r.speed[0])), 2)} to ${f(Math.max(...A.map((r) => r.speed[4])), 2)} m/s, cruising ${f(cLo, 2)} to ${f(cHi, 2)} m/s, one beat at cruising speed ${span(A, (r) => r.stride / r.cruise, 2)} s`);
+  if (K.feet) {
+    const Q = K.feet, N = Q.pairs, [st, tu, wa] = Q.does, bl = (x) => f(x, 5) + ' body lengths';
+    console.log(`   all: path ${span(A, (r) => r.len * 100)} cm, ${Math.min(...A.map((r) => r.corners))} to ${Math.max(...A.map((r) => r.corners))} corners, round ${span(A, (r) => r.round, 0)} s, stops ${rg(Q.stops)} s (it stands ${f(Q.share * 100, 0)} % of the time), depth ${f(dLo)} to ${f(dHi)} m, speed 0 to ${f(Math.max(...A.map((r) => r.speed[4])) * 100, 2)} cm/s, walking straight on ${f(cLo * 100, 2)} to ${f(cHi * 100, 2)} cm/s, one step at that pace ${span(A, (r) => r.stride / r.cruise, 2)} s`);
+    ok(`${K.id}: no foot slides (${Q.count} feet, set down ${Q.downs} times)`, Q.slide < 0.002, `on the ground a foot gets ${bl(Q.slide)} from where it was set down at the most (animal ${Q.slideAt[0]}, foot ${Q.slideAt[2]}, in the 4.3 s from ${Q.slideAt[1]} s on); after two hours ${bl(Q.late)}`);
+    ok(`${K.id}: no foot goes into the ground`, Q.low > -0.0005, `lowest ${bl(Q.low)}, lifted by up to ${f(Q.high, 3)}`);
+    ok(`${K.id}: no foot jumps where it is lifted or set down (${Q.jumps} times)`, Q.jump < 0.001, `largest step from one float of the time to the next ${bl(Q.jump)}`);
+    ok(`${K.id}: while it stands all its feet are on the ground`, st.n > 0 && st.most === 0, `${st.n} looks, ${st.most} feet lifted at the most`);
+    ok(`${K.id}: while it turns on the spot its feet step`, tu.n > 0 && tu.some > 0.6 * tu.n, `${tu.n} looks, in ${f(tu.some / tu.n * 100, 0)} % of them feet are lifted, ${f(tu.lifted / tu.n)} of ${Q.count} on average; walking: ${f(wa.some / wa.n * 100, 0)} %, ${f(wa.lifted / wa.n)}`);
+    ok(`${K.id}: walking straight on, its steps times their length are its speed over ground`, Math.max(...A.map((r) => r.steps)) < 0.01, `largest difference ${f(Math.max(...A.map((r) => r.steps)) * 100, 2)} %`);
+    ok(`${K.id}: its stops last 1 to 8 s`, Q.stops[0] >= 1 && Q.stops[1] <= 8, rg(Q.stops, 2) + ' s');
+    ok(`${K.id}: no two neighbours stop and go on together`, N.both === 0, `${N.total} stops against those of the three nearest (up to ${f(N.dist, 2)} m away) in half an hour: ${N.both} times both within 0.1 s (${N.wide} times within 0.2 s), ${N.begin} times they stop, ${N.end} times they go on within 0.1 s; the nearest to both: ${f(N.least, 2)} s`);
+  } else console.log(`   all: path ${span(A, (r) => r.len, 0)} m, round ${span(A, (r) => r.round, 0)} s, depth ${f(dLo)} to ${f(dHi)} m, speed ${f(Math.min(...A.map((r) => r.speed[0])), 2)} to ${f(Math.max(...A.map((r) => r.speed[4])), 2)} m/s, cruising ${f(cLo, 2)} to ${f(cHi, 2)} m/s, one beat at cruising speed ${span(A, (r) => r.stride / r.cruise, 2)} s`);
   if (kp.length) ok(`${K.id}: the paths are ${kp.length[0]} to ${kp.length[1]} m long`, A.every((r) => r.len >= kp.length[0] && r.len <= kp.length[1]), span(A, (r) => r.len, 0) + ' m');
   if (kp.depth) ok(`${K.id}: it keeps ${kp.depth[0]} to ${kp.depth[1]} m deep`, dLo >= kp.depth[0] && dHi <= kp.depth[1], `${f(dLo)} to ${f(dHi)} m`);
   if (kp.cruise) ok(`${K.id}: it cruises at ${kp.cruise[0]} to ${kp.cruise[1]} m/s`, cLo >= kp.cruise[0] && cHi <= kp.cruise[1], `${f(cLo, 2)} to ${f(cHi, 2)} m/s`);
   if (kp.far) ok(`${K.id}: within ${kp.far} m of the middle`, far <= kp.far, f(far, 0) + ' m');
   if (kp.bend) ok(`${K.id}: its way bends no tighter than ${kp.bend} body lengths`, bend >= kp.bend, f(bend, 1) + ' body lengths');
   ok(`${K.id}: rule 6, the speed over ground follows the beat to ${f((kp.beat || 0.15) * 100, 0)} %`, diff <= (kp.beat || 0.15), `largest difference ${f(diff * 100)} %`);
+  if (K.floor) ok(`${K.id}: the floor its shader knows is the sea floor under its way, to ${f((kp.mud || 0.05) * 100)} cm`, Math.abs(K.floor.worst) <= (kp.mud || 0.05), `at the most the sea floor is ${f(Math.abs(K.floor.worst) * 100)} cm ${K.floor.worst > 0 ? 'over' : 'under'} it (animal ${K.floor.at[0]} at ${f(K.floor.at[1], 1)} s, at x ${f(K.floor.at[2])}, z ${f(K.floor.at[3])})`);
   const T = K.twin;
   ok(`${K.id}: the shader and its JavaScript twin agree (${K.twinN} times)`, T.bl < 0.004 && T.dg < 0.5, `largest difference ${f(T.bl, 5)} body lengths (${K.parts[T.blPart]}, animal ${T.blAt[0]} at ${f(T.blAt[1], 2)} s), ${f(T.dg, 3)} degrees (${K.parts[T.dgPart]}, animal ${T.dgAt[0]} at ${f(T.dgAt[1], 2)} s)`);
   console.log(`  rule 4, ${K.seamTimes} seams: the step of the pose across each (from 0.1 microseconds before it to 0.1 after it, in the JavaScript twin), and how far the shader is from the twin at 129 scene times in a row round it:`);

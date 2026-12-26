@@ -21,6 +21,7 @@ Claude Code (VS Code), one session per step.
 | 4 | The two hunters of the Cambrian | `cambrian-life.md`, stage B | `anomalocaris`, `opabinia` |
 | 5 | Swarm, shoal and jellyfish | `cambrian-life.md`, stage C | `marrella`, `metaspriggina`, `burgessomedusa` |
 | 6 | The walkers | `cambrian-life.md`, stage D | `hallucigenia`, `olenoides` |
+| 7 | One small Cambrian sea, alive everywhere | `cambrian-life.md`, stage E | all kinds of the Cambrian |
 
 One step, one new session. After each step Mario looks in the game and commits; the next step starts from his
 commit.
@@ -112,6 +113,15 @@ Step 6:
 Read docs/briefs/motion-plan.md and stage D of docs/briefs/cambrian-life.md. Build stage D for hallucigenia and
 olenoides, following the rules of the plan, without waiting for anyone. One hand-over at the end. Do not change
 Git state.
+```
+
+Step 7 (the last one; Mario, 2026-12-18):
+
+```
+Read docs/briefs/motion-plan.md and stage E of docs/briefs/cambrian-life.md, then stage G of
+docs/briefs/ordovician-life.md for how a sea was made smaller and fuller there. Build stage E: the Cambrian
+becomes one small sea with life spread through all of it, in place of the gardens. One hand-over at the end.
+Do not change Git state.
 ```
 
 ## Not in this plan

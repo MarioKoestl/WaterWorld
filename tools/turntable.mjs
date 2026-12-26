@@ -33,6 +33,8 @@
 //         qaStrikeOpen, the seconds into the strike at which the mouth is wide open (0.13 without it), and
 //         qaStrikeSpan, the seconds the eight pictures are spread over (0.28 without it, which is 0.04 s apart).
 //         qaStrikeName: what the eight are called instead of strike (run-0..7.png for a feeding run).
+//         qaStrikeView: [how many body lengths wide the eight are, how far ahead of its middle they look], where
+//         the strike is seen on the whole animal and not at its head (0.7 wide round the head without it).
 //         quarter-open.png: the head from the front quarter at the moment the mouth is wide open.
 // Fins:   where the ZOO entry has qaFins (two rows of [ahead, to the side, up, wide, round, up, lit]: where the middle of
 //         a fin is from the middle of the animal and how wide the picture of it is, all in body lengths, and from
@@ -209,7 +211,7 @@ const inpage = (id) => {
     at(o, i, T0);
     return [bt, hi - lo, lt, st0, ...l];
   };
-  return { k, ids: ZK, name: k < 0 ? '' : ZOO[id].name, qaEye: k < 0 ? null : ZOO[id].qaEye || null, qaStrike: k >= 0 && !!ZOO[id].qaStrike, qaStrikeAt: k < 0 ? null : [ZOO[id].qaStrikeOpen || 0.13, ZOO[id].qaStrikeSpan || 0.28], qaStrikeName: k < 0 ? '' : ZOO[id].qaStrikeName || 'strike', qaFins: k < 0 ? null : ZOO[id].qaFins || null, qaCruise: k >= 0 && !!ZOO[id].qaCruise, qaGroup: k >= 0 && ZOO[id].qaGroup ? { name: ZOO[id].qaGroup.name, every: ZOO[id].qaGroup.every, dist: ZOO[id].qaGroup.dist || 0, near: ZOO[id].qaGroup.near || 0, el: ZOO[id].qaGroup.el || 84 } : null, qaOne: k >= 0 && !!ZOO[id].qaOne, oneAt, atFar, strike, cruise, group, groupAt, tanh: TANH, near: NEAR, sun: ERA.sun, all, chosen, at: (m, i, T) => at(ZA[m], i, T), cam, rock, free, draw, drawNoDodge, bz: (m, i) => m >= 0 ? ZA[m].list[i * 8 + 6] : 0, headLen, peak };
+  return { k, ids: ZK, name: k < 0 ? '' : ZOO[id].name, qaEye: k < 0 ? null : ZOO[id].qaEye || null, qaStrike: k >= 0 && !!ZOO[id].qaStrike, qaStrikeAt: k < 0 ? null : [ZOO[id].qaStrikeOpen || 0.13, ZOO[id].qaStrikeSpan || 0.28], qaStrikeName: k < 0 ? '' : ZOO[id].qaStrikeName || 'strike', qaStrikeView: k < 0 ? null : ZOO[id].qaStrikeView || null, qaFins: k < 0 ? null : ZOO[id].qaFins || null, qaCruise: k >= 0 && !!ZOO[id].qaCruise, qaGroup: k >= 0 && ZOO[id].qaGroup ? { name: ZOO[id].qaGroup.name, every: ZOO[id].qaGroup.every, dist: ZOO[id].qaGroup.dist || 0, near: ZOO[id].qaGroup.near || 0, el: ZOO[id].qaGroup.el || 84 } : null, qaOne: k >= 0 && !!ZOO[id].qaOne, oneAt, atFar, strike, cruise, group, groupAt, tanh: TANH, near: NEAR, sun: ERA.sun, all, chosen, at: (m, i, T) => at(ZA[m], i, T), cam, rock, free, draw, drawNoDodge, bz: (m, i) => m >= 0 ? ZA[m].list[i * 8 + 6] : 0, headLen, peak };
 };
 
 await needCard();
@@ -221,7 +223,7 @@ const js = JSON.stringify, tt = (call) => c.w('__tt.' + call);
 const end = async (code, say) => { if (say) console.log(say); const logs = c.news(); console.log(logs.length ? 'console:\n' + logs.join('\n') : 'console: no messages'); await c.done(); process.exit(code); };
 // into the scene as with a captured mouse, frame loop stopped, full resolution and full draw distance
 await c.w(`ui(false); body.className = 'g p'; frame = () => {}; F[TIME] = ${time}; pix = PIXMAX; det = 1; dynT = -Infinity; resize(); zooOff(); window.__tt = (${inpage})(${js(id)}); 0`);
-const I = await c.ev('({ k: __tt.k, ids: __tt.ids, name: __tt.name, qaEye: __tt.qaEye, qaStrike: __tt.qaStrike, qaStrikeAt: __tt.qaStrikeAt, qaStrikeName: __tt.qaStrikeName, qaFins: __tt.qaFins, qaCruise: __tt.qaCruise, qaGroup: __tt.qaGroup, qaOne: __tt.qaOne, tanh: __tt.tanh, near: __tt.near, sun: __tt.sun })');
+const I = await c.ev('({ k: __tt.k, ids: __tt.ids, name: __tt.name, qaEye: __tt.qaEye, qaStrike: __tt.qaStrike, qaStrikeAt: __tt.qaStrikeAt, qaStrikeName: __tt.qaStrikeName, qaStrikeView: __tt.qaStrikeView, qaFins: __tt.qaFins, qaCruise: __tt.qaCruise, qaGroup: __tt.qaGroup, qaOne: __tt.qaOne, tanh: __tt.tanh, near: __tt.near, sun: __tt.sun })');
 if (I.k < 0) await end(1, `${id}: no entry of ZOO has this id. There are: ${I.ids.join(', ')}`);
 await sleep(2600); // the menu's blur fades out
 console.log('canvas', await c.w("W + 'x' + H"));
@@ -433,9 +435,11 @@ if (qa) {
     await farShot('quarter-open.png', sT + sOpen, 38, 8, 0.8 * dHd, 0.43 * bz, -0.03 * bz, true);
     // (and the same moment from 20 m, from the front quarter: is the open mouth seen from there, on the far mesh?)
     await farShot('snap-20m.png', sT + sOpen, 40, 5, 20, 0.2 * bz, 0, true);
-    for (let k = 0; k < 8; k++) await farShot(`${I.qaStrikeName}-${k}.png`, sT + k * strikeStep, 90, 0, dSd, 0.31 * bz, 0);
+    // (the eight of the strike: round the head, or as wide and as far ahead as the era says)
+    const [sWide, sAlong] = I.qaStrikeView || [0.7, 0.31], dSt = dSd * sWide / 0.7;
+    for (let k = 0; k < 8; k++) await farShot(`${I.qaStrikeName}-${k}.png`, sT + k * strikeStep, 90, 0, dSt, sAlong * bz, 0);
     gotStrike = true;
-    console.log(`strike: it begins at scene time ${sT.toFixed(2)} s. front-shut 1 s before it, front-open and quarter-open ${sOpen} s into it, from ${cm(dFr)}; ${I.qaStrikeName}-0..7 from the side, ${strikeStep} s apart from its start, from ${cm(dSd)}`);
+    console.log(`strike: it begins at scene time ${sT.toFixed(2)} s. front-shut 1 s before it, front-open and quarter-open ${sOpen} s into it, from ${cm(dFr)}; ${I.qaStrikeName}-0..7 from the side, ${strikeStep} s apart from its start, from ${cm(dSt)}`);
   }
   // Cruising (see the head of this file): the whole animal from above, its length across the picture (1.3 body
   // lengths wide), from the scene time the era gives

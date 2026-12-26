@@ -130,4 +130,6 @@ These change the engine. One Claude Code instance at a time, in this order.
 - [ ] **22. Every sea moves like the Ordovician.** `motion-plan.md`: six steps, one session each, built with
   Fable. Steps 1 and 2 are sections S and K of `qa/devonian.md` (the three sharks, the small swimmers); steps 3
   to 6 are the stages of `cambrian-life.md` (a current, the two hunters, swarm and shoal and jellyfish, the
-  walkers). Mario, 2026-12-18.
+  walkers). Mario, 2026-12-18. Step 7, the last: stage E of `cambrian-life.md`, one small Cambrian sea
+  with life spread evenly, in place of the gardens. In progress: step 6 (stage D, the walkers) was handed over on
+  2026-12-26 (`cambrian-life.md`, D-2).
