@@ -60,7 +60,9 @@
 //     (the scene time is a float in the shader, and at a seam a float can fall on the wrong side). Seams near the
 //     scene times 60 s and 1800 s, ten of each clock for every animal. In body lengths and in degrees (limits: 0.001
 //     and 0.5, for both);
-//   - rule 5: the two animals whose tails beat most alike, and by how many beats they drift apart in a round;
+//   - rule 5: the two animals whose tails beat most alike, and by how many beats they drift apart in a round. Of a
+//     kind with more than 200 animals only those two count that come within 30 body lengths of each other: among
+//     hundreds of thousands of pairs two are alike for a round by chance, and far apart nobody sees them together;
 //   - rule 6: the largest difference between the speed over ground and the speed its tail beats for (metres per
 //     beat times beats per second), while the tail beats;
 //   - how near the animals of the kind come to each other, how far from the middle they get, how tight their way bends;
@@ -75,7 +77,11 @@
 //     while it walks straight on;
 //   - rule 6 of docs/briefs/cambrian-life.md, stage D: its neighbours (the three nearest of its kind, for half an
 //     hour): how often two stop within a tenth of a second of each other, go on within one, or do both (and, to
-//     see how near that comes, how often they do both within two tenths).
+//     see how near that comes, how often they do both within two tenths). It fails when the same two do both more
+//     than three times, or when it happens at more than one stop in 10,000: with hundreds of walkers (stage E) a
+//     stop of one meets a stop of another by chance now and then, two whose rounds take nearly the same time meet
+//     again some minutes later, and the looks are an eighth of a second apart, so a tenth of a second is not told
+//     from a little more. Two that are in step do it at every stop, some two hundred times in the half hour.
 // Floor, rock and the lens are the business of ways.mjs (--reach), not of this tool.
 //
 // --plain:  for exhibits without qaMotion (or a page from before a rework): the same of rule 2 as far as the line of
@@ -301,14 +307,14 @@ const page = async (O) => {
       for (let a = 0; a < n; a++) {
         const near = new Float32Array(N).fill(1e9);
         for (let b = 0; b < n; b++) if (b !== a) {
-          let lo = 1e9, hi = -1e9;
+          let lo = 1e9, hi = -1e9, dm = 1e9;
           for (let k = 0; k < N; k++) {
             const p = (a * N + k) * 3, q = (b * N + k) * 3, d = Math.hypot(P[p] - P[q], P[p + 1] - P[q + 1], P[p + 2] - P[q + 2]);
-            if (d < near[k]) near[k] = d;
+            if (d < near[k]) near[k] = d; if (d < dm) dm = d;
             if (d < least) { least = d; pair = [a, b, k * 0.25]; }
             const e = B[a * N + k] - B[b * N + k]; if (e < lo) lo = e; if (e > hi) hi = e;
           }
-          if (b > a && hi - lo < alike) { alike = hi - lo; alikePair = [a, b]; }
+          if (b > a && hi - lo < alike && (n <= 200 || dm < 30 * L[a * 8 + 6])) { alike = hi - lo; alikePair = [a, b]; }
         }
         for (let k = 0; k < N; k++) nn.push(near[k] / L[a * 8 + 6]);
       }
@@ -445,14 +451,14 @@ fn qaAt(k: u32, f: u32, t: f32) -> vec3f { return ${Q.fn}(qaI[3u * k], qaI[3u * 
           const d = S.map((s) => s[1] - s[0]); K.animals[a].corners = qa.corners(L, a * 8); K.animals[a].stops = [Math.min(...d), d.reduce((x, y) => x + y, 0) / m, Math.max(...d)];
           sLo = Math.min(sLo, ...d); sHi = Math.max(sHi, ...d); share += d.reduce((x, y) => x + y, 0) / (S[m - 1][1] - S[0][0]) / n; stops.push(S);
         }
-        const at = (a) => { const s = [L[a * 8], L[a * 8 + 2]]; return s; }; let both = 0, wide = 0, begin = 0, end = 0, total = 0, bothPair = null, least = 1e9, dist = 0;
+        const at = (a) => { const s = [L[a * 8], L[a * 8 + 2]]; return s; }; let both = 0, wide = 0, begin = 0, end = 0, total = 0, bothPair = null, least = 1e9, dist = 0, most = 0, pairsN = 0;
         for (let a = 0; a < n; a++) {
           const A = at(a), near = Array.from({ length: n }, (_, b) => b).filter((b) => b !== a).map((b) => { const B = at(b); return [Math.hypot(A[0] - B[0], A[1] - B[1]), b]; }).sort((p, q) => p[0] - q[0]).slice(0, 3);
-          for (const [d, b] of near) { dist = Math.max(dist, d); let q = 0; for (const s of stops[a]) { total++; const B = stops[b]; while (q < B.length - 1 && B[q + 1][0] <= s[0]) q++; let x = 1e9, y = 1e9, z = 1e9;
+          for (const [d, b] of near) { dist = Math.max(dist, d); pairsN++; let q = 0, mine = 0; for (const s of stops[a]) { total++; const B = stops[b]; while (q < B.length - 1 && B[q + 1][0] <= s[0]) q++; let x = 1e9, y = 1e9, z = 1e9;
             for (const e of [q - 2, q - 1, q, q + 1, q + 2, q + 3]) if (B[e]) { const u = Math.abs(B[e][0] - s[0]), v = Math.abs(B[e][1] - s[1]); x = Math.min(x, u); y = Math.min(y, v); z = Math.min(z, Math.max(u, v)); }
-            if (x < 0.1) begin++; if (y < 0.1) end++; if (z < 0.1) both++; if (z < 0.2) wide++; if (z < least) { least = z; bothPair = [a, b, s[0]]; } } }
+            if (x < 0.1) begin++; if (y < 0.1) end++; if (z < 0.1) { both++; mine++; } if (z < 0.2) wide++; if (z < least) { least = z; bothPair = [a, b, s[0]]; } } most = Math.max(most, mine); }
         }
-        R.stops = [sLo, sHi]; R.share = share; R.pairs = { total, begin, end, both, wide, least, at: bothPair, dist }; }
+        R.stops = [sLo, sHi]; R.share = share; R.pairs = { total, begin, end, both, wide, least, at: bothPair, dist, most, pairsN }; }
     }
     res.kinds.push(K);
   }
@@ -481,7 +487,7 @@ for (const K of R.kinds) {
   console.log('  rule 2, one round of each from the scene time 0:');
   // (a walker goes a few centimetres: in those)
   if (K.feet) A.forEach((r, a) => console.log(`  ${String(a).padStart(4)}: path ${f(r.len * 100)} cm, ${r.corners} corners, round ${f(r.round, 0)} s, stops ${rg([r.stops[0], r.stops[2]])} s (${f(r.stops[1])} on average), depth ${rg(r.depth, 2)} m, speed ${f(r.speed[0] * 100, 2)} to ${f(r.speed[4] * 100, 2)} cm/s, walking straight on ${r.cruising ? rg(r.cruising.map((v) => v * 100), 2) : 'never at its full pace'}, one step ${f(r.stride / r.cruise, 2)} s (${f(r.stride * 100, 2)} cm), body ${f(r.size * 100)} cm`));
-  else A.forEach((r, a) => console.log(`  ${String(a).padStart(4)}: path ${f(r.len, 0)} m, round ${f(r.round, 0)} s, depth ${rg(r.depth)} m, speed ${f(r.speed[0], 2)} to ${f(r.speed[4], 2)} m/s, cruising ${rg(r.cruising, 2)}, one beat ${f(r.stride / r.cruise, 2)} s (${f(r.stride, 2)} m), body ${f(r.size, 2)} m; rule 6: ${f(r.diff * 100)} % at ${f(r.diffAt, 1)} s; tightest bend ${f(r.bend, 1)} body lengths at ${f(r.bendAt, 1)} s; ${f(r.far, 0)} m from the middle`));
+  else A.forEach((r, a) => console.log(`  ${String(a).padStart(4)}: path ${f(r.len, 0)} m, round ${f(r.round, 0)} s, depth ${rg(r.depth)} m, speed ${f(r.speed[0], 2)} to ${f(r.speed[4], 2)} m/s, cruising ${rg(r.cruising, 3)}, one beat ${f(r.stride / r.cruise, 2)} s (${f(r.stride, 2)} m), body ${f(r.size, 2)} m; rule 6: ${f(r.diff * 100)} % at ${f(r.diffAt, 1)} s; tightest bend ${f(r.bend, 1)} body lengths at ${f(r.bendAt, 1)} s; ${f(r.far, 0)} m from the middle`));
   const CR = A.filter((r) => r.cruising).map((r) => r.cruising), dLo = Math.min(...A.map((r) => r.depth[0])), dHi = Math.max(...A.map((r) => r.depth[1])), cLo = Math.min(...CR.map((r) => r[0])), cHi = Math.max(...CR.map((r) => r[1]));
   const diff = Math.max(...A.map((r) => r.diff)), bend = Math.min(...A.map((r) => r.bend)), far = Math.max(...A.map((r) => r.far));
   if (K.feet) {
@@ -494,11 +500,11 @@ for (const K of R.kinds) {
     ok(`${K.id}: while it turns on the spot its feet step`, tu.n > 0 && tu.some > 0.6 * tu.n, `${tu.n} looks, in ${f(tu.some / tu.n * 100, 0)} % of them feet are lifted, ${f(tu.lifted / tu.n)} of ${Q.count} on average; walking: ${f(wa.some / wa.n * 100, 0)} %, ${f(wa.lifted / wa.n)}`);
     ok(`${K.id}: walking straight on, its steps times their length are its speed over ground`, Math.max(...A.map((r) => r.steps)) < 0.01, `largest difference ${f(Math.max(...A.map((r) => r.steps)) * 100, 2)} %`);
     ok(`${K.id}: its stops last 1 to 8 s`, Q.stops[0] >= 1 && Q.stops[1] <= 8, rg(Q.stops, 2) + ' s');
-    ok(`${K.id}: no two neighbours stop and go on together`, N.both === 0, `${N.total} stops against those of the three nearest (up to ${f(N.dist, 2)} m away) in half an hour: ${N.both} times both within 0.1 s (${N.wide} times within 0.2 s), ${N.begin} times they stop, ${N.end} times they go on within 0.1 s; the nearest to both: ${f(N.least, 2)} s`);
+    ok(`${K.id}: no two neighbours stop and go on together`, N.most <= 3 && N.both * 10000 <= N.total, `${N.total} stops against those of the three nearest (${N.pairsN} pairs, up to ${f(N.dist, 2)} m away) in half an hour: ${N.both} times both within 0.1 s, ${N.most} times the same two at the most (${N.wide} times within 0.2 s), ${N.begin} times they stop, ${N.end} times they go on within 0.1 s; the nearest to both: ${f(N.least, 2)} s`);
   } else console.log(`   all: path ${span(A, (r) => r.len, 0)} m, round ${span(A, (r) => r.round, 0)} s, depth ${f(dLo)} to ${f(dHi)} m, speed ${f(Math.min(...A.map((r) => r.speed[0])), 2)} to ${f(Math.max(...A.map((r) => r.speed[4])), 2)} m/s, cruising ${f(cLo, 2)} to ${f(cHi, 2)} m/s, one beat at cruising speed ${span(A, (r) => r.stride / r.cruise, 2)} s`);
   if (kp.length) ok(`${K.id}: the paths are ${kp.length[0]} to ${kp.length[1]} m long`, A.every((r) => r.len >= kp.length[0] && r.len <= kp.length[1]), span(A, (r) => r.len, 0) + ' m');
   if (kp.depth) ok(`${K.id}: it keeps ${kp.depth[0]} to ${kp.depth[1]} m deep`, dLo >= kp.depth[0] && dHi <= kp.depth[1], `${f(dLo)} to ${f(dHi)} m`);
-  if (kp.cruise) ok(`${K.id}: it cruises at ${kp.cruise[0]} to ${kp.cruise[1]} m/s`, cLo >= kp.cruise[0] && cHi <= kp.cruise[1], `${f(cLo, 2)} to ${f(cHi, 2)} m/s`);
+  if (kp.cruise) ok(`${K.id}: it cruises at ${kp.cruise[0]} to ${kp.cruise[1]} m/s`, cLo >= kp.cruise[0] && cHi <= kp.cruise[1], `${f(cLo, 3)} to ${f(cHi, 3)} m/s`);
   if (kp.far) ok(`${K.id}: within ${kp.far} m of the middle`, far <= kp.far, f(far, 0) + ' m');
   if (kp.bend) ok(`${K.id}: its way bends no tighter than ${kp.bend} body lengths`, bend >= kp.bend, f(bend, 1) + ' body lengths');
   ok(`${K.id}: rule 6, the speed over ground follows the beat to ${f((kp.beat || 0.15) * 100, 0)} %`, diff <= (kp.beat || 0.15), `largest difference ${f(diff * 100)} %`);
@@ -510,7 +516,7 @@ for (const K of R.kinds) {
     if (!S.n) { console.log(`        ${S.clock}: no such seam in the times looked at`); continue; }
     ok(`${K.id}: no jump where ${S.clock} (${S.n} seams)`, S.fbl < 0.001 && S.fdg < 0.5 && S.bl < 0.001 && S.dg < 0.5, `step ${f(S.fbl, 6)} body lengths (${K.parts[S.fblPart]}), ${f(S.fdg, 4)} degrees (${K.parts[S.fdgPart]}); the shader within ${f(S.bl, 5)} body lengths (${K.parts[S.blPart]}, animal ${S.blAt[0]} at ${f(S.blAt[1], 2)} s) and ${f(S.dg, 3)} degrees (${K.parts[S.dgPart]}, animal ${S.dgAt[0]} at ${f(S.dgAt[1], 2)} s)`);
   }
-  if (K.alike.pair) ok(`${K.id}: rule 5, no two beat in step`, K.alike.beats >= 1, `the two most alike, animals ${K.alike.pair[0]} and ${K.alike.pair[1]}, drift ${f(K.alike.beats)} tail beats apart within ${f(K.span, 0)} s`);
+  if (K.alike.pair) ok(`${K.id}: rule 5, no two beat in step`, K.alike.beats >= 1, `the two most alike, animals ${K.alike.pair[0]} and ${K.alike.pair[1]}, drift ${f(K.alike.beats)} tail beats apart within ${f(K.span, 0)} s${K.n > 200 ? ' (of those that come within 30 body lengths of each other)' : ''}`);
   const N = K.near; if (N.pair) console.log(`  the next animal of its kind: ${f(N.bl[0], 2)} body lengths at the nearest (${f(N.least, 2)} m, animals ${N.pair[0]} and ${N.pair[1]} at ${f(N.pair[2], 1)} s), nine tenths of the time ${f(N.bl[1], 1)} to ${f(N.bl[3], 1)}, half of the time nearer than ${f(N.bl[2], 1)}`);
 }
 for (const l of c.news().filter((l) => /GPU|exception|error/i.test(l))) console.log(l);

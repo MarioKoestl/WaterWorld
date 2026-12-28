@@ -7,7 +7,7 @@
 // How it looked is not known from fossils. See today's air.js for what the engine reads from AIR and LIGHT.
 // The water moves (docs/briefs/cambrian-life.md, stage A, after stages J to L of ordovician-life.md). One current
 // for the whole basin, along the foot of the wall towards the south and a little away from it: the way the shafts
-// of light fall, and in test poses 1 and 5 from the far side of the garden towards the viewer, so that one sees a
+// of light fall, and in test pose 1 from the far side of the tulip field towards the viewer, so that one sees a
 // gust come. It is the same current in JavaScript, for what is laid out at load time (the threads of the algae
 // trail down it: FLOWY is the yaw of a leaf that does) and for what the zoo has to follow (the jellyfish): keep
 // FLOWJ equal to FLOW below, and DRIFTJ to the two horizontal numbers of DRIFT.

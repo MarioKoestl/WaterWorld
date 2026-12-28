@@ -60,6 +60,23 @@ function wsOpen(url, onText, onClose) {
   });
 }
 
+// The test Chrome never takes the real mouse. A page that captures the mouse (the game does when the dive begins, and
+// on a click on the scene) holds the mouse of whoever works or plays at this machine, also from a Chrome without a
+// window: their pointer is held and moved, and their moves arrive in the test page (Mario, 2026-12-27, in the middle
+// of a game). So in every page a tool opens the capture is stood in for: the page is told that it has the mouse, and
+// the browser is never asked. Esc lets go of it, as the browser does. `__realLock()` says whether the browser holds
+// the mouse all the same: accept.mjs checks that it does not.
+const NO_LOCK = `(() => {
+  let held = null;
+  const real = Object.getOwnPropertyDescriptor(Document.prototype, 'pointerLockElement').get;
+  const tell = () => setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0);
+  window.__realLock = () => !!real.call(document);
+  Object.defineProperty(Document.prototype, 'pointerLockElement', { get: () => held, configurable: true });
+  Element.prototype.requestPointerLock = function () { if (held !== this) { held = this; tell(); } return Promise.resolve(); };
+  Document.prototype.exitPointerLock = function () { if (held) { held = null; tell(); } };
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && held) { held = null; tell(); } }, true);
+})();`;
+
 // Connects to the page of the test Chrome (start it with `node tools/chrome.mjs start`).
 export async function connect(port = PORT) {
   let list;
@@ -76,6 +93,7 @@ export async function connect(port = PORT) {
   }, () => { for (const p of pending.values()) p.rej(new Error('connection to Chrome closed')); pending.clear(); });
   const send = (method, params = {}) => new Promise((res, rej) => { pending.set(++id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
   await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: NO_LOCK });
   const before = logs.length; // what the browser replays from pages that were open before is not this run's
   const ev = async (expression) => {
     const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });

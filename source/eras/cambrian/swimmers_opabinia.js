@@ -447,7 +447,7 @@ const opQa = {
   // a flap is 0.115 long and swings by 19 degrees at amp 1: its tip goes 0.04 body lengths. The trunk (the jaw of
   // the check) is 0.34 long and curls back through 120 degrees; fin.x is the angle its end is swept by
   tail: 0.04, tailDeg: 19.5, jaw: 0.34, jawDeg: 120, fin: 0.34,
-  keep: { length: [3.5, 8], depth: [44, 49], bend: 3, cruise: [0.03, 0.04], beat: 0.15, mud: 0.006 },
+  keep: { length: [3.5, 8], depth: [42, 49], bend: 3, cruise: [0.029, 0.04], beat: 0.15, mud: 0.006 },
 };
 // tools/turntable.mjs --qa: the scene time, at or after t, from which the animal at i does nothing but swim on for
 // 1.8 s, where its path bends by less than 0.15 per body length

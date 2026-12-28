@@ -7,12 +7,18 @@
 
 // KINDS: what an era draws besides the ground, the leaves and the sprites, in drawing order. kind() adds one:
 //   mesh     a function that returns the built mesh ({ vb, ib, nv }, see Mesh.build() in math.js)
+//   id       optional: the id of the exhibit it shows (the one its zoo places or its zooMove have, zoo.js). The
+//            engine does nothing with it: tools/map.mjs counts and colours by it
 // A thing that stands (it is drawn by W_SOLID with the era's materials):
 //   solid    1
-//   cells    1: its instances are sorted by culling cell and drawn up to `far` metres. Without it all are drawn
+//   cells    1: its instances are sorted by culling cell and drawn up to `far` metres. Without it all are drawn.
+//            2 or more: sorted by cells that many times finer each way (cells: 8 cuts a culling cell of 24 m into
+//            64 of 3 m). For small things that stand close together: only the ones near the camera get the full
+//            mesh then, and `far` can be shorter than a culling cell is wide. makeWorld asks cellOf(x, z, k.cells)
+//            for the list of a place
 //   far      how far it is drawn. lodFrom, lod: from that distance on with the simpler mesh that lod() returns
 //   shadow   1: it is in the shadow map, 0 or nothing: it casts no shadow
-//   makeWorld adds its instances to k.at (a list, or with cells one list per culling cell): twelve floats each,
+//   makeWorld adds its instances to k.at (a list, or with cells one list per cell): twelve floats each,
 //   x y z, scale, the four of its turn (a quaternion), material, seed, texture scale (for loose rock, material 1: the
 //   distance at which it has shrunk away, 0 for never), bobbing (above 0: up and down by that much, below 0: it sways)
 // An animal (it brings its own shaders, see W_ANIM in shaders.js):
@@ -67,12 +73,13 @@ function makeTools(D, T, flyPts, views) {
   const smp = T.smp;
   const Dw = (x, y, z) => smp((x - OX) / VS, (y - OY) / VS, (z - OZ) / VS);
   const nCells = CELLS * CELLS;
-  const cellOf = (x, z) => clamp(floor((x - OX) / CELLW), 0, CELLS - 1) + CELLS * clamp(floor((z - OZ) / CELLW), 0, CELLS - 1);
+  // the culling cell of a place, or (n: the `cells` of a kind with finer ones) its cell in a grid n times finer
+  const cellOf = (x, z, n = 1) => clamp(floor((x - OX) / (CELLW / n)), 0, CELLS * n - 1) + CELLS * n * clamp(floor((z - OZ) / (CELLW / n)), 0, CELLS * n - 1);
   const big = Array.from({ length: nCells }, () => []), small = Array.from({ length: nCells }, () => []);
   const leaf = (L, x, y, z, len, yaw, tilt, wid, hA, type, s1, s2, bend) => { L[cellOf(x, z)].push(x, y, z, len, yaw, tilt, wid, hA, type, s1, s2, bend); };
   const glint = (...a) => { glints.push(...a); };
   // every solid kind of the era gets its store: one list, or one list per culling cell
-  for (const k of KINDS) if (k.solid) k.at = k.cells ? Array.from({ length: nCells }, () => []) : [];
+  for (const k of KINDS) if (k.solid) k.at = k.cells ? Array.from({ length: nCells * k.cells * k.cells }, () => []) : [];
   // Zoo places (zoo.js): where the exhibits are that stay where they are. place() takes the id of the ZOO entry, the
   // two ends of a line, the reach around it and the radius of the thing itself. It calls no rnd(). A long line is cut
   // into pieces short enough for each to be found from the culling cell of its middle and that cell's eight neighbours
@@ -145,11 +152,17 @@ function makeTools(D, T, flyPts, views) {
     const cx0 = clamp(floor((min(x, ex) - 1 - OX) / CELLW), 0, CELLS - 1), cx1 = clamp(floor((max(x, ex) + 1 - OX) / CELLW), 0, CELLS - 1);
     const cz0 = clamp(floor((min(z, ez) - 1 - OZ) / CELLW), 0, CELLS - 1), cz1 = clamp(floor((max(z, ez) + 1 - OZ) / CELLW), 0, CELLS - 1);
     let best = len + 1;
+    // (a triangle reaches less than two cells of the density grid from its first corner along each axis. One whose
+    // first corner is further than that from the ray cannot be met and is not worked out: that is nearly all of a
+    // cell of 24 m, and an era that asks for thousands of rays loads seconds sooner)
+    const ey = y + dy * len, far = 2 * VS + 0.1, lx = min(x, ex) - far, hx = max(x, ex) + far, ly = min(y, ey) - far, hy = max(y, ey) + far, lz = min(z, ez) - far, hz = max(z, ez) + far;
     for (let cz = cz0; cz <= cz1; cz++) for (let cx = cx0; cx <= cx1; cx++) {
       const c = cx + CELLS * cz;
       for (let q = start[c] * 6; q < start[c + 1] * 6; q += 3) {
+        const a = ib[q] * 3;
+        if (wp[a] < lx || wp[a] > hx || wp[a + 2] < lz || wp[a + 2] > hz || wp[a + 1] < ly || wp[a + 1] > hy) continue;
         // (Moeller-Trumbore)
-        const a = ib[q] * 3, b = ib[q + 1] * 3, e = ib[q + 2] * 3;
+        const b = ib[q + 1] * 3, e = ib[q + 2] * 3;
         const e1x = wp[b] - wp[a], e1y = wp[b + 1] - wp[a + 1], e1z = wp[b + 2] - wp[a + 2], e2x = wp[e] - wp[a], e2y = wp[e + 1] - wp[a + 1], e2z = wp[e + 2] - wp[a + 2];
         const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
         if (det > -1e-12 && det < 1e-12) continue;
@@ -205,8 +218,9 @@ function makeTools(D, T, flyPts, views) {
       const t = Lp; Lp = Ln; Ln = t;
     }
 
+    // (a kind's own cells: as many as its lists, see `cells` of kind())
     const packC = (L) => {
-      let n = 0; const start = new Uint32Array(nCells + 1);
+      const nCells = L.length; let n = 0; const start = new Uint32Array(nCells + 1);
       for (let c = 0; c < nCells; c++) { start[c] = n; n += L[c].length / 12; }
       start[nCells] = n;
       const data = new Float32Array(n * 12), lo = new Float32Array(nCells).fill(1e9), hi = new Float32Array(nCells).fill(-1e9);

@@ -32,38 +32,113 @@ const MR_LK = [1, 1, 1, 1, 0.98, 0.95, 0.92, 0.88, 0.84, 0.78, 0.7, 0.62, 0.54, 
 const MR_TRUNK = [[-0.41, 0.005, 0.005, 0], [-0.32, 0.014, 0.012, 0], [-0.15, 0.028, 0.022, 0], [0.05, 0.04, 0.03, 0], [0.22, 0.046, 0.034, -0.004], [0.34, 0.04, 0.028, -0.012], [0.42, 0.02, 0.016, -0.012]];
 // a number as WGSL takes it as a float
 const mrNum = (v) => { const s = String(+v.toFixed(6)); return /[.e]/.test(s) ? s : s + '.'; };
+// A thorn for a far mesh (the simple mesh the engine draws from lodFrom on, see kind() in engine/tools.js; the walkers
+// in walkers.js use it too): three sides, a ring round every point of P but the last, which is its tip. rad(k): how
+// thick it is at point k (its radius), aux(k): what its vertices carry there. A ring has one point below and a level side on top: seen from above
+// that side is lit like the upper half of something round
+function thorn(m, P, rad, aux) {
+  const n = P.length - 1, b = m.p.length / 3;
+  for (let k = 0; k < n; k++) {
+    const p = P[k], a = P[max(k - 1, 0)], c = P[k + 1], r = rad(k);
+    let tx = c[0] - a[0], ty = c[1] - a[1], tz = c[2] - a[2]; const tl = hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+    // (s: level and across it, u: across both, up)
+    let sx = tz, sz = -tx; const sl = hypot(sx, sz); if (sl < 1e-4) { sx = 1; sz = 0; } else { sx /= sl; sz /= sl; }
+    const ux = ty * sz, uy = tz * sx - tx * sz, uz = -ty * sx;
+    for (let j = 0; j < 3; j++) { const e = -PI / 2 + j * TAU / 3, cs = cos(e) * r, sn = sin(e) * r; m.v(p[0] + sx * cs + ux * sn, p[1] + uy * sn, p[2] + sz * cs + uz * sn, aux(k)); }
+  }
+  for (let k = 0; k < n - 1; k++) for (let j = 0; j < 3; j++) { const a = b + k * 3 + j, c = b + k * 3 + (j + 1) % 3; m.quad(a, c, c + 3, a + 3); }
+  const tip = m.v(...P[n], aux(n));
+  for (let j = 0; j < 3; j++) m.tri(b + (n - 1) * 3 + j, b + (n - 1) * 3 + (j + 1) % 3, tip);
+}
 // aux: 0 on the head shield, -.3 on its spines, -.5 on the trunk, .02 to .3 down a leg, .35 to .6 out along a gill,
 // .65 to .85 along a feeler, .88 to 1 out along a paddle
-function meshMarrella() {
+// far: the simple mesh for an animal that is far away (lod of its kind, world.js), of 130 triangles at most. What it
+// keeps is where it is in the full mesh, with the aux it has there, so the same shaders draw both: the shield and the
+// trunk as bodies of four sides, the four long spines and the two small ones, the feelers and the paddles. The gills
+// of a side are one wing from the trunk out to their tips (far away the fragment shader leaves no gaps between their
+// filaments), and of the fifteen legs of a side there are five, each a sliver three times as wide: the fringe under
+// the trunk, not its legs. Left out: the saw of bristles on the paddles, which is in the shader
+function meshMarrella(far) {
   const m = new Mesh(), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // the head shield as sections [z, half width, half height, height of its middle] and the outline of a section:
+  // vaulted above and nearly flat below
+  const HEAD = [[0.215, 0.098, 0.05, 0.014], [0.26, 0.115, 0.056, 0.016], [0.33, 0.1, 0.048, 0.012], [0.4, 0.075, 0.036, 0.006], [0.46, 0.045, 0.022, 0], [0.5, 0.012, 0.008, -0.004]];
+  const vault = (a) => [(cos(a) < 0 ? -1 : 1) * pow(abs(cos(a)), 0.7), sin(a) > 0 ? pow(sin(a), 0.9) : -0.45 * pow(-sin(a), 0.6)];
+  // the spines of a side, each as the line along it. The side spine: out of the side of the shield in a wide curve and
+  // back along the body, rising a little. The upper spine: from the rear of the shield's top up and back in an arch
+  // over the trunk. The small one at the lower rear corner: back, out and down. And a feeler: from under the front of
+  // the shield forward and out
+  const sideSpine = (sx) => curve([[sx * 0.085, 0.012, 0.275], [sx * 0.22, 0.03, 0.235], [sx * 0.325, 0.048, 0.08], [sx * 0.35, 0.064, -0.13], [sx * 0.305, 0.076, -0.34], [sx * 0.215, 0.082, -0.5]], 8);
+  const upperSpine = (sx) => curve([[sx * 0.045, 0.045, 0.25], [sx * 0.07, 0.125, 0.15], [sx * 0.1, 0.18, -0.04], [sx * 0.125, 0.19, -0.26], [sx * 0.125, 0.16, -0.47]], 8);
+  const smallSpine = (sx) => curve([[sx * 0.08, 0.002, 0.235], [sx * 0.106, -0.022, 0.15], [sx * 0.116, -0.04, 0.06]], 3);
+  const feeler = (sx) => curve([[sx * 0.022, -0.016, 0.43], [sx * 0.05, -0.014, 0.55], [sx * 0.095, -0.004, 0.68], [sx * 0.16, 0.008, 0.8], [sx * 0.23, 0.012, 0.88]], 7);
+  // a paddle: where it leaves the head, the way it points (out to the side, a little down and forward), across it, and
+  // how wide it is at s of its length (half of it)
+  const paddle = (sx) => { const l = hypot(0.8, 0.35, 0.3), d = [sx * 0.8 / l, -0.35 / l, 0.3 / l], h = hypot(d[2], d[0]); return [[sx * 0.03, -0.022, 0.335], d, [-d[2] / h, 0, d[0] / h]]; };
+  const padWide = (s) => mix(0.009, 0.026, sstep(0.15, 0.6, s)) * sqrt(1 - 0.8 * max(s - 0.75, 0) * max(s - 0.75, 0) * 16);
+  // the leg k of a side as its four points (no two quite alike), and where the gill over it begins
+  const leg = (sx, k) => {
+    const z = MR_Z0 - k * MR_DZ, q = MR_LK[k], r = wideAt(MR_TRUNK, z), j = sin(k * 2.4 + sx);
+    return [[sx * (r - 0.006), -0.014, z], [sx * (r + 0.04 * q), -0.03 - 0.012 * q, z - 0.006 * q], [sx * (r + (0.068 + 0.007 * j) * q), -0.03 - 0.055 * q, z - (0.02 + 0.007 * j) * q], [sx * (r + 0.058 * q), -0.03 - 0.105 * q, z - (0.05 - 0.006 * j) * q]];
+  };
+  const gillRoot = (sx, k) => [sx * (MR_GX0 - MR_GDX * k), 0.002, MR_Z0 - k * MR_DZ];
+  if (far) {
+    // a body of four sides: rings round the sections of K but the first and the last, which are its ends
+    const body = (K, aux, shape) => {
+      const n = K.length - 2, b = m.p.length / 3;
+      for (let j = 1; j <= n; j++) for (let s = 0; s < 4; s++) { const [x, y] = shape(s / 4 * TAU); m.v(K[j][1] * x, K[j][3] + K[j][2] * y, K[j][0], aux); }
+      for (let j = 0; j < n - 1; j++) for (let s = 0; s < 4; s++) { const a = b + j * 4 + s, c = b + j * 4 + (s + 1) % 4; m.quad(a, c, c + 4, a + 4); }
+      const e0 = m.v(0, K[0][3], K[0][0], aux), e1 = m.v(0, K[n + 1][3], K[n + 1][0], aux), l = b + (n - 1) * 4;
+      for (let s = 0; s < 4; s++) { const s2 = (s + 1) % 4; m.tri(b + s2, b + s, e0); m.tri(l + s, l + s2, e1); }
+    };
+    body([[HEAD[0][0] - 0.003, 0, 0, HEAD[0][3]], HEAD[0], HEAD[1], HEAD[3], [HEAD[5][0] + 0.003, 0, 0, HEAD[5][3]]], 0, vault);
+    body([MR_TRUNK[0], MR_TRUNK[2], MR_TRUNK[4], MR_TRUNK[6]], -0.5, (a) => [cos(a), sin(a)]);
+    for (const sx of [-1, 1]) {
+      const S = sideSpine(sx), U = upperSpine(sx), W = smallSpine(sx), F = feeler(sx);
+      thorn(m, [S[0], S[3], S[6], S[8]], (k) => 0.027 * (1 - [0, 3, 6][k] / 8.6), () => -0.3);
+      thorn(m, [U[0], U[4], U[8]], (k) => 0.023 * (1 - 4 * k / 8.6), () => -0.3);
+      thorn(m, [W[0], W[3]], () => 0.012, () => -0.3);
+      thorn(m, [F[0], F[7]], () => 0.0105, (k) => 0.65 + 0.2 * k);
+      // the paddle: a blade with a ridge along its upper side
+      {
+        const [root, d, c] = paddle(sx), u = cross(d, c), at = (s, e, f) => root.map((v, a) => v + d[a] * s * 0.2 + c[a] * e + u[a] * f), w = padWide(0.62);
+        const r = m.v(...root, 0.88), t = m.v(...at(1, 0, 0), 1), ring = [m.v(...at(0.62, w, 0), 0.954), m.v(...at(0.62, 0, -0.011), 0.954), m.v(...at(0.62, -w, 0), 0.954)];
+        for (let s = 0; s < 3; s++) { m.tri(ring[(s + 1) % 3], ring[s], r); m.tri(ring[s], ring[(s + 1) % 3], t); }
+      }
+      // the gills of this side as one wing, from the rear to the front; the legs
+      const gd = [sx * MR_GD[0], MR_GD[1], MR_GD[2]];
+      sheet(m, [14, 7, 0].map((k) => {
+        const q = MR_LK[k], root = gillRoot(sx, k), tip = root.map((v, a) => v + gd[a] * 0.17 * q); tip[1] -= 0.014 * q;
+        const a = m.v(...root, 0.35), b = m.v(...tip, 0.6);
+        return sx < 0 ? [b, a] : [a, b];
+      }));
+      for (const k of [1, 4, 7, 10, 13]) { const P = leg(sx, k), [x, y, z] = P[0]; m.tri(m.v(x, y, z + 0.02, 0.02), m.v(x, y, z - 0.02, 0.02), m.v(...P[3], 0.3)); }
+    }
+    return m;
+  }
   // the head shield: a wedge, low and narrow in front, high and wide at its rear, vaulted above and nearly flat
   // below, with a round rim (no knife edge)
-  loft(m, [[0.215, 0.098, 0.05, 0.014], [0.26, 0.115, 0.056, 0.016], [0.33, 0.1, 0.048, 0.012], [0.4, 0.075, 0.036, 0.006], [0.46, 0.045, 0.022, 0], [0.5, 0.012, 0.008, -0.004]], 2, 12, 0,
-    (a) => [(cos(a) < 0 ? -1 : 1) * pow(abs(cos(a)), 0.7), sin(a) > 0 ? pow(sin(a), 0.9) : -0.45 * pow(-sin(a), 0.6)]);
+  loft(m, HEAD, 2, 12, 0, vault);
   // the trunk, from its small end to under the shield, where the mouth is
   loft(m, MR_TRUNK, 2, 8, -0.5);
   for (const sx of [-1, 1]) {
-    // the side spines: out of the sides of the shield in a wide curve and back along the body, rising a little
-    m.tube(curve([[sx * 0.085, 0.012, 0.275], [sx * 0.22, 0.03, 0.235], [sx * 0.325, 0.048, 0.08], [sx * 0.35, 0.064, -0.13], [sx * 0.305, 0.076, -0.34], [sx * 0.215, 0.082, -0.5]], 8), (k) => 0.027 * (1 - k / 8.6), 5, true, () => -0.3);
-    // the upper spines: from the rear of the shield's top up and back in an arch over the trunk
-    m.tube(curve([[sx * 0.045, 0.045, 0.25], [sx * 0.07, 0.125, 0.15], [sx * 0.1, 0.18, -0.04], [sx * 0.125, 0.19, -0.26], [sx * 0.125, 0.16, -0.47]], 8), (k) => 0.023 * (1 - k / 8.6), 5, true, () => -0.3);
-    // the small ones at the lower rear corners: back, out and down
-    m.tube(curve([[sx * 0.08, 0.002, 0.235], [sx * 0.106, -0.022, 0.15], [sx * 0.116, -0.04, 0.06]], 3), (k) => 0.012 * (1 - k / 3.5), 4, true, () => -0.3);
-    // a feeler: from under the front of the shield forward and out, thick at its foot
-    m.tube(curve([[sx * 0.022, -0.016, 0.43], [sx * 0.05, -0.014, 0.55], [sx * 0.095, -0.004, 0.68], [sx * 0.16, 0.008, 0.8], [sx * 0.23, 0.012, 0.88]], 7), (k) => 0.0105 - 0.0078 * k / 7, 4, true, (k) => 0.65 + 0.2 * k / 7);
-    // a paddle: a stout limb from under the head out to the side, a little down and forward, that widens to a blade
+    m.tube(sideSpine(sx), (k) => 0.027 * (1 - k / 8.6), 5, true, () => -0.3);
+    m.tube(upperSpine(sx), (k) => 0.023 * (1 - k / 8.6), 5, true, () => -0.3);
+    m.tube(smallSpine(sx), (k) => 0.012 * (1 - k / 3.5), 4, true, () => -0.3);
+    // a feeler, thick at its foot
+    m.tube(feeler(sx), (k) => 0.0105 - 0.0078 * k / 7, 4, true, (k) => 0.65 + 0.2 * k / 7);
+    // a paddle: a stout limb from under the head that widens to a blade
     {
-      const l = hypot(0.8, 0.35, 0.3), d = [sx * 0.8 / l, -0.35 / l, 0.3 / l], h = hypot(d[2], d[0]), c = [-d[2] / h, 0, d[0] / h];
-      slab(m, [sx * 0.03, -0.022, 0.335], d, c, cross(d, c), 0.2, (s) => mix(0.009, 0.026, sstep(0.15, 0.6, s)) * sqrt(1 - 0.8 * max(s - 0.75, 0) * max(s - 0.75, 0) * 16), (s) => 0.0085 * (1 - 0.6 * s), (s) => 0.88 + 0.12 * s, 4);
+      const [root, d, c] = paddle(sx);
+      slab(m, root, d, c, cross(d, c), 0.2, padWide, (s) => 0.0085 * (1 - 0.6 * s), (s) => 0.88 + 0.12 * s, 4);
     }
     // under the trunk the pairs of limbs. A leg: out of the side of the trunk, over a knee and down to its claw,
     // no two quite alike. Over it a gill: a strip with a thickness, out and back, drooping to its tip
     const gd = [sx * MR_GD[0], MR_GD[1], MR_GD[2]], gc = [sx * MR_GC[0], 0, MR_GC[2]], gu = cross(gd, gc);
     for (let k = 0; k < MR_N; k++) {
-      const z = MR_Z0 - k * MR_DZ, q = MR_LK[k], r = wideAt(MR_TRUNK, z), j = sin(k * 2.4 + sx);
-      m.tube([[sx * (r - 0.006), -0.014, z], [sx * (r + 0.04 * q), -0.03 - 0.012 * q, z - 0.006 * q], [sx * (r + (0.068 + 0.007 * j) * q), -0.03 - 0.055 * q, z - (0.02 + 0.007 * j) * q], [sx * (r + 0.058 * q), -0.03 - 0.105 * q, z - (0.05 - 0.006 * j) * q]],
-        (i) => [0.0078, 0.0068, 0.0052, 0.0017][i] * (0.6 + 0.4 * q), 3, true, (i) => 0.02 + 0.28 * i / 3);
-      const root = [sx * (MR_GX0 - MR_GDX * k), 0.002, z], len = 0.17 * q, rings = [];
+      const q = MR_LK[k];
+      m.tube(leg(sx, k), (i) => [0.0078, 0.0068, 0.0052, 0.0017][i] * (0.6 + 0.4 * q), 3, true, (i) => 0.02 + 0.28 * i / 3);
+      const root = gillRoot(sx, k), len = 0.17 * q, rings = [];
       for (let i = 0; i <= 2; i++) {
         const s = i / 2, w = 0.0118 * (1 - 0.5 * s), t = 0.0042 * (1 - 0.4 * s), c = root.map((v, a) => v + gd[a] * s * len); c[1] -= 0.014 * s * s * q;
         rings.push([[1, 0], [0, 1], [-1, 0], [0, -1]].map(([e, f]) => m.v(c[0] + gc[0] * e * w + gu[0] * f * t, c[1] + gc[1] * e * w + gu[1] * f * t, c[2] + gc[2] * e * w + gu[2] * f * t, 0.35 + 0.25 * s)));
@@ -319,7 +394,8 @@ const mrMove = (a, i) => {
 // speed that has to follow the beat is the one through the water the swarm drifts in (SK[40..42]), not over ground.
 // A round is that of the swarm on its path; the cruising speed is that in a spurt, the only time the paddles beat
 const mrQa = {
-  fn: 'mrMove', list: () => { const d = MARRELLA.data, o = []; for (let j = 0; j < d.length; j += 128) for (let q = 0; q < 8; q++) o.push(d[j + q]); return new Float32Array(o); }, drift: true,
+  // (the check follows four animals of every swarm)
+  fn: 'mrMove', list: () => { const d = MARRELLA.data, o = []; for (let g = 0; g + 1 < MR_AT.length; g++) for (let k = 0; k < 4; k++) { const j = (MR_AT[g] + floor(k * (MR_AT[g + 1] - MR_AT[g]) / 4)) * 8; for (let q = 0; q < 8; q++) o.push(d[j + q]); } return new Float32Array(o); }, drift: true,
   js: (a, i, t, o) => {
     SK[60] = t; mrMove(a, i);
     for (let q = 0; q < 6; q++) o[q] = SK[16 + q];
@@ -342,7 +418,7 @@ const mrQa = {
 // as a line of the zoo from its tail to its nose, at the scene time F[TIME]; gives its length. mrNextSpurt: the scene
 // time, at or after t, at which its next spurt begins. mrSwarmAt: the middle of the swarm at the scene time T, the
 // way its path goes there and how many metres it spans, into o
-const mrPick = (i) => { const d = MARRELLA.data; let j = (i >> 3) * 1280; for (let k = 0; k < 160; k++, j += 8) { SK[60] = 0; mrMove(d, j); const hz = seaH(d[j + 4], 173.7), hr = pow(seaH(d[j + 4], 311.9), 0.75); if (!((0.5 + 2.2 * hz * sqrt(hz) * (1 - 0.55 * hr * hr)) * TS <= 0.06 && seaH(d[j + 4], 71.3) <= 0.6)) break; } return j; };
+const mrPick = (i) => { const d = MARRELLA.data, g = i >> 3; let j = MR_AT[g] * 8; for (let k = MR_AT[g + 1] - MR_AT[g]; k > 1; k--, j += 8) { SK[60] = 0; mrMove(d, j); const hz = seaH(d[j + 4], 173.7), hr = pow(seaH(d[j + 4], 311.9), 0.75); if (!((0.5 + 2.2 * hz * sqrt(hz) * (1 - 0.55 * hr * hr)) * TS <= 0.06 && seaH(d[j + 4], 71.3) <= 0.6)) break; } return j; };
 const mrOne = (a, i) => {
   const d = MARRELLA.data, j = mrPick(i), z = d[j + 6]; SK[60] = F[TIME]; mrMove(d, j);
   const tx = SK[19], ty = SK[20], tz = SK[21], px = SK[16], py = SK[17], pz = SK[18];
@@ -362,6 +438,18 @@ const mrSwarmAt = (a, i, T, o) => {
 // A swarm of Marrella: the middle of the cloud on its path (mrMove without what the single animal does). A line
 // through the middle along the axis the swarm is longer by, 0.3 m each way, each end 6 cm over the mud that is under
 // it. Runs every frame, allocates nothing
+// Where the swarm of the animal at o is at this moment, into ZP[0..2]: `where` of the kind (world.js), by which the
+// engine takes the distance of an animal for its simple far mesh. All animals of a swarm ask one after the other, so
+// the answer is kept for the next (MR_W: the path, the start and the time it is for, and the place)
+const MR_W = new Float64Array(6).fill(-1);
+const mrWhere = (a, i) => {
+  if (MR_W[0] !== a[i] || MR_W[1] !== a[i + 3] || MR_W[2] !== F[TIME]) {
+    const lap = F[TIME] * a[i + 2] + a[i + 3], n = a[i + 1]; SK[12] = (lap - floor(lap)) * n; seaAt(a[i] | 0, n | 0);
+    ZP[0] = SK[0]; ZP[1] = 0; ZP[2] = SK[1]; zooGround();
+    MR_W[0] = a[i]; MR_W[1] = a[i + 3]; MR_W[2] = F[TIME]; MR_W[3] = ZP[0]; MR_W[4] = ZP[1]; MR_W[5] = ZP[2];
+  }
+  ZP[0] = MR_W[3]; ZP[1] = MR_W[4]; ZP[2] = MR_W[5];
+};
 const zooMarrella = (a, i) => {
   const t = F[TIME], lap = t * a[i + 2] + a[i + 3], n = a[i + 1]; SK[12] = (lap - floor(lap)) * n; seaAt(a[i] | 0, n | 0);
   const c0 = TAU * (t * 9 / 4096 + seaH(a[i + 5], 7.1)), dx = 0.3 * cos(c0), dz = 0.3 * sin(c0), x = SK[0], z = SK[1];

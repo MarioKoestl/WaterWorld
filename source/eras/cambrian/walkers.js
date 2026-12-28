@@ -4,8 +4,8 @@
 // Their meshes, their shaders, where they are for the zoo, and makeWalkers, which gives them their places. Shapes
 // follow the fossils as far as the sources in zoo.js describe them. Colours and how they walk are free: no fossil
 // shows them.
-// makeWalkers(W, gardens) is called at the end of makeWorld (world.js) with the gardens of the world. A garden may
-// name a place for each walker: hallu and trilo, each [x, z, radius, how many], in metres.
+// makeWalkers(W, sites) is called at the end of makeWorld (world.js) with the sites of the walkers: each a round patch
+// of mud for one kind, { hallu: [x, z, radius, how many] } or { trilo: [...] }, in metres.
 // How they walk (docs/briefs/cambrian-life.md, stage D; every number of it is an estimate). Each walker goes an uneven
 // round of its own with five to nine corners (WKR), in the plane of the ground under it. At each corner it stops for a
 // while of its own and does something: the trilobite feeds (its feelers sweep and tap the mud, its head dips, its body
@@ -176,8 +176,51 @@ const HL_MT = (() => { const dy = (hlY(0.499) - hlY(0.495)) / 0.004, l = hypot(1
 // aux: 0 on the body, .008 to .5 down a leg (how much of the way of its foot a place on it goes along), .51 on the
 // claws, .6 to 1 along a tentacle, -.12 to -.28 up the sheath of a spine, -.4 to -.7 up a spine, -.8 on the mouth, -1
 // on the eyes
-function meshHallu() {
+// far: the simple mesh for one that is far away (lod of its kind), of 260 triangles at most. What it keeps is where it
+// is in the full mesh, with the aux it has there, so the same shaders draw both: the body as a tube of five sides,
+// and each spine, each sheath, each leg and each tentacle as a thorn of three sides (thorn of swimmers_marrella.js),
+// straight from its root to its tip. Left out: claws, eyes and mouth
+function meshHallu(far) {
   const m = new Mesh(), H = HW, M = 14;
+  // (how long a spine is against the longest, how thick a leg is, and how far its root is ahead of its foot)
+  const SK = [0.8, 0.94, 1, 1, 1, 0.93, 0.82], LK = [0.9, 1, 1.05, 1.05, 1, 0.96, 0.9], LEAN = [-0.01, -0.005, 0, 0, 0, 0, -0.004];
+  // a leg, in the plane of its z: [how far out (of the way to its foot), how high, how thick, how much of the way of
+  // its foot it goes along]. A soft tube without joints: out of the side of the body below its middle, in an arch
+  // out and down to its foot
+  const LEG = [[0.17, 0.1, 0.02, 0], [0.36, 0.091, 0.019, 0.02], [0.58, 0.08, 0.017, 0.1], [0.8, 0.065, 0.015, 0.25], [0.96, 0.046, 0.013, 0.45], [1.03, 0.028, 0.0115, 0.7], [1.02, 0.014, 0.0103, 0.9], [1, 0.007, 0.008, 1]];
+  // A spine: the first pair over the last pair of tentacles, then one pair over each pair of legs but the last. From
+  // inside the body up, out and back, curved back a little towards its tip; no two quite alike. spine(sx, k): where
+  // spine k of a side is at s of its length, bent back by bend (0 to 1)
+  const spine = (sx, k) => {
+    const z = H.z0 + H.dz * (1 - k), B = hlAt(z, PI / 2 - sx * 0.42, 0.5), q = 0.18 * SK[k] * (1 + 0.035 * sin(k * 1.9 + sx));
+    const D = [sx * (0.34 + 0.05 * sin(k * 2.3 + 2 * sx)), 1, -0.2 - 0.04 * cos(k * 1.3 + sx)], dl = hypot(...D);
+    return (s, bend) => [B[0] + (D[0] / dl * s + sx * 0.012 * bend) * q, B[1] + D[1] / dl * s * q, B[2] + (D[2] / dl * s - 0.11 * bend) * q];
+  };
+  // the points of leg k of a side, each bowed a little more or less than the next
+  const leg = (sx, k) => { const z = H.z0 - k * H.dz, f = H.xf, bow = 0.38 * sin(k * 2.4 + sx * 1.3); return LEG.map(([u, y, , w]) => [sx * f * u * (1 + bow * w * (1 - w)), y, z + LEAN[k] * (1 - w)]); };
+  // The tentacles: the last pair under the first spines, two pairs on the neck in front of it. Thin, out of the under
+  // side, down and forward, their tips just over the ground. tentacle(sx, k): the line along one
+  const tentacle = (sx, k) => {
+    const z = [H.z0 + H.dz, 0.285, 0.345][k], R = hlAt(z, -PI / 2 + sx * 0.52, 0.6), yt = 0.013, xt = sx * (0.034 - 0.003 * k);
+    return curve([R, [R[0] + sx * 0.01, mix(R[1], yt, 0.42), z + 0.004], [mix(R[0], xt, 0.8), mix(R[1], yt, 0.8), z + 0.02], [xt, yt, z + 0.05]], 8);
+  };
+  if (far) {
+    // the body: rings of five, a little outside its skin (a ring of five is narrower than a round one), and its two ends
+    const N = 5, rings = [-0.47, -0.17, 0.13, 0.235, 0.33, 0.41, 0.455, 0.49].map((z) => Array.from({ length: N }, (_, s) => m.v(...hlAt(z, PI / 2 + s / N * TAU, 1.06), 0)));
+    for (let j = 0; j < rings.length - 1; j++) for (let s = 0; s < N; s++) { const s2 = (s + 1) % N; m.quad(rings[j][s], rings[j][s2], rings[j + 1][s2], rings[j + 1][s]); }
+    const e0 = m.v(0, hlY(-0.5), -0.502, 0), e1 = m.v(0, hlY(0.5), 0.503, 0), last = rings[rings.length - 1];
+    for (let s = 0; s < N; s++) { const s2 = (s + 1) % N; m.tri(rings[0][s2], rings[0][s], e0); m.tri(last[s], last[s2], e1); }
+    for (const sx of [-1, 1]) {
+      for (let k = 0; k < 7; k++) {
+        const at = spine(sx, k);
+        thorn(m, [at(0.04, 0), at(1, 1)], () => 0.0125, (j) => (j ? -0.7 : -0.4));
+        thorn(m, [at(0.03, 0), at(0.36, 0)], () => 0.028, (j) => (j ? -0.28 : -0.12));
+      }
+      for (let k = 0; k < H.nl; k++) { const P = leg(sx, k); thorn(m, [P[0], [P[7][0], 0.002, P[7][2]]], () => 0.023 * LK[k], (j) => (j ? 0.498 : 0.008)); }
+      for (let k = 0; k < 3; k++) { const P = tentacle(sx, k); thorn(m, [P[0], P[8]], () => 0.0055, (j) => (j ? 1 : 0.6)); }
+    }
+    return m;
+  }
   // ---- the body: rings round its middle line, from the rear end to the mouth
   const zs = [-0.499, -0.495, -0.487, -0.474, -0.455];
   for (let z = -0.43; z < 0.135; z += 0.04) zs.push(z);
@@ -195,38 +238,25 @@ function meshHallu() {
   }
   const th = m.v(0, HL_MC[1] - 0.012 * ty, HL_MC[2] - 0.012 * tz, -0.8);
   for (let s = 0; s < M; s++) { const s2 = (s + 1) % M; for (let b = 0; b < 4; b++) m.quad(lip[s][b], lip[s2][b], lip[s2][(b + 1) % 4], lip[s][(b + 1) % 4]); m.tri(lip[s][1], lip[s2][1], th); }
-  // (how long a spine is against the longest, how thick a leg is, and how far its root is ahead of its foot)
-  const SK = [0.8, 0.94, 1, 1, 1, 0.93, 0.82], LK = [0.9, 1, 1.05, 1.05, 1, 0.96, 0.9], LEAN = [-0.01, -0.005, 0, 0, 0, 0, -0.004];
-  // a leg, in the plane of its z: [how far out (of the way to its foot), how high, how thick, how much of the way of
-  // its foot it goes along]. A soft tube without joints: out of the side of the body below its middle, in an arch
-  // out and down to its foot
-  const LEG = [[0.17, 0.1, 0.02, 0], [0.36, 0.091, 0.019, 0.02], [0.58, 0.08, 0.017, 0.1], [0.8, 0.065, 0.015, 0.25], [0.96, 0.046, 0.013, 0.45], [1.03, 0.028, 0.0115, 0.7], [1.02, 0.014, 0.0103, 0.9], [1, 0.007, 0.008, 1]];
   for (const sx of [-1, 1]) {
     // the eye: a low dome on the upper side of the head
     ball(m, [sx * HL_EYE[0], HL_EYE[1], HL_EYE[2]], 0.0062, -1, 8, 4);
     for (let k = 0; k < 7; k++) {
-      // ---- a spine: the first pair over the last pair of tentacles, then one pair over each pair of legs but the
-      // last. From inside the body up, out and back, curved back a little towards its tip; no two quite alike
-      const z = H.z0 + H.dz * (1 - k), B = hlAt(z, PI / 2 - sx * 0.42, 0.5), q = 0.18 * SK[k] * (1 + 0.035 * sin(k * 1.9 + sx));
-      const D = [sx * (0.34 + 0.05 * sin(k * 2.3 + 2 * sx)), 1, -0.2 - 0.04 * cos(k * 1.3 + sx)], dl = hypot(...D);
-      const at = (s, bend) => [B[0] + (D[0] / dl * s + sx * 0.012 * bend) * q, B[1] + D[1] / dl * s * q, B[2] + (D[2] / dl * s - 0.11 * bend) * q];
+      // ---- a spine
+      const at = spine(sx, k);
       m.tube(curve([at(0, 0), at(0.33, 0.1), at(0.67, 0.42), at(1, 1)], 6), (j) => 0.012 * pow(1 - j / 6.3, 0.85), 6, true, (j) => -0.4 - 0.3 * j / 6);
       // its sheath: a collar of the body's skin round its foot, wide where it grows out of the back, with a rim that
       // lies against the spine
       m.tube([0.03, 0.1, 0.18, 0.25, 0.3].map((s) => at(s, 0)), (j) => [0.029, 0.023, 0.017, 0.013, 0.008][j], 6, false, (j) => -0.12 - 0.04 * j);
     }
     for (let k = 0; k < H.nl; k++) {
-      // ---- a leg, each bowed a little more or less than the next, and at its end two claws, curved forward and down
-      const z = H.z0 - k * H.dz, f = H.xf, bow = 0.38 * sin(k * 2.4 + sx * 1.3);
-      m.tube(LEG.map(([u, y, , w]) => [sx * f * u * (1 + bow * w * (1 - w)), y, z + LEAN[k] * (1 - w)]), (j) => LEG[j][2] * LK[k], 6, true, (j) => 0.008 + 0.49 * LEG[j][3]);
+      // ---- a leg, and at its end two claws, curved forward and down
+      const z = H.z0 - k * H.dz, f = H.xf;
+      m.tube(leg(sx, k), (j) => LEG[j][2] * LK[k], 6, true, (j) => 0.008 + 0.49 * LEG[j][3]);
       for (const e of [-1, 1]) m.tube([[sx * f + e * 0.004, 0.008, z + 0.002], [sx * f + e * 0.0062, 0.004, z + 0.015], [sx * f + e * 0.007, 0.0006, z + 0.027], [sx * f + e * 0.006, -0.001, z + 0.034]], (j) => [0.0042, 0.003, 0.0014, 0.0003][j], 4, true, () => 0.515);
     }
-    // ---- the tentacles: the last pair under the first spines, two pairs on the neck in front of it. Thin, out of the
-    // under side, down and forward, their tips just over the ground
-    for (let k = 0; k < 3; k++) {
-      const z = [H.z0 + H.dz, 0.285, 0.345][k], R = hlAt(z, -PI / 2 + sx * 0.52, 0.6), yt = 0.013, xt = sx * (0.034 - 0.003 * k);
-      m.tube(curve([R, [R[0] + sx * 0.01, mix(R[1], yt, 0.42), z + 0.004], [mix(R[0], xt, 0.8), mix(R[1], yt, 0.8), z + 0.02], [xt, yt, z + 0.05]], 8), (j) => 0.0055 - 0.0035 * j / 8, 5, true, (j) => 0.6 + 0.4 * j / 8);
-    }
+    // ---- the tentacles
+    for (let k = 0; k < 3; k++) m.tube(tentacle(sx, k), (j) => 0.0055 - 0.0035 * j / 8, 5, true, (j) => 0.6 + 0.4 * j / 8);
   }
   return m;
 }
@@ -246,8 +276,16 @@ function meshHallu() {
 // aux: 0 on the upper side of the shield, -.2 on rim and spines, -.4 on body and mouth plate, -.6 on the gills, -.8 on
 // what is raised on the shield (the knobs of the axis, the lids of the eyes and the ridges to them), -1 on the lenses
 // of the eyes, .008 to .5 down a leg, .6 to 1 along a feeler
-function meshTrilo() {
-  const m = new Mesh(), hb = TW.hb, ry = hb + TR_RT, S = TR_SEG;
+// far: the simple mesh for one that is far away (lod of its kind), of 450 triangles at most. What it keeps is where it
+// is in the full mesh, with the aux it has there, so the same shaders draw both. The shield is a sheet as in the full
+// mesh, its upper side the outer side of its triangles, in three pieces (head shield, thorax, tail piece) that reach
+// out to the outer side of the rolled rim and to the tips of the side lobes: smooth, without the ribs of the segments
+// (the dark bands across them are in the shader). Every spine and every feeler is a thorn of three sides (thorn of
+// swimmers_marrella.js), every leg one sliver from under the shield down to its foot. Left out, because the shield
+// hides them from a diver: the body, the mouth plate, the gills and the upper half of the legs; and the rolled rim
+// as a tube of its own, the lip at the rear of the head shield and of each segment
+function meshTrilo(far) {
+  const m = new Mesh(), hb = TW.hb, ry = hb + TR_RT, yr = hb + 0.009, S = TR_SEG;
   // (sheet() of swimmers.js: rows of points, each from -x to +x, joined into a surface whose outer side is up)
   const join = (rows, flip) => sheet(m, rows, flip);
   // a row across the head shield or the tail piece at z: over the axis (at AX of its width) and over both sides out to
@@ -259,15 +297,81 @@ function meshTrilo() {
     for (const t of T) xs.push(A + (W - A) * t);
     return xs.map((x) => m.v(x, h(x, zAt) + dy, z, 0));
   };
+  // the spine at a rear corner of the head shield, which the rolled rim runs out into, from its tip to the corner:
+  // [x, y, z, how thick]
+  const GEN = [[TR_HA - 0.012, ry - 0.01, TR_C - 0.16, 0.0012], [TR_HA - 0.008, ry - 0.007, TR_C - 0.12, 0.0045], [TR_HA - 0.004, ry - 0.004, TR_C - 0.075, 0.0078], [TR_HA - 0.002, ry - 0.001, TR_C - 0.03, 0.0105], [TR_HA, ry, TR_C - 0.004, 0.0122]];
+  // the line along the spine at the tip of a side lobe of segment k: a round thorn that sweeps back
+  const lobeSpine = (k, sx) => {
+    const zf = TR_C - k * S, zc = zf - 0.5 * S, W = trW(zc, 1), yt = trThorax(W, zc, 0.5) - 0.004;
+    return curve([[W - 0.022, yt, zc + 0.004], [W + 0.012, yt - 0.002, zc - 0.022], [W + 0.032, yt - 0.006, zc - 0.07], [W + 0.045, yt - 0.012, zc - 0.125]].map(([x, y, z]) => [sx * x, y, z]), 5);
+  };
+  // the line along spine j of the tail piece: a little out from the rim and then straight back, shorter towards the rear
+  const tailSpine = (j, sx) => {
+    const a = [78, 60, 43, 27, 11][j] * PI / 180, len = [0.14, 0.11, 0.09, 0.06, 0.06][j], x = TR_TA * sin(a), z = TR_P - TR_TL * cos(a), ox = sin(a), oz = -cos(a);
+    return curve([[x - 0.008 * ox, yr, z - 0.008 * oz], [x + 0.012 * ox, yr - 0.002, z + 0.012 * oz - 0.3 * len], [x + 0.016 * ox, yr - 0.007, z + 0.012 * oz - 0.65 * len], [x + 0.014 * ox, yr - 0.012, z + 0.012 * oz - len]].map(([px, y, pz]) => [sx * px, y, pz]), 5);
+  };
+  // The legs, each in the plane of its z: a thick first piece from the body out, then an arch up and over a knee down to
+  // the foot: [how far out (of the way to its foot), how high, how thick, how much of the way of its foot a place on
+  // it goes along]. legX: how far out the foot of leg k stands (no two legs quite alike: each a little further out or
+  // in); legAt: its points, those in front set forward, those behind back
+  const LEG = [[0.1, hb + 0.022, 0.017, 0], [0.25, hb + 0.018, 0.018, 0.03], [0.41, hb + 0.021, 0.0145, 0.1], [0.6, hb + 0.026, 0.0102, 0.25], [0.77, hb + 0.016, 0.0128, 0.45], [0.9, hb - 0.014, 0.009, 0.7], [0.97, 0.03, 0.0078, 0.88], [1, 0.004, 0.0042, 1]];
+  const legX = (k, sx) => TXF[k] * (1 + 0.035 * sin(k * 2.4 + sx));
+  const legAt = (k, sx) => { const z = TW.z0 - k * TW.dz, f = legX(k, sx), fore = 0.018 * (1 - k / 7); return LEG.map(([u, y, , w]) => [sx * u * f, y, z + fore * w]); };
+  // The line along a feeler in front: from beside the mouth plate forward under the rim and out, its tip lifted; and
+  // along one behind: from under the rear of the tail piece back under its rim and out, low over the mud. Each three
+  // quarters as long as the body
+  const feelF = (sx) => curve([[0.045, hb + 0.018, 0.4], [0.058, hb - 0.014, 0.49], [0.075, hb - 0.014, 0.57], [0.12, hb + 0.006, 0.72], [0.19, hb + 0.04, 0.9], [0.27, hb + 0.075, 1.06], [0.33, hb + 0.11, 1.2]].map(([x, y, z]) => [sx * x, y, z]), 14);
+  const feelR = (sx) => curve([[0.02, hb + 0.012, -0.41], [0.028, hb - 0.016, -0.49], [0.04, hb - 0.018, -0.57], [0.07, hb - 0.03, -0.72], [0.12, hb - 0.038, -0.9], [0.18, hb - 0.04, -1.06], [0.23, hb - 0.036, -1.18]].map(([x, y, z]) => [sx * x, y, z]), 12);
+  if (far) {
+    // A row across the shield at z (part, h, dy, zAt: as row above): its edge E [x, y, z], the middle of its side, the
+    // furrow beside the axis, the flank of the axis (at fl of its width; 0: none), its crest, and the other side
+    const frow = (z, part, h, E, dy = 0, zAt = z, fl = 0.55) => {
+      const W = trW(zAt, part), A = clamp(trA(zAt, part), 0.3 * W, 0.8 * W), xs = (fl ? [fl * A] : []).concat([A, A + (W - A) * 0.4]);
+      const side = (sg) => xs.map((x) => m.v(sg * x, h(x, zAt) + dy, z, 0));
+      return [m.v(-E[0], E[1] + dy, E[2], 0)].concat(side(-1).reverse(), [m.v(0, h(0, zAt) + dy, z, 0)], side(1), [m.v(E[0], E[1] + dy, E[2], 0)]);
+    };
+    // ---- the head shield: rows from its rear edge forward, at even steps round its outline, and its tip. Its edge is
+    // the outer side of the rolled rim
+    const hd = [0, 1, 2, 3, 4].map((j) => {
+      const cb = sin(j * PI / 10), sb = cos(j * PI / 10), z = TR_C + TR_HL * cb, e = 0.01 / hypot(sb / TR_HA, cb / TR_HL);
+      return frow(z, 0, trHead, [TR_HA * sb + e * sb / TR_HA, hb + 0.003, z + e * cb / TR_HL]);
+    });
+    join(hd);
+    { const r = hd[hd.length - 1], tip = m.v(0, hb + 0.003, TR_C + TR_HL + 0.01, 0); for (let c = 0; c < r.length - 1; c++) m.tri(r[c], tip, r[c + 1]); }
+    // ---- the thorax, its front edge tucked under the head shield (0.22: at the mean height of a rib)
+    const tx = (x, z) => trThorax(x, z, 0.22);
+    join([[TR_C + 0.01, -0.012, TR_C], [TR_C - 7 * S / 3, 0], [TR_C - 14 * S / 3, 0], [TR_P, 0]].map(([z, dy, zAt = z]) => { const W = trW(zAt, 1); return frow(z, 1, tx, [W + 0.004, tx(W, zAt) - 0.008, z], dy, zAt); }), true);
+    // ---- the tail piece, its front edge tucked under the thorax, and its tip
+    const tl = [[TR_P + 0.004, -0.006, TR_P], [-0.337, 0], [-0.432, 0], [-0.4825, 0]].map(([z, dy, zAt = z]) => {
+      const sb = (TR_P - zAt) / TR_TL, cb = sqrt(1 - sb * sb), e = 0.0095 / hypot(cb / TR_TA, sb / TR_TL);
+      return frow(z, 2, trTail, [TR_TA * cb + e * cb / TR_TA, yr - 0.003, z - e * sb / TR_TL], dy, zAt, 0);
+    });
+    join(tl, true);
+    { const r = tl[tl.length - 1], tip = m.v(0, yr - 0.003, TR_P - TR_TL - 0.0095, 0); for (let c = 0; c < r.length - 1; c++) m.tri(tip, r[c], r[c + 1]); }
+    for (const sx of [-1, 1]) {
+      // ---- the spines: at the rear corner of the head shield, at the tip of every side lobe, on the tail piece
+      thorn(m, [[sx * GEN[4][0], GEN[4][1], TR_C + 0.006], [sx * GEN[0][0], GEN[0][1], GEN[0][2]]], () => GEN[4][3], () => -0.2);
+      for (let k = 0; k < 7; k++) { const P = lobeSpine(k, sx); thorn(m, [P[1], P[5]], () => 0.0115, () => -0.2); }
+      for (let j = 0; j < 5; j++) { const P = tailSpine(j, sx); thorn(m, [P[0], P[5]], () => 0.0105, () => -0.2); }
+      // ---- the lens of the eye: a low point of four sides on the cheek
+      { const x = sx * 0.223, y = trHead(0.223, 0.3) - 0.004, top = m.v(x, y + 0.019, 0.3, -1), q = [[0.012, 0], [0, 0.027], [-0.012, 0], [0, -0.027]].map(([dx, dz]) => m.v(x + dx, y, 0.3 + dz, -1)); for (let c = 0; c < 4; c++) m.tri(q[(c + 1) % 4], q[c], top); }
+      // ---- the feelers, from where they come out from under the rim
+      { const P = feelF(sx), J = [2, 6, 10, 14]; thorn(m, J.map((j) => P[j]), (k) => 0.006 - 0.0045 * J[k] / 14, (k) => 0.6 + 0.4 * J[k] / 14); }
+      { const P = feelR(sx), J = [2, 5, 9, 12]; thorn(m, J.map((j) => P[j]), (k) => 0.0056 - 0.0042 * J[k] / 12, (k) => 0.6 + 0.4 * J[k] / 12); }
+      // ---- the legs: from the knee, which is under the shield, down to the foot
+      for (let k = 0; k < TW.nl; k++) { const P = legAt(k, sx), [x, y, z] = P[4], a = 0.008 + 0.49 * LEG[4][3]; m.tri(m.v(x + sx * 0.006, y, z + 0.014, a), m.v(x - sx * 0.006, y, z - 0.014, a), m.v(...P[7], 0.498)); }
+    }
+    return m;
+  }
   // ---- the head shield: a lip down its rear edge, then row by row to the front
   const HAX = [-1, -0.9, -0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72, 0.9, 1], HT = [0.07, 0.16, 0.28, 0.42, 0.56, 0.69, 0.8, 0.89, 0.96, 1];
   join([row(TR_C + 0.004, 0, trHead, HAX, HT, -0.03, TR_C)].concat([0.17, 0.178, 0.188, 0.198, 0.207, 0.215, 0.223, 0.235, 0.255, 0.28, 0.305, 0.33, 0.355, 0.38, 0.402, 0.422, 0.44, 0.454, 0.465, 0.474, 0.482, 0.489, 0.495, 0.5].map((z) => row(z, 0, trHead, HAX, HT))));
   // its rolled rim, from the tip of one spine at a rear corner round the front to the tip of the other
   {
-    const P = [], R = [], gen = [[TR_HA - 0.012, ry - 0.01, TR_C - 0.16, 0.0012], [TR_HA - 0.008, ry - 0.007, TR_C - 0.12, 0.0045], [TR_HA - 0.004, ry - 0.004, TR_C - 0.075, 0.0078], [TR_HA - 0.002, ry - 0.001, TR_C - 0.03, 0.0105], [TR_HA, ry, TR_C - 0.004, 0.0122]];
-    for (const [x, y, z, r] of gen) { P.push([-x, y, z]); R.push(r); }
+    const P = [], R = [];
+    for (const [x, y, z, r] of GEN) { P.push([-x, y, z]); R.push(r); }
     for (let j = 0; j <= 30; j++) { const a = (j / 30 - 0.5) * PI; P.push([TR_HA * sin(a), ry, TR_C + TR_HL * cos(a)]); R.push(TR_RT + (abs(a) > 1.4 ? 0.0012 : 0)); }
-    for (const [x, y, z, r] of gen.slice().reverse()) { P.push([x, y, z]); R.push(r); }
+    for (const [x, y, z, r] of GEN.slice().reverse()) { P.push([x, y, z]); R.push(r); }
     m.tube(P, (j) => R[j], 6, true, () => -0.2);
   }
   for (const sx of [-1, 1]) {
@@ -279,7 +383,7 @@ function meshTrilo() {
   ball(m, [0, trHead(0, 0.19) - 0.0015, 0.19], [0.011, 0.0055, 0.0095], -0.8, 6, 3);
   // ---- the thorax: seven tiles. The rows of one, from the front to the rear: [z, v, this much lower, with the shape at]
   for (let k = 0; k < 7; k++) {
-    const zf = TR_C - k * S, zr = zf - S, zc = zf - 0.5 * S;
+    const zf = TR_C - k * S, zr = zf - S;
     join([[zf + 0.012, 0, -0.02, zf], [zf - 0.03 * S, 0.03, -0.008], [zf - 0.2 * S, 0.2, 0], [zf - 0.45 * S, 0.45, 0], [zf - 0.72 * S, 0.72, 0], [zf - 0.93 * S, 0.93, 0], [zr - 0.001, 1, 0.001, zr], [zr + 0.002, 1, -0.013, zr]].map(([z, v, dy, zAt = z]) => {
       const W = trW(zAt, 1), A = trA(zAt, 1), h = (x) => trThorax(x, zAt, v) + dy, yt = h(W);
       // (a side lobe from the axis out to its tip, and round its rolled edge to its under side)
@@ -287,46 +391,37 @@ function meshTrilo() {
       const axis = [-1, -0.86, -0.6, -0.25, 0.25, 0.6, 0.86, 1].map((c) => [A * c, h(A * c)]);
       return lobe.map(([x, y]) => [-x, y]).reverse().concat(axis, lobe).map(([x, y]) => m.v(x, y, z, 0));
     }), true);
-    const W = trW(zc, 1), yt = trThorax(W, zc, 0.5) - 0.004;
-    for (const sx of [-1, 1]) m.tube(curve([[W - 0.022, yt, zc + 0.004], [W + 0.012, yt - 0.002, zc - 0.022], [W + 0.032, yt - 0.006, zc - 0.07], [W + 0.045, yt - 0.012, zc - 0.125]].map(([x, y, z]) => [sx * x, y, z]), 5), (j) => 0.0125 * (1 - j / 5.6), 5, true, () => -0.2);
+    for (const sx of [-1, 1]) m.tube(lobeSpine(k, sx), (j) => 0.0125 * (1 - j / 5.6), 5, true, () => -0.2);
     ball(m, [0, trThorax(0, zf - 0.8 * S, 0.8) - 0.0015, zf - 0.8 * S], [0.011, 0.0055, 0.0095], -0.8, 6, 3);
   }
   // ---- the tail piece: its front edge tucked under the last tile, then row by row to the rear
   const TAX = [-1, -0.8, -0.45, 0, 0.45, 0.8, 1], TT = [0.1, 0.24, 0.4, 0.56, 0.72, 0.86, 0.95, 1];
   join([row(TR_P + 0.012, 2, trTail, TAX, TT, -0.024, TR_P), row(TR_P - 0.002, 2, trTail, TAX, TT, -0.012, TR_P)].concat([-0.228, -0.25, -0.275, -0.3, -0.325, -0.35, -0.375, -0.4, -0.422, -0.442, -0.458, -0.471, -0.481, -0.489, -0.495, -0.5].map((z) => row(z, 2, trTail, TAX, TT))), true);
   {
-    const P = [], yr = hb + 0.009;
+    const P = [];
     for (let j = 0; j <= 22; j++) { const a = (j / 22 - 0.5) * PI; P.push([TR_TA * sin(a), yr, TR_P - TR_TL * cos(a)]); }
     m.tube(P, (j) => 0.0095 * (0.6 + 0.4 * sstep(0, 3, min(j, 22 - j))), 6, true, () => -0.2);
-    // five pairs of spines on it: each a little out from the rim and then straight back, shorter towards the rear
-    for (let j = 0; j < 5; j++) for (const sx of [-1, 1]) {
-      const a = [78, 60, 43, 27, 11][j] * PI / 180, len = [0.14, 0.11, 0.09, 0.06, 0.06][j], x = TR_TA * sin(a), z = TR_P - TR_TL * cos(a), ox = sin(a), oz = -cos(a);
-      m.tube(curve([[x - 0.008 * ox, yr, z - 0.008 * oz], [x + 0.012 * ox, yr - 0.002, z + 0.012 * oz - 0.3 * len], [x + 0.016 * ox, yr - 0.007, z + 0.012 * oz - 0.65 * len], [x + 0.014 * ox, yr - 0.012, z + 0.012 * oz - len]].map(([px, y, pz]) => [sx * px, y, pz]), 5), (q) => 0.0115 * (1 - q / 5.6), 5, true, () => -0.2);
-    }
+    // five pairs of spines on it
+    for (let j = 0; j < 5; j++) for (const sx of [-1, 1]) m.tube(tailSpine(j, sx), (q) => 0.0115 * (1 - q / 5.6), 5, true, () => -0.2);
   }
   for (let j = 1; j < 5; j++) { const z = TR_P - 0.27 * j / 5.5; ball(m, [0, trTail(0, z) - 0.0015, z], [0.009, 0.0048, 0.008], -0.8, 6, 3); }
   // ---- under the shield: the plate under the mouth and the body along the middle
   ball(m, [0, hb + 0.034, 0.37], [0.062, 0.022, 0.085], -0.4, 8, 4);
   loft(m, [[-0.46, 0.015, 0.012, hb + 0.045], [-0.4, 0.045, 0.028, hb + 0.05], [-0.22, 0.07, 0.04, hb + 0.062], [0.1, 0.09, 0.045, hb + 0.066], [0.3, 0.085, 0.042, hb + 0.064], [0.4, 0.05, 0.026, hb + 0.055]], 2, 8, -0.4);
-  // the legs, each in the plane of its z: a thick first piece from the body out, then an arch up and over a knee down to
-  // the foot (aux: how much of the way of its foot a place on it goes along). Over all but the first two a gill: a flat
-  // lobe close under the shield that trails back
-  const LEG = [[0.1, hb + 0.022, 0.017, 0], [0.25, hb + 0.018, 0.018, 0.03], [0.41, hb + 0.021, 0.0145, 0.1], [0.6, hb + 0.026, 0.0102, 0.25], [0.77, hb + 0.016, 0.0128, 0.45], [0.9, hb - 0.014, 0.009, 0.7], [0.97, 0.03, 0.0078, 0.88], [1, 0.004, 0.0042, 1]];
+  // the legs (aux: how much of the way of its foot a place on it goes along). Over all but the first two a gill: a
+  // flat lobe close under the shield that trails back
   const GILL = [[0.37, hb + 0.04, 0.006, 0.011], [0.55, hb + 0.036, 0.02, 0.019], [0.72, hb + 0.022, 0.036, 0.017], [0.84, hb + 0.008, 0.05, 0.006]];
   for (let k = 0; k < TW.nl; k++) for (const sx of [-1, 1]) {
-    // (no two legs quite alike: each foot a little further out or in, those in front set forward, those behind back)
-    const z = TW.z0 - k * TW.dz, f = TXF[k] * (1 + 0.035 * sin(k * 2.4 + sx)), q = 0.7 + 0.3 * TR_LK[k], fore = 0.018 * (1 - k / 7);
-    m.tube(LEG.map(([u, y, , w]) => [sx * u * f, y, z + fore * w]), (j) => LEG[j][2] * q, 4, true, (j) => 0.008 + 0.49 * LEG[j][3]);
+    const z = TW.z0 - k * TW.dz, f = legX(k, sx), q = 0.7 + 0.3 * TR_LK[k];
+    m.tube(legAt(k, sx), (j) => LEG[j][2] * q, 4, true, (j) => 0.008 + 0.49 * LEG[j][3]);
     if (k < 2) continue;
     const rings = GILL.map(([u, y, back, wide]) => { const x = sx * u * f, zz = z - back * q, w = wide * q; return [m.v(x, y + 0.0035, zz, -0.6), m.v(x, y, zz + w, -0.6), m.v(x, y - 0.0035, zz, -0.6), m.v(x, y, zz - w, -0.6)]; });
     for (let j = 0; j < rings.length - 1; j++) for (let e = 0; e < 4; e++) m.quad(rings[j][e], rings[j][(e + 1) % 4], rings[j + 1][(e + 1) % 4], rings[j + 1][e]);
     m.quad(...rings[0]); m.quad(...rings[rings.length - 1]);
   }
   for (const sx of [-1, 1]) {
-    // a feeler in front: from beside the mouth plate forward under the rim and out, its tip lifted; one behind: from
-    // under the rear of the tail piece back under its rim and out, low over the mud. Each three quarters as long as the body
-    m.tube(curve([[0.045, hb + 0.018, 0.4], [0.058, hb - 0.014, 0.49], [0.075, hb - 0.014, 0.57], [0.12, hb + 0.006, 0.72], [0.19, hb + 0.04, 0.9], [0.27, hb + 0.075, 1.06], [0.33, hb + 0.11, 1.2]].map(([x, y, z]) => [sx * x, y, z]), 14), (j) => 0.006 - 0.0045 * j / 14, 4, true, (j) => 0.6 + 0.4 * j / 14);
-    m.tube(curve([[0.02, hb + 0.012, -0.41], [0.028, hb - 0.016, -0.49], [0.04, hb - 0.018, -0.57], [0.07, hb - 0.03, -0.72], [0.12, hb - 0.038, -0.9], [0.18, hb - 0.04, -1.06], [0.23, hb - 0.036, -1.18]].map(([x, y, z]) => [sx * x, y, z]), 12), (j) => 0.0056 - 0.0042 * j / 12, 4, true, (j) => 0.6 + 0.4 * j / 12);
+    m.tube(feelF(sx), (j) => 0.006 - 0.0045 * j / 14, 4, true, (j) => 0.6 + 0.4 * j / 14);
+    m.tube(feelR(sx), (j) => 0.0056 - 0.0042 * j / 12, 4, true, (j) => 0.6 + 0.4 * j / 12);
   }
   return m;
 }
@@ -334,6 +429,10 @@ function meshTrilo() {
 // ---------------------------------------------------------------- shaders
 // What both walkers share comes with the first of them. They light their skin with skin() and give way to the viewer
 // with dodge() of S_SEA (swimmers.js).
+// How far a walker is drawn, in metres (far of its kind), and from where on with its simple mesh (lodFrom): 5 cm of
+// Hallucigenia are two pixels at 10 m, 9 cm of trilobite five at 16 m. Over the last 3 m before that a walker shrinks
+// to nothing (wkFar below), and its patch of shade with it, so that none appears or disappears at a stroke
+const HL_FAR = 10, HL_LOD = 1, TR_FAR = 16, TR_LOD = 1.5;
 const S_WALK = /*wgsl*/`
 // Instance: a = the middle of its round, on the ground (x, y, z), and how far the round reaches from that middle (w; the
 // sign says which way round it goes, 0 that it stays where it is), b = how much the ground rises along x and along z,
@@ -423,6 +522,8 @@ fn wkFrame(b: vec4f) -> WF { var o: WF; o.e1 = normalize(vec3f(1., b.x, 0.)); o.
 // a point l of the body (x across, y up, z ahead, in lengths) when it stands at P: along e1, up from the ground and
 // along e2, from the middle of its round, in lengths; and in the world
 fn wkLay(P: vec3f, l: vec3f) -> vec3f { return vec3f(P.x + l.x * sin(P.z) + l.z * cos(P.z), l.y, P.y - l.x * cos(P.z) + l.z * sin(P.z)); }
+// how much of its size a walker has at its distance: all of it up to 3 m short of where its kind is drawn no more
+fn wkFar(c: vec3f, far: f32) -> f32 { return 1. - ss(far - 3., far - .3, distance(g.cam.xyz, c)); }
 fn wkWorld(a: vec4f, L: f32, fr: WF, P: vec3f, l: vec3f) -> vec3f { let q = wkLay(P, l); return a.xyz + L * (fr.e1 * q.x + fr.e2 * q.z + fr.N * q.y); }
 fn wkDir(fr: WF, P: vec3f, n: vec3f) -> vec3f { return (fr.e1 * sin(P.z) - fr.e2 * cos(P.z)) * n.x + fr.N * n.y + (fr.e1 * cos(P.z) + fr.e2 * sin(P.z)) * n.z; }
 // how far all of it moves to give way to the viewer: dodge of S_SEA for its middle c, along the plane of its ground.
@@ -528,7 +629,7 @@ fn hlFoot(a: vec4f, b: vec4f, t: f32, q: vec4f) -> vec3f { let m = hlMove(a, b, 
   var o: VO;
   let t = g.cam.w; let L = i.b.z; let w = wkOf(i.a, i.b, HL_G); let m = hlMove(i.a, i.b, t); let fr = wkFrame(i.b);
   let k = hlSkin(i.p, i.n, t, w, m, distance(g.cam.xyz, i.a.xyz) < 12. + abs(i.a.w));
-  let wp = wkWorld(i.a, L, fr, m.P, k.l) + wkGive(m.p, HL_KD * L, HL_HH * L, i.b);
+  let wp = wkWorld(i.a, L * wkFar(i.a.xyz, ${HL_FAR}.), fr, m.P, k.l) + wkGive(m.p, HL_KD * L, HL_HH * L, i.b);
   // (the fragment shader needs the length too: it travels with the seed, as whole thousandths of a quarter millimetre)
   o.cp = g.vp * vec4f(wp, 1.); o.wp = wp; o.n = wkDir(fr, m.P, k.n); o.op = i.p; o.sd = floor(L * 4000.) + w.sd; o.lt = i.n.w;
   return o;
@@ -678,7 +779,7 @@ fn trFoot(a: vec4f, b: vec4f, t: f32, q: vec4f) -> vec3f { let m = trMove(a, b, 
   var o: VO;
   let t = g.cam.w; let L = i.b.z; let w = wkOf(i.a, i.b, TR_G); let m = trMove(i.a, i.b, t); let fr = wkFrame(i.b);
   let k = trSkin(i.p, i.n, t, w, m, distance(g.cam.xyz, i.a.xyz) < 12. + abs(i.a.w));
-  let wp = wkWorld(i.a, L, fr, m.P, k.l) + wkGive(m.p, TR_KD * L, TR_HH * L, i.b) * abs(w.dir);
+  let wp = wkWorld(i.a, L * wkFar(i.a.xyz, ${TR_FAR}.), fr, m.P, k.l) + wkGive(m.p, TR_KD * L, TR_HH * L, i.b) * abs(w.dir);
   // (the fragment shader needs the length too: it travels with the seed, as whole thousandths of a quarter millimetre)
   o.cp = g.vp * vec4f(wp, 1.); o.wp = wp; o.n = wkDir(fr, m.P, k.n); o.op = i.p; o.sd = floor(L * 4000.) + w.sd; o.lt = i.n.w;
   return o;
@@ -760,9 +861,11 @@ fn trFoot(a: vec4f, b: vec4f, t: f32, q: vec4f) -> vec3f { let m = trMove(a, b, 
 // much over it. The disc darkens what is behind it, and adds back the haze in front of it: far away it is gone
 const S_WSHADOW = /*wgsl*/`
 // m: what the walker does (hlMove, trMove); hc, hh, kd: of the walker (HW, TW in walkers.js); sx, sz, zc: how wide and
-// how long the patch is (half of it, in lengths) and where its middle is along the body
-fn wkShadow(i: VI, m: WkMove, hc: f32, hh: f32, kd: f32, sx: f32, sz: f32, zc: f32) -> VO {
+// how long the patch is (half of it, in lengths) and where its middle is along the body; far: how far the walker is
+// drawn (the patch shrinks to nothing with it, wkFar)
+fn wkShadow(i: VI, m: WkMove, hc: f32, hh: f32, kd: f32, sx0: f32, sz0: f32, zc: f32, far: f32) -> VO {
   var o: VO;
+  let fd = wkFar(i.a.xyz, far); let sx = sx0 * fd; let sz = sz0 * fd;
   let L = i.b.z; let sd = fract(i.b.w); let mv = abs(sign(i.a.w)); let P = m.P; let fr = wkFrame(i.b);
   // (it lies a little to the side that is away from the sun, as far as a shadow falls from half the walker's height,
   // and it is longer on that side: the sun is low)
@@ -773,8 +876,8 @@ fn wkShadow(i: VI, m: WkMove, hc: f32, hh: f32, kd: f32, sx: f32, sz: f32, zc: f
   o.cp = g.vp * vec4f(wp, 1.); o.wp = wp; o.n = fr.N; o.op = i.p; o.sd = sd; o.lt = mv;
   return o;
 }
-@vertex fn vsHalluShadow(i: VI) -> VO { return wkShadow(i, hlMove(i.a, i.b, g.cam.w), HL_HC, HL_HH, HL_KD, .2, .62, 0.); }
-@vertex fn vsTriloShadow(i: VI) -> VO { return wkShadow(i, trMove(i.a, i.b, g.cam.w), TR_HC, TR_HH, TR_KD, .62, .72, -.03); }
+@vertex fn vsHalluShadow(i: VI) -> VO { return wkShadow(i, hlMove(i.a, i.b, g.cam.w), HL_HC, HL_HH, HL_KD, .2, .62, 0., ${HL_FAR}.); }
+@vertex fn vsTriloShadow(i: VI) -> VO { return wkShadow(i, trMove(i.a, i.b, g.cam.w), TR_HC, TR_HH, TR_KD, .62, .72, -.03, ${TR_FAR}.); }
 // (it returns its colour times its alpha, and the alpha: the haze that lies in front of the ground, times its alpha.
 // Weaker round one that lies dug in)
 @fragment fn fsWalkShadow(i: VO) -> @location(0) vec4f {
@@ -790,9 +893,10 @@ function meshWalkShadow() {
   return m;
 }
 // the kinds: drawn in this order, before the kinds of world.js (this file is joined before it); the patches with what
-// is see-through, after everything solid. A patch has the instances of its walker (makeWalkers)
-const HALLU = kind({ mesh: () => meshHallu().build(), wgsl: S_WALK + S_HALLU, vs: 'vsHallu', fs: 'fsHallu' });
-const TRILO = kind({ mesh: () => meshTrilo().build(), wgsl: S_TRILO, vs: 'vsTrilo', fs: 'fsTrilo' });
+// is see-through, after everything solid. A patch has the instances of its walker (makeWalkers). Each walker has a
+// simple mesh for the far ones (meshHallu(1), meshTrilo(1)): the sea has well over a thousand walkers
+const HALLU = kind({ id: 'hallucigenia', mesh: () => meshHallu().build(), lod: () => meshHallu(1).build(), lodFrom: HL_LOD, far: HL_FAR, wgsl: S_WALK + S_HALLU, vs: 'vsHallu', fs: 'fsHallu' });
+const TRILO = kind({ id: 'olenoides', mesh: () => meshTrilo().build(), lod: () => meshTrilo(1).build(), lodFrom: TR_LOD, far: TR_FAR, wgsl: S_TRILO, vs: 'vsTrilo', fs: 'fsTrilo' });
 const HALLU_SHADOW = kind({ glass: 1, mesh: () => meshWalkShadow().build(), wgsl: S_WSHADOW, vs: 'vsHalluShadow', fs: 'fsWalkShadow' });
 const TRILO_SHADOW = kind({ glass: 1, mesh: () => meshWalkShadow().build(), wgsl: '', vs: 'vsTriloShadow', fs: 'fsWalkShadow' });
 // The mud that a trilobite which lies dug in has heaped up around itself: a low heap round its shield. It is a piece of
@@ -919,9 +1023,9 @@ const wkQa = (move, list, sp, own) => ({
 // lifts the front of Hallucigenia, 0.3 long, by 41 degrees and dips the head of the trilobite, 0.33 long, by 7; the
 // feeler of the trilobite is 0.75 long)
 const wkOnly = (K) => { const out = []; for (let i = 0; i < K.data.length; i += 8) if (K.data[i + 3] !== 0) out.push(...K.data.subarray(i, i + 8)); return new Float32Array(out); };
-const hlQa = wkQa(hlMove, () => wkOnly(HALLU), HW, { fn: 'hlMove', tail: 0.03, tailDeg: 20, jaw: 0.3, jawDeg: 41, fin: 0.25, keep: { depth: [44, 48.5] },
+const hlQa = wkQa(hlMove, () => wkOnly(HALLU), HW, { fn: 'hlMove', tail: 0.03, tailDeg: 20, jaw: 0.3, jawDeg: 41, fin: 0.25, keep: { depth: [41, 48.5] },
   feet: { fn: 'hlFoot', be: HW.be, clock: 17, pts: Array.from({ length: 14 }, (_, k) => { const p = k >> 1, sx = k & 1 ? 1 : -1; return [sx * HW.xf, 0.007, HW.z0 - p * HW.dz, 63 / 127, p * HW.wave + 0.25 + 0.25 * sx]; }) } });
-const trQa = wkQa(trMove, () => wkOnly(TRILO), TW, { fn: 'trMove', tail: 0.027, tailDeg: 8, jaw: 0.33, jawDeg: 7.5, fin: 0.75, keep: { depth: [44, 48.5] },
+const trQa = wkQa(trMove, () => wkOnly(TRILO), TW, { fn: 'trMove', tail: 0.027, tailDeg: 8, jaw: 0.33, jawDeg: 7.5, fin: 0.75, keep: { depth: [41, 48.5] },
   feet: { fn: 'trFoot', be: TW.be, clock: 17, pts: Array.from({ length: 30 }, (_, k) => { const p = k >> 1, sx = k & 1 ? 1 : -1; return [sx * TXF[p], 0.004, TW.z0 - p * TW.dz, 63 / 127, p * TW.wave]; }) } });
 // tools/turntable.mjs --qa, scene times at or after t for the walker at i: from when it does nothing but walk straight
 // on, for 1.8 s or, where its sides are shorter, as long as the longest of them lets it; when it stops for at least 4 s
@@ -977,11 +1081,12 @@ const groundNet = (W, x0, z0, r) => {
 // as discs: the middle of a thing and how far its parts reach from there within 5 cm over the ground. meshes keeps the
 // vertices of each kind's mesh once it is made
 const standingNear = (W, net, x0, z0, r, meshes) => {
-  const out = [], c0 = W.cellOf(x0 - r - 2, z0 - r - 2), c1 = W.cellOf(x0 + r + 2, z0 + r + 2);
+  const out = [];
   for (const k of KINDS) {
     if (!k.solid || !k.at) continue;
     const lists = [];
-    if (k.cells) { for (let cz = floor(c0 / CELLS); cz <= floor(c1 / CELLS); cz++) for (let cx = c0 % CELLS; cx <= c1 % CELLS; cx++) lists.push(k.at[cx + CELLS * cz]); } else lists.push(k.at);
+    // (its cells, `cells` times finer than the culling grid)
+    if (k.cells) { const G = CELLS * k.cells, c0 = W.cellOf(x0 - r - 2, z0 - r - 2, k.cells), c1 = W.cellOf(x0 + r + 2, z0 + r + 2, k.cells); for (let cz = floor(c0 / G); cz <= floor(c1 / G); cz++) for (let cx = c0 % G; cx <= c1 % G; cx++) lists.push(k.at[cx + G * cz]); } else lists.push(k.at);
     for (const L of lists) for (let i = 0; i < L.length; i += 12) {
       const x = L[i], y = L[i + 1], z = L[i + 2], sc = L[i + 3], qx = L[i + 4], qy = L[i + 5], qz = L[i + 6], qw = L[i + 7];
       if (hypot(x - x0, z - z0) > r + 2 * sc) continue;
@@ -1014,14 +1119,16 @@ const planeAt = (W, net, x, z, R, tol, top) => {
   }
   return [a, gx, gz];
 };
-// W: the tools of the engine; gardens: see the top of this file. Instances: see S_WALK
-function makeWalkers(W, gardens) {
+// W: the tools of the engine; places: the sites, see the top of this file. Instances: see S_WALK
+function makeWalkers(W, places) {
   // every walker placed so far, of both kinds: the middle of its round, how far its body reaches from there and how
   // far its feelers do. Two rounds keep so far apart that neither walker comes into the other. heapNets: for each one
   // that lies dug in, the ground of its site (for the mud heaped round it, below)
-  const placed = [], meshes = new Map(), heapNets = [];
+  // (placed: in squares of half a metre, so that a new round is held against the few near it and not against all)
+  const placed = new Map(), pk = (x, z) => floor(x * 2) * 100003 + floor(z * 2), meshes = new Map(), heapNets = [];
+  const taken = (x, z, rb, ra) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const P = placed.get(pk(x + a * 0.5, z + b * 0.5)); if (P) for (const p of P) if (hypot(x - p[0], z - p[1]) < max(rb + p[3], ra + p[2]) + 0.004) return true; } return false; };
   // (the ground and what stands on it are read before the random streams start: some meshes start streams of their own)
-  const sites = (key) => gardens.filter((G) => G[key]).map((G) => { const [x, z, r] = G[key], net = groundNet(W, x, z, r + 0.3); return { at: G[key], net, obs: standingNear(W, net, x, z, r + 0.35, meshes) }; });
+  const sites = (key) => places.filter((G) => G[key]).map((G) => { const [x, z, r] = G[key], net = groundNet(W, x, z, r + 0.3); return { at: G[key], net, obs: standingNear(W, net, x, z, r + 0.35, meshes) }; });
   const hs = sites('hallu'), ts = sites('trilo');
   // Rounds at random places of a site, of random walkers, until there are as many as it asks for or no more fit. Each
   // one keeps clear of the others and of what stands there, on ground that is a plane to within 2 mm (less for the
@@ -1029,18 +1136,21 @@ function makeWalkers(W, gardens) {
   // enough to make it)
   // (one that lies dug in needs far less room than one that walks: no more of them than the share dig of all)
   const fill = (sp, { at: [sx, sz, sr, count], net, obs }, out, dig) => {
+    const siteY = W.gyExact(sx, sz);
     for (let made = 0, dug = 0, tries = 0, most = 80 * count; made < count && tries < most; tries++) {
       const a = rnd() * TAU, r = sqrt(rnd()) * sr, x = sx + cos(a) * r, z = sz + sin(a) * r, L = mix(sp.l0, sp.l1, pow(rnd(), sp.lp));
       const still = rnd() < dig && dug < round(dig * count), n = 2 + floor(rnd() * 4), dir = rnd() < 0.5 ? -1 : 1, sd = rr(0.001, 0.999), c = rr(sp.c0, sp.c1);
       // (the fuller the site, the smaller the rounds)
       const rc = still ? 0 : L * c * (1 - 0.7 * tries / most), rb = rc + sp.rb * L, ra = rc + sp.ra * L;
-      if (placed.some((p) => hypot(x - p[0], z - p[1]) < max(rb + p[3], ra + p[2]) + 0.004)) continue;
+      if (taken(x, z, rb, ra)) continue;
       if (obs.some((o) => hypot(x - o[0], z - o[1]) < ra + o[2] + 0.004)) continue;
       // (under one that lies dug in the ground has to be that plane as far as the mud reaches that it has heaped up)
       const pl = planeAt(W, net, x, z, still ? 0.85 * L : rc + sp.rf * L + 0.6 * (sp.kd * L + 0.02), min(0.002, 0.05 * L), (sp.hc + sp.hh) * L);
-      if (!pl) continue;
+      // (and not on other ground than that of its site: over a place under an overhang the ground from above is the
+      // rock over it)
+      if (!pl || abs(pl[0] - siteY) > 1.5) continue;
       out.push(x, pl[0], z, rc * dir, pl[1], pl[2], L, n + sd);
-      placed.push([x, z, rb, ra]); made++; if (still) { dug++; heapNets.push(net); }
+      { const c = pk(x, z); if (!placed.has(c)) placed.set(c, []); placed.get(c).push([x, z, rb, ra]); } made++; if (still) { dug++; heapNets.push(net); }
     }
   };
   // The last number of the walkers of a list that walk (S_WALK): so far a small whole number + the seed of each. Now the
@@ -1053,10 +1163,13 @@ function makeWalkers(W, gardens) {
     const go = []; for (let i = 0; i < list.length; i += 8) if (list[i + 3] !== 0) go.push(i);
     const cl = go.map((_, k) => k % 5), d2 = (k, q) => (list[go[k]] - list[go[q]]) ** 2 + (list[go[k] + 2] - list[go[q] + 2]) ** 2;
     const third = go.map((_, k) => go.map((_, q) => (q === k ? 1e9 : d2(k, q))).sort((a, b) => a - b)[2]);
+    // (who counts for whom: every walker within 3 m, and the three nearest whatever their distance. With a thousand
+    // walkers that is a few dozen each, not all of them)
+    const nb = go.map((_, k) => { const o = []; go.forEach((_, q) => { const d = d2(k, q); if (q !== k && (d < 9 || d <= third[k] || d <= third[q])) o.push(q); }); return o; });
     for (let pass = 0, still = false; pass < 60 && !still; pass++) {
       still = true;
       go.forEach((_, k) => {
-        const near = [0, 0, 0, 0, 0]; go.forEach((_, q) => { const d = d2(k, q); if (q !== k) near[cl[q]] += d ** -3 + (d <= third[k] || d <= third[q] ? 1e15 : 0); });
+        const near = [0, 0, 0, 0, 0]; for (const q of nb[k]) { const d = d2(k, q); near[cl[q]] += d ** -3 + (d <= third[k] || d <= third[q] ? 1e15 : 0); }
         const best = near.indexOf(min(...near)); if (near[best] < near[cl[k]]) { cl[k] = best; still = false; }
       });
     }
@@ -1097,5 +1210,6 @@ function makeWalkers(W, gardens) {
   }
   if (TR_HEAPS.length) TRILO_HEAP.at.push(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0);
   // zoo: where each of them is (engine/zoo.js): id of the ZOO entry, the instances, where one of them is, reach
-  zooMove('hallucigenia', HALLU.data, zooHallu, 1); zooMove('olenoides', TRILO.data, zooTrilo, 1.5);
+  // (a walker stays within a quarter of a metre of the middle of its round: the zoo asks only those near the camera)
+  zooMove('hallucigenia', HALLU.data, zooHallu, 1, 1, 0.25); zooMove('olenoides', TRILO.data, zooTrilo, 1.5, 1, 0.25);
 }

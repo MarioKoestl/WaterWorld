@@ -140,7 +140,9 @@ fn mdMove(a: vec4f, b: vec4f, t: f32) -> MdMove {
   let A = select(select(select(80., 95., n < 5.5), 119., n < 4.5), 159., n < 3.5);
   let kc = (A + floor(seaH(sd, 13.3) * .32 * A)) / 4096.; let lf = b.x / TAU;
   let lp = fract(seaTurns(t, kc, 4096.) + lf); let lk = round(t * kc + lf - lp);
-  let x0 = .03 + .1 * seaScat(lk, sd);
+  // (x0 goes up and down with the scattered number and never jumps with it: where that number wraps from 1 to 0
+  // the shader and the zoo may round to different sides, and with a jump there they were a pulse apart for a cycle)
+  let x0 = .03 + .1 * abs(2. * seaScat(lk, sd) - 1.);
   let q = (lp - x0) * 2.6 * n;
   // ---- the way of this bout, in pulses (W), and how fast it grows (W1): every pulse pushes for MD_PUSH pulse
   // lengths, softly on and off, so the pushes run into each other
@@ -313,7 +315,7 @@ const mdMove = (a, i) => {
   const t = SK[60], sz = a[i + 6], sd = a[i + 7];
   const n = 3 + floor(seaH(sd, 5.9) * 4), A = n < 3.5 ? 159 : n < 4.5 ? 119 : n < 5.5 ? 95 : 80;
   const kc = (A + floor(Math.fround(Math.fround(seaH(sd, 13.3) * Math.fround(0.32)) * A))) / 4096, lc = t * kc + a[i + 4] / TAU, lk = floor(lc), lp = lc - lk;
-  const x0 = 0.03 + 0.1 * seaScat(lk, sd), q = (lp - x0) * 2.6 * n;
+  const x0 = 0.03 + 0.1 * abs(2 * seaScat(lk, sd) - 1), q = (lp - x0) * 2.6 * n;
   let W = 0, W1 = 0; for (let j = 0; j < n; j++) { const u = (q - j) / MD_PUSH; W += seaQ(u); W1 += seaQ1(u); }
   const tl = 0.24 + 0.12 * seaH(sd, 9.1), dr = seaH(sd, 7.7) < 0.5 ? 1 : -1, R = 2.5 * a[i + 3], st = MD_ST * sz, dh = st * sin(tl), dv = st * cos(tl), c = dh / (TAU * R);
   const th = TAU * (dr * seaFr(seaFr(lk * (n * c)) + W * c) + seaH(sd, 3.1));
@@ -364,7 +366,7 @@ const mdQa = {
   // the rim draws in by a fifth of the half width of the bell, 0.04 bell heights, and turns by about 12 degrees; the
   // tentacles (the jaw of the check) are 0.15 long and spread by about 30 degrees
   tail: 0.04, tailDeg: 12, jaw: 0.15, jawDeg: 30, fin: 0,
-  keep: { depth: [43, 47.5], beat: 0.15 },
+  keep: { depth: [33, 47.5], beat: 0.15 },
 };
 // tools/turntable.mjs --qa. mdBellAt: where the animal at i is at the scene time T, into o (with a heading that stays,
 // so the camera keeps its side: a bell has no front). mdNextBout: the scene time, at or after t, at which the next
@@ -372,5 +374,5 @@ const mdQa = {
 const mdBellAt = (a, i, T, o) => { SK[60] = T; mdMove(a, i); o[0] = SK[16]; o[1] = SK[17]; o[2] = SK[18]; o[3] = 1; o[4] = 0; o[5] = 0; o[6] = 0.3; };
 const mdNextBout = (a, i, t) => {
   const sd = a[i + 7], per = mdPer(a, i), lf = a[i + 4] / TAU;
-  for (let k = floor(t / per + lf) - 1; ; k++) { const tb = (k - lf + 0.03 + 0.1 * seaScat(k, sd)) * per; if (tb >= t) return tb; }
+  for (let k = floor(t / per + lf) - 1; ; k++) { const tb = (k - lf + 0.03 + 0.1 * abs(2 * seaScat(k, sd) - 1)) * per; if (tb >= t) return tb; }
 };

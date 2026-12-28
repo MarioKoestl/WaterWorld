@@ -60,6 +60,9 @@ await c.click(...await c.mid('#d')); await sleep(1500);
 s = await st();
 ok('Dive in enters the scene', s.cls.startsWith('g') && !s.menu, 'body class "' + s.cls + '", mouse captured: ' + s.lock);
 const locked = s.lock;
+// (the capture is stood in for in every page the tools open, see cdp.mjs: the page has the mouse, the browser must
+// never hold the real one, which belongs to whoever sits at this machine)
+ok('and the real mouse of this machine is left alone', await c.ev('window.__realLock ? !__realLock() : false'));
 await c.w('dynT = -Infinity; 0'); // keep the resolution fixed during the run
 
 // the keys

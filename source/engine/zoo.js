@@ -16,9 +16,11 @@ const zooKind = (id) => { const k = ZK.indexOf(id); if (k < 0) throw new Error('
 // Animals move, so their places are worked out in every frame: `at` writes A, the vector to B and the radius of the
 // animal at i in `list` (eight floats each, the way its vertex shader gets them) into ZP, for the scene time F[TIME].
 // An animal that needs more than one line has `parts` of them. (The time is not handed over: a float passed to a
-// function can cost an allocation, and this runs in every frame.)
+// function can cost an allocation, and this runs in every frame.) `stray`, for a kind with many animals that stay
+// where they are: none of them is ever further than that from the first three floats of its instance. Then zoo()
+// asks `at` only for those the camera is near enough to, and not for a thousand walkers in every frame.
 const ZA = [], ZP = new Float32Array(ZN);
-const zooMove = (id, list, at, reach, parts = 1) => ZA.push({ k: zooKind(id), list, at, reach, parts });
+const zooMove = (id, list, at, reach, parts = 1, stray = -1) => ZA.push({ k: zooKind(id), list, at, reach, parts, stray });
 
 // ---------------------------------------------------------------- finding what the player looks at
 // Runs in every frame and allocates nothing: floats that outlive a call are in ZF (0 to 2: where the card was opened,
@@ -73,8 +75,11 @@ function zoo() {
   }
   // the animals
   for (let m = 0, id = Z.n; m < ZA.length; m++) {
-    const o = ZA[m], a = o.list; ZP[6] = o.reach; ZP[8] = o.k;
-    for (let i = 0; i < a.length; i += 8) for (let p = 0; p < o.parts; p++) { o.at(a, i, p); zooScan(ZP, 0, 1, id++); }
+    const o = ZA[m], a = o.list, far = o.stray < 0 ? -1 : (o.reach * ZHOLD + o.stray) * (o.reach * ZHOLD + o.stray); ZP[6] = o.reach; ZP[8] = o.k;
+    for (let i = 0; i < a.length; i += 8) {
+      if (far >= 0) { const dx = a[i] - cx, dy = a[i + 1] - F[CY], dz = a[i + 2] - cz; if (dx * dx + dy * dy + dz * dz > far) { id += o.parts; continue; } }
+      for (let p = 0; p < o.parts; p++) { o.at(a, i, p); zooScan(ZP, 0, 1, id++); }
+    }
   }
   zAim = zNew; zKind = zNewK;
   // the card closes 15 m from where it was opened

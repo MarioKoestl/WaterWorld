@@ -384,7 +384,9 @@ if (hasTS) {
 // ---------------------------------------------------------------- frame
 let hud = false;
 let kf = 0, kb = 0, kl = 0, kr = 0, ku = 0, kd = 0, ks = 0, mdx = 0, mdy = 0, lkx = 0, lky = 0, l2x = 0, l2y = 0, hN = 0, hMax = 0, hMin = 1e9, hPer = 1e9, hLate = 0, hTot = 0, tId = -1, tN = 0, tx0 = 0, ty0 = 0, tx = 0, ty = 0;
-const TANH = 0.6, NEAR = 0.1, RAYS = ERA.rays, TOP = ERA.top, BOTTOM = ERA.bottom, EDGE = ERA.edge;
+// (the edge of an era: a number, how far from the middle of the world the player swims; or [x, z, half width, half
+// length], a box with round corners about a middle of its own, for a sea that is not a disc about the origin)
+const TANH = 0.6, NEAR = 0.1, RAYS = ERA.rays, TOP = ERA.top, BOTTOM = ERA.bottom, EDGE = ERA.edge, EBOX = EDGE.length ? EDGE : null;
 const submitList = [null];
 const rowOrd = new Uint8Array(CELLS);
 // Draws the cells of a cell-sorted buffer that are in view and within [minD, maxD) (scaled by `det`, but not for the
@@ -414,6 +416,29 @@ function drawCells(r, start, lo, hi, mar, indexed, verts, minD, maxD) {
         run = -1;
       }
     }
+  }
+}
+// The same for a kind with finer cells (`cells` of kind() above 1, tools.js): n times finer each way than the culling
+// grid. Only the cells within maxD of the camera are looked at, and a cell with nothing in it does not end a run
+function drawFine(r, k, mesh, minD, maxD) {
+  const cx = F[CX], cy = F[CY], cz = F[CZ], fx = F[FX], fy = F[FY], fz = F[FZ], rx = F[RX], rz = F[RZ], ux = F[UX], uy = F[UY], uz = F[UZ];
+  const G = CELLS * k.cells, cw = CELLW / k.cells, start = k.start, lo = k.lo, hi = k.hi, mar = 1, tx = TANH * W / H, hw = cw * 0.5, ex = hw + mar, min2 = minD * minD * det * det, max2 = maxD * maxD * det * det, R = maxD * det;
+  let x0 = floor((cx - R - OX) / cw) | 0, x1 = floor((cx + R - OX) / cw) | 0, z0 = floor((cz - R - OZ) / cw) | 0, z1 = floor((cz + R - OZ) / cw) | 0;
+  x0 = x0 < 0 ? 0 : x0; z0 = z0 < 0 ? 0 : z0; x1 = x1 > G - 1 ? G - 1 : x1; z1 = z1 > G - 1 ? G - 1 : z1;
+  for (let rw = z0; rw <= z1; rw++) {
+    const row = rw * G, pz = OZ + (rw + 0.5) * cw - cz, hz = max(abs(pz) - hw, 0);
+    let run = -1, end = 0;
+    for (let x = x0; x <= x1; x++) {
+      const c = row + x, l = lo[c], h = hi[c]; if (l > h) continue;
+      const px = OX + (x + 0.5) * cw - cx, py = (l + h) * 0.5 - cy, ey = (h - l) * 0.5 + mar, hx = max(abs(px) - hw, 0), h2 = hx * hx + hz * hz;
+      let v = false;
+      if (h2 < max2 && h2 >= min2) {
+        const lim = px * fx + py * fy + pz * fz + ex * abs(fx) + ey * abs(fy) + ex * abs(fz);
+        if (lim >= 0 && abs(px * rx + pz * rz) - ex * (abs(rx) + abs(rz)) <= lim * tx) v = abs(px * ux + py * uy + pz * uz) - ex * (abs(ux) + abs(uz)) - ey * abs(uy) <= lim * TANH;
+      }
+      if (v) { if (run < 0) run = c; end = c + 1; } else if (run >= 0) { r.drawIndexed(mesh.ib.length, start[end] - start[run], mesh.i0, mesh.v0, start[run]); run = -1; }
+    }
+    if (run >= 0) r.drawIndexed(mesh.ib.length, start[end] - start[run], mesh.i0, mesh.v0, start[run]);
   }
 }
 function render() {
@@ -485,6 +510,7 @@ function render() {
       if (k.lm) { if (k.nNear) r.drawIndexed(k.m.ib.length, k.nNear, k.m.i0, k.m.v0, 0); if (k.n - k.nFar0) r.drawIndexed(k.lm.ib.length, k.n - k.nFar0, k.lm.i0, k.lm.v0, k.nFar0); }
       else r.drawIndexed(k.m.ib.length, k.n, k.m.i0, k.m.v0, 0);
     }
+    else if (k.cells > 1) { if (k.lod) { drawFine(r, k, k.m, 0, k.lodFrom); drawFine(r, k, k.lm, k.lodFrom, k.far); } else drawFine(r, k, k.m, 0, k.far); }
     else if (k.lod) { drawCells(r, k.start, k.lo, k.hi, 3, k.m, 0, 0, k.lodFrom); drawCells(r, k.start, k.lo, k.hi, 3, k.lm, 0, k.lodFrom, k.far); }
     else drawCells(r, k.start, k.lo, k.hi, 3, k.m, 0, 0, k.far);
   }
@@ -590,7 +616,8 @@ function frame(now) {
     const sp = (ks || tN > 1 ? 26 : 7) * F[PV], k = 1 - exp(-dt * 4.5), mf = tId >= 0 ? 0.7 : kf - kb, mr = kr - kl, mu = ku - kd, cp = cos(pitch), sy = sin(yaw), cw = cos(yaw);
     const vx = F[VX] + ((sy * cp * mf + cw * mr) * sp - F[VX]) * k, vy = F[VY] + ((sin(pitch) * mf + mu) * sp - F[VY]) * k, vz = F[VZ] + ((-cw * cp * mf + sy * mr) * sp - F[VZ]) * k;
     let x = F[CX] + vx * dt, y = F[CY] + vy * dt, z = F[CZ] + vz * dt;
-    const rad = sqrt(x * x + z * z); if (rad > EDGE) { x *= EDGE / rad; z *= EDGE / rad; }
+    if (EBOX) { const u = (x - EBOX[0]) / EBOX[2], v = (z - EBOX[1]) / EBOX[3], q = sqrt(sqrt(u * u * u * u + v * v * v * v)); if (q > 1) { x = EBOX[0] + (x - EBOX[0]) / q; z = EBOX[1] + (z - EBOX[1]) / q; } }
+    else { const rad = sqrt(x * x + z * z); if (rad > EDGE) { x *= EDGE / rad; z *= EDGE / rad; } }
     y = y < BOTTOM ? BOTTOM : y > TOP ? TOP : y;
     F[YAW] = yaw; F[PIT] = pitch; F[VX] = vx; F[VY] = vy; F[VZ] = vz; F[MX] = x - F[CX]; F[MY] = y - F[CY]; F[MZ] = z - F[CZ];
     collide();

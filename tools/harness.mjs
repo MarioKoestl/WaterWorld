@@ -2,7 +2,9 @@
 //   window.__w(code)   runs code inside the bundle's own scope, so a test can read and set anything
 //   window.__sums      a checksum of every buffer the world generator made (stores, kinds, zoo movers)
 //   window.__ground    with { ground: true } only: the terrain as it is drawn (its vertices wp, its triangles ib, sorted
-//                      by culling cell from start), which the page frees after loading
+//                      by culling cell from start), and what stands in the world (solid: for every kind the
+//                      instances of a solid one, twelve floats each; leaves: the large and the small, 36 bytes
+//                      each), all of which the page frees after loading
 // The sources stay untouched, and the test page is written to tools/out, which Git ignores.
 //   node tools/harness.mjs [era]        era: the id of the era, default today. Needs `npm run build:dev` first
 // As a module: harness(era) returns the path of the test page.
@@ -56,7 +58,7 @@ export function harness(era = 'today', { published = false, ground = false } = {
   let h = readFileSync(src, 'utf8');
   const open = '(async()=>{', mark = 'const Wd = tools.finish();', close = '\n})().catch(e=>{';
   if (!h.includes(open) || h.split(mark).length !== 2 || h.lastIndexOf(close) < 0) throw new Error(src + ' is not a dev page of this layout: run `npm run build:dev` in source/');
-  h = h.replace(open, () => open + SUM).replace(mark, () => mark + ' window.__sums = __sum(__world(Wd));' + (ground ? ' window.__ground = { wp: T.wp, ib: T.ib, start: T.start };' : ''));
+  h = h.replace(open, () => open + SUM).replace(mark, () => mark + ' window.__sums = __sum(__world(Wd));' + (ground ? ' window.__ground = { wp: T.wp, ib: T.ib, start: T.start, solid: KINDS.map((k) => (k.solid && k.data ? k.data : null)), leaves: [Wd.big.buf, Wd.small.buf] };' : ''));
   let i = h.lastIndexOf(close);
   if (published) {
     const d = h.lastIndexOf('// development tools: only in dev.html'), a = h.lastIndexOf('// ====', d);

@@ -26,17 +26,20 @@ const BLOCKS = [
 ];
 // how much of a place is covered by a tongue (0 to 1), for the colour of the mud. The density function below has the
 // same shape with a ragged rim
+// (TONGUE_X, BLOCK_X: where the wall is at each tongue and at each block. Worked out once: the world asks tongueAt
+// and blockAt some millions of times while it loads)
+const TONGUE_X = TONGUES.map((t) => wallX(t[0])), BLOCK_X = BLOCKS.map((b) => wallX(b[0]));
 const tongueAt = (x, z) => {
   let m = 0;
-  for (const t of TONGUES) {
-    const ax = wallX(t[0]) - 2, az = t[0], bx = t[1] - ax, bz = t[2] - az, k = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz), 0, 1);
+  for (let i = 0; i < TONGUES.length; i++) {
+    const t = TONGUES[i], ax = TONGUE_X[i] - 2, az = t[0], bx = t[1] - ax, bz = t[2] - az, k = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz), 0, 1);
     const r = t[3] * mix(1.6, 1, sstep(0, 0.6, k));
     m = max(m, sstep(r, r * 0.15, hypot(x - ax - bx * k, z - az - bz * k)));
   }
   return m;
 };
 // how much of a place lies under a block (0 to 1), for the mud on the blocks, which is thinner than on the ground
-const blockAt = (x, z) => { let m = 0; for (const b of BLOCKS) m = max(m, sstep(b[2] * 1.25, b[2] * 0.8, hypot(x - wallX(b[0]) + b[1], z - b[0]))); return m; };
+const blockAt = (x, z) => { let m = 0; for (let i = 0; i < BLOCKS.length; i++) { const b = BLOCKS[i]; m = max(m, sstep(b[2] * 1.25, b[2] * 0.8, hypot(x - BLOCK_X[i] + b[1], z - b[0]))); } return m; };
 
 // The line of the wall's foot and the height of the mud, as WGSL. The density function below needs them, and so do
 // the shaders of the animals that keep close to the mud (swimmers.js). The two read the tongues from different

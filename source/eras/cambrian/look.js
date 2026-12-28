@@ -68,10 +68,23 @@ const LOOK = {
     // where an algae mat lies the mud is stained dark, a slimy olive-brown, with pale mud showing through at its
     // ragged rim and in small holes: the threads grow out of that
     // (the holes are few and their rims soft: many small sharp ones read as scraps of paper lying on the mat)
-    let slime = ss(.2, .55, matA + (nz - .5) * .7) * ss(.18, .42, nz + matA * .12) * basin;
-    mud = mix(mud, vec3f(.070, .072, .045) * (.75 + .5 * B.c) * mix(1., .85 + .3 * F.c, fk), slime * .92);
+    // (its outline is broken by the same noise, strongly: a soft outline read as smoke on the mud from above)
+    // (from near its rim is ragged down to a hand's width, and it has a surface of its own: flecked, and finely
+    // pitted where the mud under it is smooth. Without that it was a tint on the relief of the mud, and read as soot
+    // or as the shadow of something overhead)
+    let slime = ss(.27, .5, matA + (nz - .5) * 1.1 + (C.c - .5) * .3 + (F.c - .5) * .4 * fk) * ss(.18, .42, nz + matA * .12) * basin;
+    // (an olive green that stays lighter than a shadow: from above a darker stain read as soot on the mud)
+    mud = mix(mud, vec3f(.115, .132, .06) * (.75 + .5 * B.c) * (.8 + .4 * C.c) * mix(1., .6 + .8 * F.c, fk), slime * .75);
     alb = mix(alb, mud, flt);
     hgt = mix(hgt, .7, flt); bump = mix(bump, .12, flt); gloss = mix(mix(gloss, .03, flt), .22, slime); sgro *= 1. - flt;
+    hgt = mix(hgt, .45 + .5 * F.h, slime * fk); bump = mix(bump, .55, slime);
+    // a loose stone lies in the mud: the mud stands a little way up its foot, ragged, and the line where the two meet
+    // is in shade. (i.ao of a stone: how high a place is over the mud, in units of its size: meshBoulder in world.js)
+    let foot = f32(mat == 1);
+    // (only where it lies on mud: on a block or a ledge there is none to bank against it)
+    let bank = foot * ss(.13, .03, i.ao - rag * .08) * basinA * (1. - gm.g);
+    alb = mix(alb, mud, bank * .95); hgt = mix(hgt, .7, bank); bump = mix(bump, .12, bank); sgro *= 1. - bank;
+    vao *= 1. - foot * .45 * ss(.2, .0, i.ao);
   } else if (mat == 2) {
     // The tulip animal. lp: where on it, in metres, in its own space (without the offset that the seed gives the
     // textures). i.ao says which part a place is: 0 the holdfast, up to .7 the stalk, .75 to .9 the outside of the

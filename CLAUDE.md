@@ -37,7 +37,8 @@ The game is one page per era. A page is the shared engine plus the folder of one
 | `docs/briefs/` | Task briefs: one feature each, with decisions, acceptance criteria and how to verify. `TODO.md` there is the order of work: read it before you start a task |
 
 Two eras have a folder: `today`, and `cambrian` (`docs/briefs/era-cambrian.md`): its place, its light, what stands
-still in it, what swims and what walks, all at true size and gathered in gardens. Its look is being reworked
+still in it, what swims and what walks, all at true size and spread through one small sea
+(`docs/briefs/cambrian-life.md`, stage E). Its look is being reworked
 (`docs/briefs/cambrian-look.md`: light and water are made, the animals are next, the trilobite first). The files of
 `today`, in `source/eras/today/`:
 
@@ -86,6 +87,9 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
   the engine has to begin and end at a whole statement. Always test the minified build too.
 - **What an era draws is its list of kinds** (`kind()` in `tools.js`), drawn in the order they are declared. The
   engine builds the meshes, buffers and pipelines from that list and walks it in `render()`. Nothing is drawn by name.
+  A solid kind that stands in the tens of thousands can ask for finer cells to be culled by (`cells: 8`: 3 m in
+  place of 24 m, so only what is near is handed to the card); a kind can carry the `id` of its exhibit, which only
+  the tools read (`tools/map.mjs`).
 - **The world is deterministic.** Each generator system starts with `rseed(n)`. An extra `rnd()` call inside a
   system changes everything after it in that system. Give a new system its own `rseed`.
 - **No allocation per frame.** `frame()`, `render()`, `zoo()` and the era's `ERA.tick()` reuse preallocated arrays.
@@ -104,8 +108,9 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
 - **One unit is one metre, in every era** (`docs/briefs/scale.md`). Everything alive has its real size: as large as
   its fossils say, or as the living animal. The player is a diver, a camera at the eye of a person about 1.8 m tall
   with no body drawn. The Cambrian was first built with a player 20 times smaller: its `TS` (`era.js`) makes what
-  lives there true size, and its life is gathered in four gardens a few metres across (`GARDENS` in its `world.js`),
-  one at test pose 1, where the player starts.
+  lives there true size. Animals of 1 to 38 cm cannot fill a basin, so its sea is small, 40 m by 52 m at the foot
+  of the wall (`SEA` in its `era.js`, which is also the edge the player is held by), with life spread through all
+  of it and thinning out over the 15 m beyond (the top of its `world.js` says where each kind grows).
 - **Three player sizes.** `C` goes diver, fish (18 cm), shrimp (1.8 cm), for small things up close. The size is one
   factor, `F[PS]` in `main.js` (1, 0.1, 0.01), on how far the camera keeps from rock (`CR`) and on the near plane
   (`NEAR`, which a shader reads as `g.fwd.w`). The speed has a factor of its own, `F[PV]` (1, 0.35, 0.12): the small
@@ -125,7 +130,7 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
    | Name | What |
    |---|---|
    | `about.txt` | The sentences for the title menu, 70 words at most |
-   | `ERA` | `views` (the six test poses: position and look-at, the height counted from the sea floor; the player starts at the first, see "Poses" under Verification), `fly` (the 60 s camera path), `sun`, `expo`, `rays`, `top`, `bottom` and `edge` (how high, how deep and how far from the middle the player swims), `load` (five loading texts), `sound` (the mood), `tick()` (its numbers in the uniform buffer, every frame) |
+   | `ERA` | `views` (the six test poses: position and look-at, the height counted from the sea floor; the player starts at the first, see "Poses" under Verification), `fly` (the 60 s camera path), `sun`, `expo`, `rays`, `top`, `bottom` and `edge` (how high, how deep and how far from the middle the player swims; `edge` is one number, or four for a box with round corners anywhere in the world: x and z of its middle, half its width, half its length), `load` (five loading texts), `sound` (the mood), `tick()` (its numbers in the uniform buffer, every frame) |
    | `AIR`, `LIGHT` | WGSL: the constants for the colours of water and light, the drift and the size of the particles (`DRIFT`, `SNOWZ`: no flake larger than the smallest animal) and how far the haze looks ahead for its skylight (`SKYD`, `SKYO`), and four functions: the flecks of sunlight (`caus`, `caus2`), what the plane over the world shows (`above`), what lies over things before the haze (`veil`). A fifth is optional: `snowLit`, how much of the sun a drifting particle gets at a place (for particles that light up in the shafts; without it they get all of it) |
    | `FLOOR` | `prims` and `counts` (the rock masses), `wgsl` (the density function `dens`) |
    | `LOOK` | WGSL: `mats` (materials of solid things), `pal` and `types` (leaves), and optionally `move` (`standSway()`: how the water moves what stands and sways; or `standSway3()`, which also gets where the vertex is over its foot and may move it in all three directions, so that a stalk can bend as an arc and keep its length) and `leaf` (`leafSway()`: how the water moves a leaf, in place of the engine's own swaying) |
@@ -155,7 +160,9 @@ The plesiosaur of `today` is the worked example. Search for `lesio` in `source/e
    (`PLESIO.data`).
 5. **Zoo** (only if the player should be able to read about it): one entry in the era's `ZOO`, with its `size`, a function that
    repeats the path of the vertex shader in JavaScript (`zooPlesio`), and one `zooMove(...)` call at the end of
-   `makeWorld`. Something that does not move needs only the `ZOO` entry and a `place(...)` call in `makeWorld`.
+   `makeWorld` (with hundreds of animals that each stay near one place, its last argument, `stray`, lets the zoo
+   ask only those near the camera: the Cambrian's walkers). Something that does not move needs only the `ZOO`
+   entry and a `place(...)` call in `makeWorld`.
    Something as large as a wall is a `backdrop(...)`: it is named only where nothing else is looked at.
 
 Something that stands and only sways (the tulip animal of `cambrian`) needs no shaders of its own: it is a solid
@@ -205,9 +212,11 @@ What else an animal can be (the Cambrian has an example of each: one file per an
   fallen block the real ground is lumpy and up to 0.3 m higher, as far as 4 m out from its rim, and an animal there
   is drawn that much too low. Keep such paths away from rock; `motion.mjs` measures it for a kind whose `qaMotion`
   names the floor function of its shader (`floorFn`).
-- **On a long path** (Anomalocaris, Opabinia, Marrella, Metaspriggina: `docs/briefs/cambrian-life.md`, B-2 and C-2):
-  all paths of the era are one table (`SEA_WAYS` in the Cambrian's `swimmers.js`), made by `seaRoute` (waypoints laid
-  by hand) or `seaRing` (a ring from a seed). One function says what the animal does at a time, in WGSL and again in
+- **On a long path** (Anomalocaris, Opabinia, Marrella, Metaspriggina: `docs/briefs/cambrian-life.md`, B-2, C-2 and
+  E-2): all paths of the era are one table (`SEA_WAYS` in the Cambrian's `swimmers.js`), made by `seaRoute`
+  (waypoints, laid by hand or found by a search on the real sea floor) or `seaRing` (a ring from a seed). What stands
+  on the mud keeps out of their way: `seaRoom(x, z)` there says how high something may stand at a place, and
+  `makeWorld` asks it for every stone, tulip animal, tuft and walker. One function says what the animal does at a time, in WGSL and again in
   JavaScript (`anMove`, `opMove`, `mrMove`, `msMove`): the shader draws with it, the zoo and `motion.mjs` ask its
   twin.
 - **One of a group.** In a swarm (Marrella) the group's middle drifts along the path and each animal swims its own way
@@ -248,11 +257,17 @@ What the repository already has for this:
   card (they run the page with a stand-in for WebGPU): run those after every change. `poses.mjs`, `kinds.mjs`,
   `flight.mjs` and `bench.mjs` render the scene and make the renders and the numbers for the two gates,
   `turntable.mjs` one animal from nine sides (for a new or reworked animal: is it a solid body or a flat cut-out?).
-  `ways.mjs` needs the card too, for the real sea floor.
+  `ways.mjs` needs the card too, for the real sea floor, and so does `map.mjs`: a map from above of everything
+  alive in an era, with how many there are of each kind and what lives near each test pose.
 - **The load of the graphics card never stops work** (Mario, 2026-12-18). Render, look at the pictures and judge
   them whatever else is using the card; do not wait for a free card and do not put a gate off because of it. The
   tools print one line when the card is in use. Only timings (`bench.mjs`) are not reliable then: report them with
   that note, and take them again when the card is free if a decision hangs on them.
+- **The checks never take the mouse or the keyboard of the machine** (Mario, 2026-12-27: the test Chrome held and
+  moved his mouse in the middle of a game). The game captures the mouse when the dive begins, so `tools/cdp.mjs`
+  stands in for that capture in every page a tool opens, and `accept.mjs` checks it. A script of your own that drives
+  Chrome goes through `connect()` of `cdp.mjs`. If a test page gets input that the run did not send, stop the test
+  Chrome (`node tools/chrome.mjs stop`) and find the cause: do not filter it away.
 - **Shader pieces of an era.** The stand-in for WebGPU does not compile shaders. `node tools/wgsl.mjs <era>` does,
   without drawing anything: run it after every change to a `/*wgsl*/` string.
 - **Poses.** The six test poses of an era are `ERA.views` in its folder. They are the fixed poses of the visual

@@ -5,8 +5,9 @@
 // origin, y up, at 20 times its real size, the size this world was first built at (world.js makes them true size,
 // TS): one unit is 5 cm. aux, the fourth number of a vertex, tells the material in look.js what part of the animal
 // a place is. lo: the simpler mesh for far away. It has to be the same shape with fewer triangles, or the animal
-// would change as the player comes closer. The engine takes the near mesh for every animal of a culling cell (24 m)
-// at once, so a whole garden is drawn with it: that is what its triangles are counted against.
+// would change as the player comes closer. The engine takes the near mesh for every animal of a culling cell at once
+// (24 m, or the finer cells a kind asks for: 3 m here since stage E of cambrian-life.md), so a whole patch of a field
+// is drawn with it: that is what its triangles are counted against.
 
 // The tulip animal, Siphusauctum gregarium, as a body in the round. Figures from O'Brien and Caron, PLOS ONE 2012
 // (https://pmc.ncbi.nlm.nih.gov/articles/PMC3261148/, table 2 and the description):

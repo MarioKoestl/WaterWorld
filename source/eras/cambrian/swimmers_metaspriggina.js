@@ -290,7 +290,7 @@ const msQa = {
   // the tip of the tail swings 0.097 body lengths to either side at amp 1, about 30 degrees
   tail: 0.097, tailDeg: 30, jaw: 0, jawDeg: 0, fin: 0,
   // (no limit for how tight its way bends: in a dart a fish turns 65 degrees within a third of its length)
-  keep: { length: [10, 25], depth: [46.3, 48.2], beat: 0.15, mud: 0.1 },
+  keep: { length: [10, 40], depth: [42, 48.2], beat: 0.15, mud: 0.1 },
 };
 // tools/turntable.mjs --qa. msOne: one fish of the shoal at i of the zoo's list (its first), as a line of the zoo
 // from its tail to its nose, at the scene time F[TIME]; gives its length. msNextCruise: the scene time, at or after
@@ -298,18 +298,18 @@ const msQa = {
 // the shoal swings over in its next swerve (the largest of its turns). msShoalAt: the middle of the shoal at the
 // scene time T, the way its route goes there and how many metres it spans, into o
 const msOne = (a, i) => {
-  const d = METASPRIGGINA.data, j = (i >> 3) * 240, z = d[j + 6]; SK[60] = F[TIME]; msMove(d, j);
+  const d = METASPRIGGINA.data, j = MS_AT[i >> 3] * 8, z = d[j + 6]; SK[60] = F[TIME]; msMove(d, j);
   const tx = SK[19], ty = SK[20], tz = SK[21], px = SK[16], py = SK[17], pz = SK[18];
   ZP[0] = px; ZP[1] = py; ZP[2] = pz; zooGround();
   ZP[0] -= 0.5 * z * tx; ZP[1] -= 0.5 * z * ty; ZP[2] -= 0.5 * z * tz; ZP[3] = z * tx; ZP[4] = z * ty; ZP[5] = z * tz; ZP[7] = 0.5 * z;
   return z;
 };
 const msNextCruise = (a, i, t) => {
-  const d = METASPRIGGINA.data, j = (i >> 3) * 240;
+  const d = METASPRIGGINA.data, j = MS_AT[i >> 3] * 8;
   for (let tg = t; ; tg += 0.25) { let ok = true; for (let q = 0; q <= 10 && ok; q++) { SK[60] = tg + q * 0.25; msMove(d, j); ok = SK[44] > 0.5; } if (ok) return tg; }
 };
 const msNextTurn = (a, i, t) => {
-  const d = METASPRIGGINA.data, j = (i >> 3) * 240;
+  const d = METASPRIGGINA.data, j = MS_AT[i >> 3] * 8;
   for (let tg = t; ; tg += 0.05) { SK[60] = tg + 0.8; msMove(d, j); if (SK[46] === 3 && SK[45] < MS_D + MS_H + 0.02) return tg; }
 };
 const msShoalAt = (a, i, T, o) => {

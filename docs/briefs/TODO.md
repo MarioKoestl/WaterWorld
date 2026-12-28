@@ -132,4 +132,5 @@ These change the engine. One Claude Code instance at a time, in this order.
   to 6 are the stages of `cambrian-life.md` (a current, the two hunters, swarm and shoal and jellyfish, the
   walkers). Mario, 2026-12-18. Step 7, the last: stage E of `cambrian-life.md`, one small Cambrian sea
   with life spread evenly, in place of the gardens. In progress: step 6 (stage D, the walkers) was handed over on
-  2026-12-26 (`cambrian-life.md`, D-2).
+  2026-12-26 (`cambrian-life.md`, D-2). Step 7 (stage E) was handed over on 2026-12-27 (`cambrian-life.md`, E-2: what was built, the checks, and what
+  is open, first of all the GPU time with the card free). Mario has not looked at it yet.

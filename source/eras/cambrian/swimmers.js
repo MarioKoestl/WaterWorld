@@ -148,74 +148,105 @@ const seaRing = (seed, { K = 12, cx, cz, r, l2 = 0.3, l3 = 0.22, wob = 0.1, turn
 // The nominal paces in m/s: AN_V of Anomalocaris (what it swam at before stage B), OP_V of Opabinia while it swims on
 // at its ease (it lingers at a seventh of that and hurries at one and a half times it: opMove)
 const AN_V = 0.11, OP_V = 0.024;
-// The routes of the four Anomalocaris, one to a garden of world.js (GARDENS there, in that order), as waypoints
-// [x, z, pace, spot] for seaRoute. Laid out by hand on a map of the sea floor and then measured: no bend tighter than
-// 1.6 body lengths (on the old oval the tightest was 1.44), 1.8 m from the camera of every test pose, never up the
-// side of a tongue, and only over mud that the formula of the shaders knows to within 4 cm. That last one decides
-// much: round a fallen block the sea floor is lumpy and higher than the formula says, as far as 4 m out from its
-// rim (0.3 m higher 1.5 m east of the middle of garden 1, rock 1.7 m east of the middle of garden 2), and the shader
-// would draw the animal that much too low. So at the gardens 1 and 2 the routes keep to the side away from the
-// block. (node tools/motion.mjs cambrian measures it.)
-// 0 and 3 swim between the gardens 1 and 4 and search both: each sets out as the other comes. 1 and 2 have no second
-// garden near enough (39 m and 78 m to the next): they wander out over the open mud and come back.
+// Where they swim since stage E (docs/briefs/cambrian-life.md, E): no animal has a garden any more, the paths are
+// spread over the whole sea (SEA of era.js). All of them were searched for by a script on the sea floor the page
+// builds: loops of many sizes laid everywhere in the sea, each tested, and of those that pass the ones chosen that
+// together go over the most of the sea. What a path has to keep (node tools/motion.mjs and node tools/ways.mjs
+// measure it again):
+// - only over mud that the formula of the shaders (ground of floor.js) knows as well as the animal needs, since the
+//   shader draws the animal that much too low where it does not. Round every fallen block, along the foot of the
+//   wall south of z -18 and on the root of the tongue the real floor is lumpy and higher than the formula says:
+//   that decides where a path can lie at all, and it is why no path runs there;
+// - 0.8 m inside the edge of the sea or more (a hunter 1.2 m), and under no overhang of the wall;
+// - away from the camera of every test pose, and the flight path well above it (ERA.fly keeps 2.5 m over the mud).
+// What stands on the mud decides nothing: the world keeps the lanes clear (seaRoom below).
+//
+// The routes of the five Anomalocaris, as waypoints [x, z, pace, spot] for seaRoute: over mud the formula knows to
+// within 4 cm, 1.8 m from every test camera, no bend tighter than 0.68 m (1.6 body lengths are 0.61 m), and each
+// with a place where it comes down and searches. 2,697 loops passed; four of the five are from those, the first is
+// laid by hand.
 const AN_ROUTES = [
-  // 0: home at garden 1, which it crosses twice, from the west and from the north; out to garden 4 by the north and
-  // back by the south
+  // 0: the one of test pose 1. Twice over the tulip animals in front of the camera, from the west and from the north
+  // (these seventeen waypoints it has had since stage B), then north along the west edge, over the mound that test
+  // pose 2 looks down from, and back
   [[31.0, -33.4, 1, 0], [32.8, -32.6, 1, 0], [34.4, -32.4, 1, 0], [35.6, -32.2, 1, 1], [36.6, -31.2, 1, 0], [36.3, -29.6, 1, 0], [34.6, -28.4, 1, 0], [32.6, -28.4, 1, 0], [31.6, -26.6, 1, 0], [33.0, -25.2, 1, 0],
-    [35.0, -26.0, 1, 0], [36.2, -27.8, 1, 0], [36.7, -29.8, 1, 0], [36.6, -31.2, 1, 0], [36.1, -32.2, 1, 0], [34.9, -32.6, 1, 0], [33.2, -32.0, 1, 0], [31.2, -30.4, 1.2, 0], [29.0, -27.4, 1.4, 0], [26.0, -26.8, 1.5, 0],
-    [22.5, -23.0, 1.5, 0], [18.6, -24.4, 1.4, 0], [15.4, -22.6, 1, 0], [13.0, -22.5, 1, 1], [11.2, -23.4, 1, 0], [10.2, -25.6, 1, 0], [11.6, -27.8, 1, 0], [14.4, -28.0, 1, 0], [18.2, -30.6, 1.4, 0], [22.6, -30.2, 1.5, 0],
-    [26.4, -34.8, 1.5, 0], [29.0, -35.6, 1.3, 0]],
-  // 1: home at garden 2: a turn over it between the flight path and the large block, and a round over the plain
-  // west of it
-  [[50.4, 1.2, 1, 0], [50.4, 3.2, 0.9, 1], [50.4, 4.4, 0.6, 0], [50.63, 4.97, 0.6, 0], [51.2, 5.2, 0.6, 0], [51.77, 4.97, 0.6, 0], [52.0, 4.4, 0.6, 0], [52.0, 3.2, 0.9, 1], [52.0, 1.4, 1, 0], [51.9, -1.2, 1, 0],
-    [51.0, -4.0, 1, 0], [48.6, -6.0, 1, 0], [45.2, -5.8, 1, 0], [42.8, -3.4, 1, 0], [42.8, 0.2, 1, 0], [45.0, 2.0, 1, 0], [47.6, 0.8, 1, 0], [49.4, -0.6, 1, 0]],
-  // 2: home at garden 3 on the open basin, and out towards the end of the tongue
-  [[-9.0, -96.2, 1, 0], [-10.2, -94.8, 1, 0], [-11.4, -93.8, 1, 0], [-12.8, -92.6, 1, 0], [-13.4, -90.4, 1, 0], [-11.8, -88.4, 1, 0], [-8.8, -87.6, 1, 0], [-5, -86.4, 1.3, 0], [-1, -84.4, 1.4, 0], [2, -83.6, 1.2, 0],
-    [3.6, -85.6, 1, 0], [2.4, -88.2, 1, 0], [-1.2, -89.8, 1.3, 0], [-5, -91.6, 1.3, 0], [-8.4, -92.6, 1, 0], [-11.0, -94.4, 1, 1], [-12.0, -96.8, 1, 0], [-11.0, -99.0, 1, 0], [-8.2, -99.4, 1, 0], [-7.0, -97.4, 1, 0]],
-  // 3: home at garden 4, out to garden 1 by the south and back by the north
-  [[15.6, -24.6, 1, 0], [14.2, -23.2, 1, 0], [12.8, -22.2, 1, 1], [11.0, -22.8, 1, 0], [9.6, -24.8, 1, 0], [10.2, -27.6, 1, 0], [12.6, -29.2, 1, 0], [15.6, -28.6, 1, 0], [17.4, -26.2, 1, 0], [16.8, -23.4, 1, 0],
-    [15.0, -21.4, 1, 0], [13.0, -21.7, 1, 1], [10.6, -22.6, 1, 0], [8.0, -24.6, 1.2, 0], [9.6, -28.6, 1.4, 0], [13.6, -32.4, 1.5, 0], [18.4, -31.6, 1.5, 0], [22.6, -35.6, 1.5, 0], [27.0, -33.6, 1.5, 0], [31, -37.0, 1.3, 0], [32.6, -35.6, 1, 0],
-    [33.4, -33.6, 1, 0], [34.8, -32.4, 1, 0], [36.2, -31.8, 1, 1], [36.5, -30.2, 1, 0], [35.0, -28.8, 1, 0], [32.6, -28.6, 1.2, 0], [28.6, -29.6, 1.5, 0], [24.6, -25.8, 1.5, 0], [20.6, -27.6, 1.4, 0], [17.8, -24.6, 1.3, 0]],
+    [35.0, -26.0, 1, 0], [36.2, -27.8, 1, 0], [36.7, -29.8, 1, 0], [36.6, -31.2, 1, 0], [36.1, -32.2, 1, 0], [34.9, -32.6, 1, 0], [33.2, -32.0, 1, 0], [31.2, -30.4, 1.2, 0], [29.6, -28.9, 1.3, 0], [29.8, -25.9, 1.3, 0],
+    [29.9, -22.7, 1.3, 0], [31.4, -21.6, 1.2, 0], [33.5, -20.9, 1.1, 0], [34.9, -21.4, 1, 0], [35.3, -23.5, 1, 0], [35.9, -25.3, 1, 0], [32.9, -27.1, 1.1, 0], [31.1, -28.6, 1.2, 0], [29.9, -30.5, 1.2, 0], [30.1, -32.5, 1.1, 0]],
+  // 1: the west of the basin, from the hollow in the south up to the tip of the tongue
+  [[43.4, 0.7, 1, 0], [45.1, -0.4, 1, 0], [45.7, -2.5, 1, 0], [44.1, -5.9, 1, 0], [42.5, -8.7, 1, 0], [40.5, -10.8, 1, 0], [39.1, -13.2, 1, 0], [35.9, -16.1, 1, 0], [33.7, -16.2, 1, 0], [33.3, -12.9, 1, 0],
+    [33.8, -10.2, 1, 0], [35, -7.2, 1, 0], [35.6, -4.7, 1, 0], [36.9, -2.1, 1, 0], [39.4, 0.3, 1, 1], [41.6, 1.3, 1, 0]],
+  // 2: the north, from the open mud in the middle to the foot of the wall and back
+  [[61.1, -23.4, 1, 1], [60, -25, 1, 0], [58.7, -26.4, 1, 0], [55.2, -27.2, 1, 0], [52.1, -27.4, 1, 0], [49.5, -27.3, 1, 0], [46.1, -26.9, 1, 0], [43.5, -25.7, 1, 0], [42, -23.8, 1, 0], [45, -21.7, 1, 0],
+    [48.1, -21, 1, 0], [50, -20.6, 1, 0], [52.2, -19.6, 1, 0], [56.2, -18.8, 1, 0], [59.9, -19.5, 1, 0], [60.8, -21.5, 1, 0]],
+  // 3: the south, from the fallen blocks along the south edge and back
+  [[51.6, 2, 1, 0], [52.1, -0.1, 1, 0], [48.8, -1.7, 1, 0], [44.9, -1.7, 1, 0], [42.1, -1.4, 1, 0], [39, -1.5, 1, 0], [35.9, -1, 1, 0], [33, 0.1, 1, 0], [33.2, 2, 1, 0], [33.8, 3.8, 1, 0],
+    [35.6, 5.5, 1, 0], [38.5, 6.6, 1, 0], [42.4, 6.3, 1, 0], [44.8, 5.8, 1, 0], [46.1, 4.4, 1, 0], [49.1, 3.6, 1, 1]],
+  // 4: the middle, along the back of the tongue (the loop the script found was 28 m long: drawn out to the west by
+  // hand, past a lump at x 45.3, z -14.3)
+  [[55.5, -11.6, 1, 0], [54, -12.2, 1, 0], [53.2, -12.8, 1, 0], [52.1, -13.9, 1, 0], [49.2, -14.5, 1, 0], [46.6, -13.2, 1, 0], [44, -12.9, 1, 0], [41.8, -12.6, 1, 0], [41, -11.6, 1, 0], [41, -10.6, 1, 0],
+    [41.8, -9.6, 1, 0], [44.8, -9.1, 1, 0], [48.1, -8.9, 1, 1], [52.3, -9.2, 1, 0], [54.5, -9.6, 1, 0], [55.9, -10.4, 1, 0]],
 ];
-// The ten Opabinias, garden by garden in the order of GARDENS (3, 2, 3, 2): [seed, x and z of the middle of its ring,
-// which way round, r]. Searched for with a script, among 18,000 rings each: no bend tighter than 3.2 body lengths,
-// outside the patch of tulip animals but within 4.4 m of its middle, clear of the swarm of Marrella and of the
-// walkers, 3.2 m from the rim of every block (so near one the mud rises against the rock, and the shader knows only
-// the mud), 0.8 m from the camera of every test pose and 1.5 m under the flight path, 0.25 m from the ring of the
-// next one, and only over mud that the formula of the shaders knows to within 5 mm (they swim 3 cm over it). Where
-// room is short the ring is a smaller one: north of garden 1, and at garden 2 between a block and the flight path
+// of each hunter: how high over the mud it cruises, where on its route it is at the start (0 to 1), its seed
+const AN_SWIM = [[0.55, 0, 0.4571], [0.6, 0.37, 0.2571], [0.5, 0.71, 0.7143], [0.58, 0.18, 0.8571], [0.52, 0.55, 0.0714]];
+// The twenty-one Opabinias, each on ground of its own: [seed, x and z of the middle of its ring, which way round, r].
+// Rings of three sizes were tried at every half metre of the sea. 1,258 pass: on the whole ring mud that the formula
+// knows to within 4.5 mm (they swim 3 cm over it), outside the fields of tulip animals, 1 m from the low test
+// cameras. Of those the eighteen were taken that lie furthest apart (4.2 m from middle to middle at the least). The
+// rings are 3.9 to 5.9 m long. The first three are those of test pose 1, where the player starts, as they have been
+// since stage B: in the field there, where each keeps a lane of its own free of tulip animals (seaRoom below)
 const OP_RINGS = [
   [35, 35.4, -32.2, -1, 0.9], [1182, 35.5, -29.3, 1, 0.7], [2091, 33.8, -34.4, -1, 0.9],
-  [296, 49.8, 2.2, 1, 0.9], [1177, 47.7, 4, 1, 0.65],
-  [445, -11.95, -92.4, 1, 0.9], [1459, -11.6, -96.1, 1, 0.9], [2270, -13.7, -93.65, -1, 0.9],
-  [475, 12.2, -20.9, -1, 0.9], [1426, 13.2, -24.3, 1, 0.9],
+  [818, 34.5, -40, -1, 0.65], [1487, 44, 8, -1, 0.75], [1213, 56, -19.5, 1, 0.75], [1181, 30, -11.5, -1, 0.9], [1040, 40.5, -24.5, -1, 0.75], [1430, 60.5, -4.5, -1, 0.65],
+  [1281, 45, -9.5, 1, 0.9], [1365, 33, 1, 1, 0.9], [1047, 55, -31, -1, 0.65], [1453, 50.5, -0.5, 1, 0.75], [1337, 54, -10.5, -1, 0.65], [1336, 41.5, -1.5, -1, 0.65],
+  [1145, 49, -24.5, -1, 0.9], [1093, 36.5, -17.5, -1, 0.65], [1245, 37, -8, -1, 0.9], [1446, 36, 8, -1, 0.9], [1235, 30, -5, -1, 0.9], [1503, 45.5, 2.5, -1, 0.9],
 ];
-// The four swarms of Marrella, one to a garden in the order of GARDENS: [seed, x and z of the middle of its ring,
-// which way round, r]. MR_V: how fast the swarm drifts along it, in m/s (a round of 7 m in ten minutes: the single
-// animal is twice to five times as fast, mrMove). Searched for with a script like the rings of the Opabinias, among
-// 30,000 each: the largest ring that passes the place the swarm had before stage C, keeps the whole swarm (0.72 m to
-// all sides) out of the patch of tulip animals, off the algae and the rounds of the walkers and 3 m from the rim of
-// every block, 1.5 m under the flight path, and lies only over mud that the formula of the shaders knows to within
-// 5 mm (the animals come down to 9 mm over it). Not kept clear: the rings of the Opabinias, which a swarm drifts over
+// of each Opabinia: where on its ring it is at the start (0 to 1), its seed
+const OP_SWIM = OP_RINGS.map((_, k) => [fract(0.064 + k * 0.618034), fract(0.13 + k * 0.754878)]);
+// The seventeen swarms of Marrella: [seed, x and z of the middle of its ring, which way round, r]. MR_V: how fast a
+// swarm drifts along it, in m/s (the single animal is twice to five times as fast, mrMove). Found like the rings of
+// the Opabinias; 765 places pass: mud that the formula knows to within 4.5 mm under the whole swarm (the animals come
+// down to 9 mm over it) and no field of tulip animals in its reach. The sixteen lie 3 m apart or more and 1.6 m from
+// the middle of every Opabinia's ring. They are small swarms: few of the places are wide enough for a large one.
+// The first is the swarm in front of test pose 1, where it has been since stage C.
+// MR_SWARMS, of each swarm: how many animals (about 250 to a square metre of its spread), how far they spread from
+// its middle in metres, where on the ring it is at the start, its seed
 const MR_V = 0.012;
-const MR_RINGS = [[5055, 34.7, -33.8, -1, 1.1], [5221, 49.8, 0.2, -1, 1.1], [5222, -14.4, -95.6, 1, 1.1], [5388, 10.4, -23.6, -1, 1.1]];
-// The routes of the two shoals of Metaspriggina, at the gardens 1 and 2 (the ones near the wall), as waypoints
-// [x, z, pace, spot] for seaRoute. MS_V: their nominal pace in m/s (1.5 body lengths a second; before stage C the most
-// they made); MS_ST: the body lengths a fish makes with one beat of its tail. Laid out by hand on a map, long the way
-// the wall runs: the east side of each loop is the one nearer the wall, and the pace changes along it between 0.7 and
-// 1.4 of MS_V. Measured: no bend tighter than 0.84 m (a swerve carries a fish 8 cm to the side, and on the outside
-// of a bend it has that much further to go); over mud that the formula of the shaders knows to within 5 cm (they
-// swim 0.2 to 0.8 m over it); 2.6 m and 1.7 m from the rim of a block.
-// 0 goes round the camera of test pose 1, never nearer than 1.4 m, and over the tulip animals in front of it. 1
-// turns at the north edge of the patch of garden 2: further south the flight path comes down to 0.9 m over the mud,
-// and where the route passes under it the camera is 2 m up or more
+const MR_RINGS = [
+  [5055, 34.7, -33.8, -1, 1.1],
+  [1439, 40, 4.5, -1, 0.7], [1354, 46.5, -4, -1, 0.5], [1326, 36.5, -3, 1, 1.1], [1144, 51.5, -20.5, -1, 0.5], [1230, 33, -8.5, 1, 1.1], [1063, 52, -27, -1, 0.5], [1370, 34.5, 4.5, -1, 0.7], [1279, 41, -6, -1, 0.7],
+  [1295, 30.5, -1.5, 1, 0.7], [1042, 43.5, -24, 1, 0.5], [1459, 48, 1, -1, 1.1], [1443, 44, 5, -1, 0.7], [1318, 36.5, 1, 1, 0.5], [1365, 44, -1, -1, 0.7], [1152, 55.5, -22, 1, 0.5], [1282, 33, -4.5, 1, 1.1],
+];
+const MR_SWARMS = [[160, 0.45], [78, 0.33], [48, 0.27], [150, 0.45], [61, 0.27], [172, 0.45], [52, 0.27], [92, 0.33], [85, 0.33], [70, 0.33], [66, 0.27], [138, 0.45], [96, 0.33], [44, 0.27], [81, 0.33], [57, 0.27], [160, 0.45]]
+  .map(([cnt, R], k) => [cnt, R, fract(0.2 + k * 0.618034), fract(0.13 + k * 0.754878)]);
+const MR_AT = [];
+// The routes of the shoals of Metaspriggina, as waypoints [x, z, pace, spot] for seaRoute. MS_V: their nominal pace
+// in m/s (1.5 body lengths a second); MS_ST: the body lengths a fish makes with one beat of its tail. Long loops with
+// round ends, the pace changing along them between 0.7 and 1.4 of MS_V: no bend tighter than 0.9 m (a swerve carries
+// a fish 8 cm to the side), over mud that the formula knows to within 8 cm (they swim 0.2 to 0.8 m over it), 1.4 m
+// from every test camera. 757 loops passed, all of them north of z -18 along the wall or out on the open mud.
 const MS_V = 0.09, MS_ST = 0.65;
 const MS_ROUTES = [
+  // 0: round the camera of test pose 1, never nearer than 1.4 m, and over the tulip animals in front of it (laid by
+  // hand at stage C, unchanged)
   [[36.7, -33.7, 1, 0], [36.85, -32.2, 0.8, 0], [36.6, -30.4, 0.7, 0], [35.8, -28.8, 1, 0], [34.3, -28.0, 1.2, 0], [33.0, -29.0, 1.4, 0], [32.7, -31.0, 1.4, 0], [33.3, -32.9, 1.2, 0], [33.6, -34.8, 1, 0], [34.3, -36.3, 0.8, 0],
     [35.8, -36.8, 0.7, 0], [37.0, -36.2, 0.9, 0], [37.3, -34.9, 1.1, 0]],
-  [[52.3, 0.6, 0.9, 0], [52.3, 2.0, 0.8, 0], [51.96, 2.81, 0.7, 0], [51.15, 3.15, 0.7, 0], [50.34, 2.81, 0.7, 0], [50.0, 2.0, 0.8, 0], [50.0, 0.6, 1, 0], [49.3, -0.8, 1.2, 0], [48.0, -1.0, 1.4, 0], [46.9, -2.2, 1.4, 0],
-    [47.5, -3.8, 1.2, 0], [49.2, -4.0, 1, 0], [50.8, -3.5, 0.8, 0], [52.0, -2.3, 0.8, 0], [52.4, -0.8, 0.9, 0]],
+  // 1: along the foot of the wall in the north, between the wall and the large block
+  [[57.7, -37.4, 0.89, 0], [58.2, -36.4, 0.82, 0], [58.6, -35.1, 0.77, 0], [59, -34, 0.73, 0], [59.4, -32.9, 0.7, 0], [59.9, -31.7, 0.7, 0], [60.3, -30.5, 0.72, 0], [60.7, -29.4, 0.76, 0], [61.2, -28.2, 0.81, 0], [61.6, -27.1, 0.88, 0],
+    [61.8, -25.8, 0.96, 0], [60.8, -25.1, 1.04, 0], [59.6, -25.4, 1.13, 0], [59.1, -26.5, 1.21, 0], [58.7, -27.6, 1.28, 0], [58.2, -28.8, 1.33, 0], [57.7, -30, 1.37, 0], [57.3, -31.1, 1.4, 0], [56.8, -32.3, 1.4, 0], [56.5, -33.4, 1.38, 0],
+    [56, -34.6, 1.34, 0], [55.6, -35.8, 1.29, 0], [55.1, -36.9, 1.22, 0], [55.1, -38.2, 1.14, 0], [56, -38.9, 1.06, 0], [57.2, -38.6, 0.97, 0]],
+  // 2: from the foot of the wall out along the north side of the tongue
+  [[55.9, -20.3, 0.74, 0], [55, -19.5, 0.71, 0], [54, -18.8, 0.7, 0], [53, -18, 0.71, 0], [52.1, -17.3, 0.74, 0], [51.1, -16.5, 0.79, 0], [50.1, -15.8, 0.86, 0], [49.1, -15.1, 0.93, 0], [48.1, -14.3, 1.01, 0], [47.1, -13.6, 1.1, 0],
+    [46.4, -12.7, 1.18, 0], [46.8, -11.5, 1.25, 0], [47.9, -11.1, 1.32, 0], [49, -11.7, 1.36, 0], [50, -12.4, 1.39, 0], [51, -13.2, 1.4, 0], [52, -13.9, 1.39, 0], [52.9, -14.7, 1.36, 0], [53.9, -15.5, 1.31, 0], [54.9, -16.2, 1.24, 0],
+    [55.9, -16.9, 1.17, 0], [56.9, -17.7, 1.09, 0], [57.9, -18.3, 1, 0], [58.6, -19.4, 0.92, 0], [58.2, -20.6, 0.85, 0], [57.1, -20.9, 0.78, 0]],
+  // 3: in the south, along the fallen blocks at the foot of the wall there
+  [[45.6, -5.1, 0.72, 0], [45.7, -3.9, 0.76, 0], [45.9, -2.6, 0.82, 0], [46.1, -1.4, 0.9, 0], [46.4, -0.3, 0.98, 0], [46.5, 1, 1.07, 0], [46.8, 2.2, 1.16, 0], [46.9, 3.3, 1.25, 0], [47.3, 4.6, 1.31, 0], [48.1, 5.3, 1.36, 0],
+    [49.3, 5.2, 1.39, 0], [50, 4.3, 1.4, 0], [50, 3.1, 1.38, 0], [49.8, 1.8, 1.34, 0], [49.6, 0.7, 1.28, 0], [49.4, -0.6, 1.2, 0], [49.1, -1.8, 1.12, 0], [48.9, -3, 1.03, 0], [48.8, -4.2, 0.94, 0], [48.5, -5.4, 0.85, 0],
+    [48.3, -6.5, 0.79, 0], [47.3, -7.4, 0.74, 0], [46.2, -7.2, 0.71, 0], [45.4, -6.3, 0.7, 0]],
 ];
+// The seven shoals: [which route, where on it the shoal is at the start (0 to 1), its seed, how many fish]. Two on
+// each of the long routes, half a round apart
+const MS_SHOALS = [[0, 0.3, 0.21, 30], [1, 0.1, 0.44, 28], [1, 0.62, 0.83, 21], [2, 0.35, 0.57, 26], [2, 0.84, 0.09, 19], [3, 0.2, 0.68, 24], [3, 0.71, 0.36, 17]];
+const MS_AT = [];
 // Every path, by its kind. Of each: o, where its points begin in SEA_P; n, how many they are; len, the metres of a
 // round; T, the seconds a round takes at the nominal pace
 const SEA_WAYS = {
@@ -224,13 +255,32 @@ const SEA_WAYS = {
   marrella: MR_RINGS.map(([seed, cx, cz, turn, r]) => seaRing(seed, { cx, cz, r, turn, v: MR_V })),
   metaspriggina: MS_ROUTES.map((R) => seaRoute(R, MS_V, 3)),
 };
-// (0 and 3 share the gardens 1 and 4. Each gets the mean of their two round times, 1 % from its own: so the two keep
-// their turns for good, and neither catches up with the other)
-{ const A = SEA_WAYS.anomalocaris, T = (A[0].T + A[3].T) / 2; A[0].T = A[3].T = T; }
 const SEA_P = new Float32Array(Object.values(SEA_WAYS).flat().flatMap((w) => w.P));
 { let o = 0; for (const w of Object.values(SEA_WAYS).flat()) { w.o = o; o += w.n + 3; } }
 // every `step` metres a point [x, z] of a path: makeWorld keeps the lanes of the Opabinias clear with it
 const seaLane = (w, step) => { const P = Array.from({ length: w.n }, (_, k) => Array.from(w.P.slice(k * 4, k * 4 + 4))), N = Math.ceil(w.len / step); return Array.from({ length: N }, (_, k) => seaB(P, w.n, k / N * w.n)); };
+// What the player sees first is in front of test pose 1 when the page opens, as it has been since stage C: the first
+// swarm begins 40 s before the point of its ring that is nearest to (35.9, -34), the first shoal 25 s before the
+// point of its route that is nearest to (36.6, -32.6). (seaStart: where on a path, 0 to 1, that is)
+const seaStart = (w, x, z, s) => { const l = seaLane(w, 0.05); let n = 0; l.forEach((p, k) => { if (hypot(p[0] - x, p[1] - z) < hypot(l[n][0] - x, l[n][1] - z)) n = k; }); return fract(n / l.length - s / w.T + 1); };
+MR_SWARMS[0][2] = seaStart(SEA_WAYS.marrella[0], 35.9, -34, 40);
+MS_SHOALS[0][1] = seaStart(SEA_WAYS.metaspriggina[0], 36.6, -32.6, 25);
+// What may stand under the paths. The animals do not collide with anything, so the world keeps their ways clear:
+// seaRoom(x, z) is the height in metres up to which something may stand at a place (9 where no path is near), on
+// squares of 10 cm. Nothing on the lane of an Opabinia (it swims 3 cm over the mud). Under a swarm of Marrella only
+// a turf of 3.5 cm: no stone, no tulip animal and no walker, but the short threads of the algae it grazes on (its
+// animals swim over them, and the few that come down to 9 mm settle between them; MR_SWARMS[k][1] is how far a
+// swarm spreads, and an animal strays 0.27 m more); 0.21 m
+// under a shoal (the fish come down to 0.2 m: a tulip animal may stand there, a stone may not), 0.28 m under a hunter
+// (0.36 m where it searches).
+// makeWorld asks it for every stone, tulip animal, tuft of algae and walker
+const SEA_ROOM = new Map(), seaRoomKey = (x, z) => floor(x * 10) * 16384 + floor(z * 10);
+const seaRoomSet = (x, z, r, h) => { for (let a = -r; a <= r + 1e-6; a += 0.1) for (let b = -r; b <= r + 1e-6; b += 0.1) if (a * a + b * b <= (r + 0.07) * (r + 0.07)) { const k = seaRoomKey(x + a, z + b); if (!(SEA_ROOM.get(k) <= h)) SEA_ROOM.set(k, h); } };
+const seaRoom = (x, z) => { const h = SEA_ROOM.get(seaRoomKey(x, z)); return h === undefined ? 9 : h; };
+for (const w of SEA_WAYS.opabinia) for (const p of seaLane(w, 0.05)) seaRoomSet(p[0], p[1], 0.1, 0);
+SEA_WAYS.marrella.forEach((w, k) => { for (const p of seaLane(w, 0.1)) seaRoomSet(p[0], p[1], MR_SWARMS[k][1] + 0.27, 0.035); });
+for (const w of SEA_WAYS.metaspriggina) for (const p of seaLane(w, 0.1)) seaRoomSet(p[0], p[1], 0.5, 0.21);
+for (const w of SEA_WAYS.anomalocaris) for (const p of seaLane(w, 0.1)) seaRoomSet(p[0], p[1], 0.35, 0.28);
 // What the motion of an animal needs between calls (nothing in a frame allocates). 0 to 11: a path at a point, see
 // seaAt; 12: where on it. From 16 on: what one animal is doing at a moment (its place, its pose, its clocks), see
 // the twin of each kind (anMove, opMove). 60: the scene time they work for
@@ -360,14 +410,15 @@ fn skinWet(alb: vec3f, n: vec3f, ns: vec3f, wp: vec3f, gl: f32, wet: f32) -> vec
 // animal at i in its list into ZP (see zooMove in engine/zoo.js), for the scene time F[TIME]. They run in every frame
 // and allocate nothing: no float is handed to a function. Where an animal gives way to the viewer by more than its
 // place is wide, its place does the same (the swarm and the shoal are wide enough without).
-// The height of the mud, for the animals that keep close to it: on a grid of 0.5 m over the middle of the world,
-// which makeWorld fills (finer would cost load time; between its points it is a centimetre or so off, and these
-// animals swim 2 to 6 cm over the mud). zooGround adds the height at ZP[0], ZP[2] to ZP[1]
-const GRN = 577, GRH = 144, GRD = new Float32Array(GRN * GRN);
+// The height of the mud, for the animals that keep close to it: on a grid of 0.25 m over the sea and the 12 m round
+// it (GRX0, GRZ0: its corner; GRNX, GRNZ: how many points each way), which makeWorld fills. Between its points it is
+// a few millimetres off on the mud, and these animals swim 2 to 6 cm over it. zooGround adds the height at ZP[0],
+// ZP[2] to ZP[1]
+const GRS = 0.25, GRX0 = SEA[0] - SEA[2] - 12, GRZ0 = SEA[1] - SEA[3] - 12, GRNX = round((2 * SEA[2] + 24) / GRS) + 1, GRNZ = round((2 * SEA[3] + 24) / GRS) + 1, GRD = new Float32Array(GRNX * GRNZ);
 const zooGround = () => {
-  let x = (ZP[0] + GRH) * 2, z = (ZP[2] + GRH) * 2; x = x < 0 ? 0 : x > GRN - 1.01 ? GRN - 1.01 : x; z = z < 0 ? 0 : z > GRN - 1.01 ? GRN - 1.01 : z;
-  const i = x | 0, j = z | 0, u = x - i, v = z - j, o = i + GRN * j;
-  ZP[1] += (GRD[o] * (1 - u) + GRD[o + 1] * u) * (1 - v) + (GRD[o + GRN] * (1 - u) + GRD[o + GRN + 1] * u) * v;
+  let x = (ZP[0] - GRX0) / GRS, z = (ZP[2] - GRZ0) / GRS; x = x < 0 ? 0 : x > GRNX - 1.01 ? GRNX - 1.01 : x; z = z < 0 ? 0 : z > GRNZ - 1.01 ? GRNZ - 1.01 : z;
+  const i = x | 0, j = z | 0, u = x - i, v = z - j, o = i + GRNX * j;
+  ZP[1] += (GRD[o] * (1 - u) + GRD[o + 1] * u) * (1 - v) + (GRD[o + GRNX] * (1 - u) + GRD[o + GRNX + 1] * u) * v;
 };
 // dodge of the shaders, for the place in ZP[0], ZP[1], ZP[2]: an animal gives way to the viewer. How far the animal
 // reaches up and down from its middle is in ZH[0], its own part of r in ZH[1] (not arguments: a float worked out by

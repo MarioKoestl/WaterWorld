@@ -154,6 +154,9 @@ What follows from that:
   animals, sponges and algae a few metres across, with the swarms and the walkers in and around them, and bare mud
   between the gardens. Put a garden in front of each test pose that looks at the basin, close enough that life is
   seen at once. Every kind still has to be found within a minute from at least one test pose.
+  **Replaced on 2026-12-27 by stage E of `cambrian-life.md`:** the gardens are gone. The Cambrian is one small sea,
+  40 m by 52 m at the foot of the wall, with life spread through all of it and thinning out over the 15 m beyond.
+  The flight path no longer comes down to a garden: it keeps 2.2 m and more over the mud.
 - **Paths, swarms, distances between animals:** all a twentieth, then tuned by eye.
 - **Test poses and flight path:** the poses that look at the wall can stay. The ones that show life move close to
   it, and the flight path comes down to a garden at least twice.

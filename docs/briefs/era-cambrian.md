@@ -106,20 +106,20 @@ whether in groups) is free as well, and the cards do not claim it.
 
 | Id | What | Size in metres | Shape | Movement | Where and how many |
 |---|---|---|---|---|---|
-| `anomalocaris` | Anomalocaris, the big hunter | body 0.38 | long flat body, a row of overlapping flaps down each side, a tail fan, two eyes on stalks, two spiny arms in front, held forward | swims by a wave that runs along the flaps; arms flex slowly | 3, on wide paths through the open water |
-| `opabinia` | Opabinia | 0.07 | like a small Anomalocaris, but with five eyes on the head and one long trunk with a claw at its tip | swims low over the ground with the same wave of the flaps; the trunk sways and probes | about 8, near the algae and the tulip fields |
-| `hallucigenia` | Hallucigenia | 0.01 to 0.05 | a thin worm on seven pairs of legs with claws, seven pairs of long spines on its back, three pairs of thin tentacles at the neck, a long head | walks slowly | about 60, on the ground at the sponges |
-| `marrella` | Marrella | up to 0.025 | a small head shield with two pairs of long spines that sweep back over a body with many fine legs | swims in loose swarms just above the ground | 6 swarms of about 300 |
-| `olenoides` | the trilobite Olenoides | up to 0.09 | a broad oval shield in three parts: head, seven body segments, a tail piece with spines along its rim; two long antennae, many legs under the shield | walks on the mud; a few lie half dug in | about 150 on three open patches |
-| `metaspriggina` | Metaspriggina, one of the first fish | 0.06 | slim, tapering, no fins, a small head with two eyes on top | swims with a wave through the whole body, like an eel | 4 groups of about 40, in the water near the wall |
-| `burgessomedusa` | the jellyfish | bell 0.2 high | a bell much higher than wide (its width is about 40 % of its height), with more than 90 short tentacles around the rim (about 15 % of the height long) | pulses and drifts, slowly rising and sinking | about 25, in three loose groups in open water |
-| `vauxia` | the sponge Vauxia | not verified, assume 0.08 | a little bush of branching tubes | stands still | several hundred, in thickets on rock and blocks at the wall |
-| `siphusauctum` | the tulip animal | 0.2 | a thin stalk on a small foot, with an egg-shaped cup on top | sways a little in the current | thousands, in dense fields on the low swells |
-| `algae` | algae | tufts of 0.01 to 0.08, not verified | tufts and carpets of fine threads | sway a little | carpets on the higher swells, crusts on the wall |
+| `anomalocaris` | Anomalocaris, the big hunter | body 0.38 | long flat body, a row of overlapping flaps down each side, a tail fan, two eyes on stalks, two spiny arms in front, held forward | swims by a wave that runs along the flaps; arms flex slowly | 5, on paths of 33 to 56 m that together pass over every part of the sea |
+| `opabinia` | Opabinia | 0.07 | like a small Anomalocaris, but with five eyes on the head and one long trunk with a claw at its tip | swims low over the ground with the same wave of the flaps; the trunk sways and probes | 21, each on a ring of its own low over the mud |
+| `hallucigenia` | Hallucigenia | 0.01 to 0.05 | a thin worm on seven pairs of legs with claws, seven pairs of long spines on its back, three pairs of thin tentacles at the neck, a long head | walks slowly | 557 on the level mud, more of them near a field or a mat; 420 in the sea, the rest in the 15 m beyond |
+| `marrella` | Marrella | up to 0.025 | a small head shield with two pairs of long spines that sweep back over a body with many fine legs | swims in loose swarms just above the ground | 17 swarms of 44 to 172, 1,610 in all |
+| `olenoides` | the trilobite Olenoides | up to 0.09 | a broad oval shield in three parts: head, seven body segments, a tail piece with spines along its rim; two long antennae, many legs under the shield | walks on the mud; a few lie half dug in | 941 on the level mud between the fields; 576 in the sea, the rest beyond |
+| `metaspriggina` | Metaspriggina, one of the first fish | 0.06 | slim, tapering, no fins, a small head with two eyes on top | swims with a wave through the whole body, like an eel | 7 shoals of 17 to 30 on 4 paths, 165 in all: one at the tulip field of test pose 1, two at the foot of the wall, one over the hollow in the south |
+| `burgessomedusa` | the jellyfish | bell 0.2 high | a bell much higher than wide (its width is about 40 % of its height), with more than 90 short tentacles around the rim (about 15 % of the height long) | pulses and drifts, slowly rising and sinking | 67, alone and in loose groups of up to five, from 0.5 to 8 m over the mud, a third of the groups at the wall |
+| `vauxia` | the sponge Vauxia | not verified, assume 0.08 | a little bush of branching tubes | stands still | about 7,000, in thickets on every block, on the wall and on the tops of its ledges; 5,000 in the sea |
+| `siphusauctum` | the tulip animal | 0.2 | a thin stalk on a small foot, with an egg-shaped cup on top | sways a little in the current | about 15,600, in fields of many sizes on a quarter of the mud, made of groups and knots, dense in the middle and loose at the rim, and single tufts between; 9,350 in the sea |
+| `algae` | algae | tufts of 0.01 to 0.08, not verified | tufts and carpets of fine threads | sway a little | mats on a quarter of the mud, also where a swarm of Marrella grazes; single tufts between them, crusts on the wall |
 
-The numbers in the last column were chosen for the old scale. At true scale the life is gathered in gardens
-(`scale.md`, stage 3): keep the kinds and their proportions to each other, and set the numbers so that every
-garden looks alive.
+The numbers in the last column are those of the one small sea, 40 m by 52 m at the foot of the wall
+(`cambrian-life.md`, stage E), as `node tools/map.mjs cambrian` counted them on 2026-12-27. Before that the life
+was gathered in four gardens (`scale.md`, stage 3), and the first numbers were chosen for the old scale.
 
 Order of work, easiest first: what stands still (`siphusauctum`, `vauxia`, `algae`), then the swimmers (`marrella`,
 `metaspriggina`, `burgessomedusa`, `opabinia`, `anomalocaris`), then the walkers (`hallucigenia`, `olenoides`).

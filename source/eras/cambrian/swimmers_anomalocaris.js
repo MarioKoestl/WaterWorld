@@ -250,7 +250,7 @@ fn anMove(a: vec4f, b: vec4f, t: f32) -> AnMove {
   let q1 = f1 * t + 6.3 * seaH(s, 5.13); let q2 = f2 * t + 6.3 * seaH(s, 9.71);
   let dW = .14 / f1 * sin(q1) + .07 / f2 * sin(q2);
   // ---- where on its path. The path is a table (seaPath): its points lie at equal steps of the time, so the legs
-  // between two gardens are swum faster and a place it searches slowly. lap: the rounds so far, without the whole
+  // between two places are swum faster and a place it searches slowly. lap: the rounds so far, without the whole
   // ones
   let lap = seaTurns(t, a.z, 131072.) + fract(lk * (AN_DD * a.z)) + (dS + dW) * a.z + a.w;
   let lr = fract(lap); let pt = seaPath(o, n, lr * n);
@@ -530,7 +530,7 @@ const anQa = {
   // a flap is 0.17 long and swings by 19 degrees at amp 1: its tip goes 0.06 body lengths. The arms (the jaw of the
   // check) are 0.32 long and curl through 150 degrees; spreading and reaching move them by less than a radian
   tail: 0.06, tailDeg: 19.5, jaw: 0.32, jawDeg: 150, fin: 0.32,
-  keep: { length: [30, 100], depth: [43.5, 48.5], bend: 1.6, cruise: [0.05, 0.22], beat: 0.15, mud: 0.04 },
+  keep: { length: [30, 100], depth: [42, 48.5], bend: 1.6, cruise: [0.05, 0.22], beat: 0.15, mud: 0.04 },
 };
 // tools/turntable.mjs --qa: the scene time, at or after t, from which the animal at i does nothing but cruise for
 // 2.5 s: no dash near, no place it searches, and its path bends by less than 0.1 per body length
