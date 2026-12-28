@@ -108,6 +108,34 @@ These change the engine. One Claude Code instance at a time, in this order.
   **Next era to be built (Mario, 2026-12-28).** `silurian-plan.md`: seven steps, one session each, with
   Fable. Step 1 (the place) is handed over (2026-12-28), not yet looked at by Mario: the floor check passes, the
   visual critic still reports majors after its two rounds ("As built" at the end of the plan).
+  Step 1b (three corrections to the place) is handed over (2026-12-28), not yet looked at by Mario: the comb is
+  gone, the evening is there in the lagoon, the shore of pose 2 fails the one round of the critic (it reads as
+  masonry). Painting the land into the surface cannot show a low shore: Mario has to choose how to build it
+  before step 2, whose `shore` exhibit depends on it ("Step 1b. As built" at the end of the plan).
+  Step 2 (the reef and what stands) is handed over (2026-12-28), not yet looked at by Mario: the four kinds and
+  their scatter are in and every check of the page passes, but none of the four kinds passed the visual critic
+  in its two rounds ("Step 2. As built" at the end of the plan lists what is open).
+  Step 2b (a reef, not stones on a wall) is handed over (2026-12-28), not yet looked at by Mario: items 1 to 4
+  are built (2.3 times the heads, no plate and no seam on the living, a tone family for each kind, the honeycomb
+  as relief), item 5 is not. Its one round of the critic failed: the kinds can be told apart and no dark line is
+  drawn, but the reef still reads as a pile of separate stones ("Step 2b. As built" at the end of the plan).
+  Step 2c (the reef as one grown body) is handed over (2026-12-28), not yet looked at by Mario: the body of the
+  reef is in the ground (the density function, and the drawn ground cut fine: `reef_body.js`), the heads are
+  set into it, 129,515 against 213,939. Its one round of the critic failed, with yes to all three questions:
+  bare rock between the heads, heads that hang on steep ground, and sharp corners and blades in the rock that
+  this step brought in ("Step 2c. As built" at the end of the plan). The animals come next whatever it says.
+  Step 3 (the small swimmers) is handed over (2026-12-28), not yet looked at by Mario: ten shoals of
+  `phlebolepis` (2,027 fish) and sixty orthocones swim on the paths of one table, and `motion.mjs`, `ways.mjs`
+  and `accept.mjs` pass. Neither kind is through the visual critic: both failed both rounds (the fish: its
+  flap reads as a strip on the flank, the body as a smooth spindle; the orthocone: arm roots, head and lid).
+  Performance under load got worse by about a quarter and has to be measured with a free card ("Step 3. As
+  built" at the end of the plan).
+  Step 4 (the hunter) is handed over (2026-12-28), not yet looked at by Mario: the flap of `phlebolepis` has the
+  tone and the skin of the body, and five `erettopterus` of 0.72 to 0.90 m swim low through every channel and
+  along the reef front, with a lunge now and then; `motion.mjs`, `ways.mjs` and `accept.mjs` pass. The hunter is
+  not through the visual critic: it failed both rounds (legs and arms as smooth tubes without joints, the eyes
+  set on the shield when seen from above, plates without anything of middle size, no shadow). Its eyes sit at
+  the front corners of the head, so the last sentence of its card differs from the brief ("Step 4. As built").
 - [ ] **14. The Carboniferous.** `era-carboniferous.md`, version 2 (2026-11-23): the same additions. The Tully monster
   has an upright tail fin. Five stages, a stop after each. Mario, 2026-11-23.
 - [ ] **15. The Permian.** `era-permian.md`, version 2 (2026-11-23): the same additions. Living ammonoids show no

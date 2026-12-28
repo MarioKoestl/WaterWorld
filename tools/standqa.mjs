@@ -4,7 +4,7 @@
 // pictures frame the patch, and for an upright thing its "head" view aims past the animal. This tool reads the
 // instances of the kinds the caller names and frames one of them.
 //   node tools/standqa.mjs <era> <zoo id> --mat <n> [--tag <name>] [--at <x,z>] [--pick <n>] [--time <s>]
-//                          [--fill <share>] [--field <m>] [--diver <m>] [--crown <lo,hi>] [--list]
+//                          [--fill <share>] [--field <m>] [--diver <m>] [--crown <lo,hi>] [--skin <m>] [--list]
 // THIS RENDERS THE 3D SCENE: it needs the graphics card. Look at `node tools/chrome.mjs status` first.
 // --mat:   the material number of the kind in the era's LOOK.mats (one number). That is what says which instances
 //          are this exhibit: 5 and 6 are the two sea lilies of the Ordovician, 4 its horn coral.
@@ -18,6 +18,8 @@
 //          1 m a 3 cm shell is a speck, and the gate asks for an animal that fills a quarter of the picture.
 // --crown: which band of the aux is the part head.png and skin.png aim at, default 0.5,1. It is the detailed part
 //          of the thing: the crown of a sea lily, the polyp of a horn coral (-1,-0.66), the beak of a shell.
+// --skin: from how far the skin picture is taken, counted from the middle of the thing. The default (0.14 of its
+// size) suits a stem; for a dome or a lump give a little more than half its width, or the camera is inside it.
 // --field: how far away the picture of the field is taken, default 3 m.
 // --pitch: how far above the horizon the camera of body.png, head.png, skin.png and foot.png stands, in degrees.
 //          The default follows the shape: something upright is seen from near its own height, something that lies
@@ -175,7 +177,7 @@ const tD = [e.x + (e.crown[0] - e.x) * 0.8, e.ctr[1] + e.H * 0.22, e.z + (e.crow
 await shot('diver.png', add(add(tD, side, dv * 0.95), [0, 1, 0], dv * 0.32), tD);
 // skin: the stem and the cup from close up, where the relief of the surface shows
 const tS = [e.x + (e.crown[0] - e.x) * 0.45, e.stemY + (e.crown[1] - e.stemY) * 0.5, e.z + (e.crown[2] - e.z) * 0.45];
-const dS = Math.max(0.035, e.size * 0.14) * crop;
+const dS = opt('--skin') ? +opt('--skin') : Math.max(0.035, e.size * 0.14) * crop;
 await shot('skin.png', eye(tS, dS), tS);
 // foot: where it meets the ground, from close up and a little above
 const tF = [e.x, e.y + e.H * 0.1, e.z];

@@ -212,13 +212,25 @@ fn dens(p: vec3f) -> f32 {
   // heads of 4 m and knobs of 1 to 2 m that jut out by up to half a metre (the cells of the knobs are squeezed
   // flat, so they are more shelf than ball), and ledges along the height, 2 m apart and bent by a slow noise.
   // These are the forms of middle size: without them the reef was smooth domes with a rough skin. On the mud
-  // (sgRock 0) nothing is added: there the floor is the formula
+  // (sgRock 0) nothing is added: there the floor is the formula.
+  // Step 2c of the plan, the reef as one grown body. Three things are new. (1) On a steep face the field under
+  // the lumps rises by the slope of the floor for every metre into the rock, so the same lumps moved a wall by a
+  // third of what they move a top: the walls of the channels were planes. On the ridge and its walls the lumps
+  // are now made larger by the steepness (1.7 times at most, so that no lump comes loose from the wall): a wall is
+  // as knobbly as a top, stands out and hangs over. (2) The ledges are shelves: flat above, cut under. (3)
+  // Pockets: here and there a hole of about a metre that one can look into. What is finer than the grid of
+  // 0.75 m (bosses, tiers, creases) is made in the drawn ground (reef_body.js)
   let rk = sgRock(p.xz);
   if (rk > 0.) {
     let w = vec3f(fbm(p * .07 + 11., 2), fbm(p * .07 + 47., 2), fbm(p * .07 + 83., 2)) - .5;
-    d += rk * (.8 * (.42 - wor(p * .3 + w * 1.6)) + .34 * (fbm(p * .55, 3) - .5) + .22 * (.45 - wor(p * .8 + 7.))
+    let gx = sgFloor(p.xz + vec2f(.4, 0.)) - sgFloor(p.xz - vec2f(.4, 0.));
+    let gz = sgFloor(p.xz + vec2f(0., .4)) - sgFloor(p.xz - vec2f(0., .4));
+    let sl = mix(1., min(sqrt(1. + (gx * gx + gz * gz) * 1.5625), 1.7), ss(7., 4., p.x - sgReefX(p.z)));
+    let lt = p.y * 3.1 + 6. * fbm(p * .13 + 5., 2);
+    d += rk * sl * (.8 * (.42 - wor(p * .3 + w * 1.6)) + .34 * (fbm(p * .55, 3) - .5) + .22 * (.45 - wor(p * .8 + 7.))
       + 1.1 * (.46 - wor(p * vec3f(.5, .95, .5) + 21. + w * .8)) + .9 * (.45 - wor(p * .24 + 33.))
-      + .42 * sin(p.y * 3.1 + 6. * fbm(p * .13 + 5., 2)));
+      + .36 * (sin(lt) + .38 * sin(2. * lt + 1.3))
+      - 1.5 * ss(.3, .12, wor(p * vec3f(.3, .42, .3) + 61.)));
   }
   // A reef grows up to the low water and no higher: its lumps are rounded off 0.35 m under the surface. The land
   // is capped 2.9 m over it (the grid of the density ends at 3.25 m)

@@ -568,13 +568,30 @@ fn quad(i: u32) -> vec2f { return vec2f(f32(i & 1u), f32(i >> 1u)) * 2. - 1.; }
 
 // ---------------------------------------------------------------- volumetric light shafts (half res)
 // How much of the sun comes through the surface at a place, for the shafts of light (rayPat in the era's AIR,
-// optional: from where the ray of the sun came through the surface, and the time). AIR is part of shaders that have
-// no textures, so an era's rayPat is plain arithmetic. Without it: the engine's own pattern from the water texture
+// optional: from where the ray of the sun came through the surface, the time, and how far from the eye the place
+// is). AIR is part of shaders that have no textures, so an era's rayPat is plain arithmetic. Without it: the
+// engine's own pattern from the water texture
 const RAYOWN = /fn\s+rayPat\s*\(/.test(AIR);
-const RAYPAT = RAYOWN ? 'rayPat(q, g.cam.w)' : /*wgsl*/`ss(.3, .7, textureSampleLevel(tW, sR, q / 27., 2.5).r) * ss(.15, .6, textureSampleLevel(tW, sR, q.yx / 11. + .3, 2.).r)`;
+const RAYPAT = RAYOWN ? 'rayPat(q, g.cam.w, t)' : /*wgsl*/`ss(.3, .7, textureSampleLevel(tW, sR, q / 27., 2.5).r) * ss(.15, .6, textureSampleLevel(tW, sR, q.yx / 11. + .3, 2.).r)`;
 // (The layout of the pass is made from what its shader uses, and its bind group names the water texture. With an
 // era's own pattern the texture would drop out of the layout: one sample outside the march keeps it in)
 const RAYKEEP = RAYOWN ? ' + 0. * textureSampleLevel(tW, sR, vec2f(0.), 9.).rrr' : '';
+// The engine's pattern has nothing finer than some metres, so its march takes even steps, up to 3.5 m long. An
+// era's own pattern may be finer (beams a metre wide), and even steps of that length fall through it: where the
+// blur of the shafts cannot help (at the surface near the horizon, where the depth changes from one row of pixels
+// to the next) the dither of the march then shows as a comb of fine stripes. With an era's pattern the march
+// therefore puts its steps where the light comes from: each stands for the same share of the light that reaches
+// the eye through the water, so they are short near the eye and grow with the distance (a third of a metre at
+// first in water with 20 m of sight, a metre at 12 m). The pattern is handed the distance, so that the era can
+// make it broad where the steps are long
+const RAYDT = RAYOWN ? /*wgsl*/`(1. - exp(-sgz.y * tm)) / (sgz.y * ${RAYN}.)` : /*wgsl*/`tm / ${RAYN}.`;
+const RAYT = RAYOWN ? /*wgsl*/`-log(1. - (f32(n) + j) * dt * sgz.y) / sgz.y` : /*wgsl*/`(f32(n) + j) * dt`;
+const RAYW = RAYOWN ? ' * exp(sgz.y * t)' : '';
+// How much of a shaft's light reaches an eye that looks away from the sun, and how much more one that looks into
+// it: in the first water most of it goes forward, so a shaft seen from behind is a fifth as bright as from the
+// side of the sun. An era may name both in its AIR (RAYPH, two numbers), for shafts that are to be seen from
+// every side
+const RAYPHD = /const\s+RAYPH\s*=/.test(AIR) ? 'RAYPH.x + RAYPH.y' : '.2 + 2.0';
 const W_RAYS = S_G + W_FS + /*wgsl*/`
 @group(0) @binding(0) var<uniform> g: G;
 @group(0) @binding(1) var sR: sampler;
@@ -594,11 +611,11 @@ const W_RAYS = S_G + W_FS + /*wgsl*/`
   var tm = min(zl * rl, 120.);
   if (rd.y > 1e-4) { tm = min(tm, -g.cam.y / rd.y); }
   let ro = g.cam.xyz; let sx = g.sun.xyz; let k = kd(g.sun.w); let sgz = sg(g.sun.w);
-  let dt = tm / ${RAYN}.;
+  let dt = ${RAYDT};
   let j = ign(fc.xy);
   var acc = vec3f(0.)${RAYKEEP};
   for (var n = 0; n < ${RAYN}; n++) {
-    let t = (f32(n) + j) * dt;
+    let t = ${RAYT};
     let p = ro + rd * t;
     let s = g.sm * vec4f(p, 1.);
     let vis = textureSampleCompareLevel(tSh, sS, vec2f(s.x * .5 + .5, .5 - s.y * .5), s.z - .0006);
@@ -606,10 +623,10 @@ const W_RAYS = S_G + W_FS + /*wgsl*/`
     let pat = ${RAYPAT};
     let o = textureSampleLevel(tV, sC, (p - vec3f(-192., -56., -192.)) / vec3f(384., 60., 384.), 0.).r;
     let mist = sat(1. - (o - .5) * 3.4);
-    acc += exp(-sgz * t + k * (p.y / sx.y)) * (vis * (.012 + pat * 6.) * (1. + 1.2 * mist * mist));
+    acc += exp(-sgz * t + k * (p.y / sx.y)) * (vis * (.012 + pat * 6.) * (1. + 1.2 * mist * mist))${RAYW};
   }
   let mu = max(dot(rd, sx), 0.);
-  let ph = mix(.2 + 2.0 * mu * mu * mu, .8, g.sun.w);
+  let ph = mix(${RAYPHD} * mu * mu * mu, .8, g.sun.w);
   let wc = mix(WCOL + RAYC, PCOL + RAYCZ, g.sun.w);
   return vec4f(min(acc * dt * sgz * wc * SUNC * ph * g.mis.y * (1. - .55 * g.sun.w), vec3f(20.)), zl);
 }

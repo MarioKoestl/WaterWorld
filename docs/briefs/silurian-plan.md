@@ -37,12 +37,16 @@ Fable in Claude Code (VS Code), one new session per step. **Where the two files 
 |---|---|---|
 | 1 | The place and its light, with nothing alive | floor, water, light, current, specks, test poses, flight |
 | 1b | Three corrections to the place: the comb, the evening light, the shore | the same |
-| 2 | The reef and what stands | `stromatoporoid`, `favosites`, `halysites`, `crinoid`, `shore` |
+| 2 | The reef and what stands | `stromatoporoid`, `favosites`, `halysites`, `crinoid` |
+| 2b | A reef, not stones on a wall: what a diver sees from 1 to 5 m | the same |
+| 2c | The reef as one grown body, in the ground itself | the same |
 | 3 | The small swimmers | `phlebolepis`, `orthocone` |
 | 4 | The hunter | `erettopterus` |
+| 4b | The hunter's surface: armour, eye, limbs; the striped mud | `erettopterus` |
 | 5 | The sea scorpion of the mud | `eurypterus`, and its shed skins |
 | 6 | The armoured fish | `tremataspis` |
 | 7 | A full sea, the texts, the last checks | all kinds |
+| 8 | The head above the water, and the first green shore | the engine, `shore` |
 
 After each step Mario looks in the game and commits; the next step starts from his commit.
 
@@ -92,7 +96,28 @@ Not now: the smooth walls of the channels and the bare rock of the reef. Step 2 
 
 **Check:** the six poses again; one round of the critic with these three points as its questions. Then stop.
 
+### The shore comes later (Mario, 2026-12-28)
+
+Step 1b found that the shore cannot be shown from under water: the bending of light squeezes everything low
+on the land into a sliver at the rim of the window, and the first land plants would be smaller than a pixel.
+Mario decided: go on with the reef now, the land stays a plain backdrop, and a later step of its own (step 8)
+lets the diver lift the head out of the water. The shore and its plants are built then.
+
 ### Step 2: the reef and what stands
+
+Before the reef, four small things left from step 1b:
+
+- The land in the window: no masonry. Ledges broken in height, length and direction, a few fallen blocks,
+  grain. Keep it cheap: fewer samples for a pixel of land than now, not more. It is a backdrop, nobody is
+  to stop and look at it.
+- Pose 2 gets a new subject under water: the shallows near the shore, looking along the mud toward the
+  reef. Take its reference picture again.
+- The evening beyond the reef: in pose 5 it is still plain blue daytime. Warm shafts and a warm surface there
+  too, in clear blue water.
+- `bench.mjs` for `silurian` and `today` in the same hour; say how loaded the card was.
+
+Then the four kinds. `shore` is not part of this step.
+
 
 For each kind in the order of the table: notes in `docs/research/silurian/<id>.md`, the mesh, the pictures of
 `standqa.mjs`, the loop. The reef is a bank of small builders (see "Build notes" in `era-silurian.md`): no
@@ -102,10 +127,91 @@ single giant heads. Then scatter them:
 - single heads and patches on the lagoon floor near the ridge, thinning out toward the shore;
 - sea lilies in meadows on the fore reef; they and the soft parts of the corals sway with the gusts
   (`standSway`), the stone does not;
-- the shore: low green mats with thin forked stems at the waterline, seen through the surface.
 
 In no test pose a stretch of bare ground wider than about 2 m in the foreground, except on the open mud of the
 lagoon, which the animals of steps 5 and 6 will fill.
+
+### Step 2b: a reef, not stones on a wall (Claude's look, 2026-12-28)
+
+All four kinds failed the critic twice (see "As built", step 2). Claude in the chat looked at poses 3 and 5
+and at one picture each of the honeycomb coral, the chain coral and the sea lily. The critic judged from a
+hand's width; the trouble is what a diver sees from 1 to 5 m:
+
+- **Pose 3 and pose 5 read as brown buns stuck on smooth rock.** Each head sits alone with rock between, and
+  all four kinds and the rock are one brown.
+- **A head is a burger:** a dome on a plate, with a seam between.
+- **The honeycomb is drawn as dark cracked lines** on the head, like dried mud (L2 and L3 forbid that).
+- The chain coral close up is a fence of dowels. It is 6 to 10 cm wide: this matters least.
+
+What to build, in this order. Stop when the context runs short and say what is left.
+
+1. **The ridge and the channel walls are the builders, not rock with builders on it.** Heads of every size from
+   a fist to 30 cm stand shoulder to shoulder, lean on each other and grow over each other; crusts bridge what
+   is left; lime mud and rubble lie in the hollows between. On the ridge and on the channel walls no smooth
+   rock shows from 3 m. On the fore reef the cover is patchy and rock may show, as now.
+2. **No plate and no seam.** A head grows out of what is under it. Its layers show only where it is broken or
+   on its side, as ragged ledges.
+3. **One can tell the kinds apart from 3 m,** by form and by tone. Each kind gets a tone family of its own, all
+   of low saturation and none from a source (L5 allows that): say so on no card. The dead are paler than the
+   living. Tops carry a dusting of pale mud, hollows are darker (L7).
+4. **The honeycomb is relief:** cups that sink between walls that stand, seen as a fine grain from 1 m and as
+   cups from a hand's width. No drawn line.
+5. Only then, if there is room: open mouths for the tubes of the chain coral; discs of the sea lily's stalk as
+   relief.
+
+**The critic, one round:** with `field.png` and `diver.png` of each kind and poses 3, 4, 5 and 6, not with the
+close pictures. Its questions (yes is a fault):
+
+- Do the heads read as stones or buns set down on rock, instead of a reef that has grown?
+- Does a head sit on a plate or show a seam round its foot?
+- Are the kinds one colour, so that one cannot tell them apart from 3 m?
+- Is the honeycomb a pattern of dark lines?
+
+**Check:** the six poses again; how many heads there are, before and after; `bench.mjs` with the load of the
+card. Then stop.
+
+### Step 2c: the reef as one grown body (Claude's look, 2026-12-28, after step 2b)
+
+Step 2b covered the ridge and the walls, gave the kinds their tones and made the honeycomb relief. The one
+round of the critic failed all the same, and Claude in the chat agrees with its first point after looking at
+poses 3 and 4: the reef now reads as **a heap of cobbles**. Every head is a closed ball of its own, the wall
+behind is a plane, and the outline of a wall against the water is a row of pebbles. The builder named the cure
+itself in "As built": structure, not tuning. It comes now and not later, because it changes the ground the
+animals of steps 3 to 6 swim along.
+
+1. **The body of the reef is in the ground itself.** The density function of the ridge and of the channel
+   walls gets the form of a reef that has grown: bosses from 0.3 to 1 m made of many heads grown into one,
+   ledges and shelves, hollows, small overhangs and a few holes one can look into. The outline of a wall
+   against the water is knobbly and broken, never a plane.
+2. **The heads are its skin, not things on it.** Fewer meshes than now, each sunk deep into the body so that
+   it reads as a bulge of it. Where two meet they run into each other with a soft dark crease, not a gap and
+   not a seam. Sizes from knobs of 3 cm to heads of 30 cm (the largest a source gives for one head); what
+   is larger is the body. On steep faces the stromatoporoids are shelves and crusts that overlap like roof
+   tiles (the sources name crusts; the shelves are an estimate).
+3. **Nothing hovers.** Every head and every stone darkens the ground round its foot. No head hangs by a point
+   from steep rock.
+4. **What stays:** the tones of step 2b, the honeycomb as relief, the dead and the rubble, the meadows of sea
+   lilies, the numbers of "How many" as an order of size (fewer meshes are fine if the reef reads fuller).
+5. **The mud is not touched:** `floor.mjs` passes as before, the floors of the channels stay where they are.
+6. Pose 4, if it is cheap: the one white beam over the crest and the sawtooth at the edge of the mirror.
+
+**The critic, one round,** with poses 3, 4, 5 and 6 and `field.png` of each kind. Its questions (yes is a
+fault):
+
+- Does the reef read as a heap of pebbles or cobbles?
+- Is a wall a smooth plane with balls on it, or its outline against the water a row of pebbles?
+- Does a head hover, or hang by a point?
+
+**Check:** the six poses again; `floor.mjs`, `accept.mjs silurian`; `bench.mjs` with the load of the card.
+Then stop. Whatever the critic says, the animals come next: Mario looks at the reef in the game and decides.
+
+### After step 2c (Claude's look, 2026-12-28)
+
+The critic failed step 2c too. Claude in the chat looked at poses 3 and 6: the walls now have a broken,
+overhanging outline with the heads sunk into them, and the reef edge with the lagoon behind it reads as a
+place. Open, for Mario's look in the game and for a later pass if he wants one: bare brown rock between the
+heads, sharp corners and thin blades in the rock, a few heads that hang, the white beam of pose 4. The
+animals come now.
 
 ### Step 3: the small swimmers
 
@@ -118,6 +224,12 @@ lagoon, which the animals of steps 5 and 6 will fill.
 
 ### Step 4: the hunter
 
+Left from step 3 (Claude's look, 2026-12-28; the critic failed both kinds twice, partly for parts that no
+source gives, and the builder was right not to invent them). The orthocone is fine as it is. One small thing
+on `phlebolepis` first: the pale flap on its flank reads as a sticker. It takes the tone and the skin of the
+body and ends in a soft thin edge; the body itself is uneven in tone at three sizes, not one dark tone.
+
+
 `erettopterus` from `megalograptus` of the Ordovician, which Fable rebuilt from nothing: a jointed body with
 thickness, not a cut-out of paper. Its own measures from the sources of `era-silurian.md`: long arms with
 toothed claws, short paddles, large eyes at the front corners of the head, a tail that ends in a flat plate of
@@ -127,6 +239,37 @@ Motion (estimates): it swims and does not walk. It patrols the channels and the 
 with its paddles in even strokes with the body nearly straight, steers and brakes with the tail plate, and
 holds its arms folded under the head. Now and then a lunge: the arms shoot forward, the claws close, the arms
 fold back to the mouth, then a glide. It turns in wide arcs and banks.
+
+### Step 4b: the hunter is a toy of plastic (Claude's look, 2026-12-28)
+
+The hunter failed the critic twice. Claude in the chat looked at `body.png`, `quarter.png` and `lunge-3.png`.
+The form is right: from the side one reads a sea scorpion at once, with the eye at the front corner of the
+head, twelve segments and the arm with its toothed claw stretched out in the lunge. The surface is not: from
+near it is a toy. This comes before step 5, because `eurypterus` is built on the same parts and inherits it.
+
+1. **The armour is one smooth olive tone.** Uneven in tone at three sizes (`skinTone`, `skinLive`), matte,
+   darker in the joints and under the rear edge of each segment, paler where edges and ridges are worn (L7).
+   If the research note has the ornament of the cuticle from a source, it is fine relief; if not, a fine
+   grain and no pattern.
+2. **The eye is a porthole:** a hollow oval in a raised ring. It is a compound eye: a convex dome with fine
+   facets that sits in the margin of the shield, flush with it, dark, with a soft sheen and no ring.
+3. **The dots on the head shield read as rivets.** Low, of uneven size and spacing, or none.
+4. **The limbs are smooth tubes.** Each is a row of segments with joints one can see: a step and a thin dark
+   gap at every joint, a taper to the tip, the spines the sources give. The two small eyes on top are low
+   lenses on a low bump, not beads on stalks.
+5. **Width.** Print from `head-top.png` the width of the head shield and of the widest segment against the
+   length, beside what the sources give. From the side it looks as thin as a stick.
+6. **The mud of the lagoon** shows parallel stripes as even as a blind (`quarter.png`, `lunge-3.png`). Break
+   them up: flecks and ripples of uneven width, length and direction, nothing ruled.
+
+**The critic, one round,** with `body`, `quarter`, `head`, `eye` and `diver`. Its questions (yes is a fault):
+
+- Does the surface read as plastic or as a toy?
+- Is the eye a hole, a ring or a bead instead of a compound eye in the margin of the shield?
+- Are the limbs tubes without joints?
+- Does anything read as a rivet?
+
+**Check:** `motion.mjs silurian` still passes; the pictures above; pose 1 for the mud. Then stop.
 
 ### Step 5: the sea scorpion of the mud
 
@@ -157,6 +300,20 @@ shakes itself free and swims on.
 4. `accept.mjs silurian`, `ways.mjs`, `motion.mjs`, and `bench.mjs` for `silurian` and `today` in the same hour.
    Say how loaded the graphics card was; if it was not free, say that the timing is still open.
 
+### Step 8: the head above the water, and the first green shore
+
+An engine change that is more than small, so it starts with a proposal and not with code.
+
+1. **A design note first** (`docs/briefs/surface-view.md`, one page): how the eye may come out of the water
+   near the shore, what the engine must draw then (the surface from above, air in place of haze, the land as
+   it is in the density field, the sky), what it costs, what stays the same for every other era, and what the
+   other eras could use it for later. Hand that over and stop. Mario decides.
+2. After his yes: build it, as an optional piece that an era switches on. The other eras stay the same.
+3. Then the shore: low bare rock and mud flats with a dark wet band at the waterline, and `shore`, the first
+   plants with stems, as "Build notes" of `era-silurian.md` has them: a low green mat on the ground with thin
+   forked stems standing in it, swaying in the wind. The loop with the critic, twice at most.
+4. A test pose with the head out of the water, looking along the shore.
+
 ## Rules for every step
 
 1. Read `CLAUDE.md`, `era-common.md`, `era-silurian.md` and this plan first, then the files you will change.
@@ -179,13 +336,18 @@ shakes itself free and swims on.
    the same generated worlds as before (check as stage E of `cambrian-life.md` did).
 6. The load of the graphics card never stops work (`CLAUDE.md`).
 7. If the context runs short, finish the kind in hand, say what is left, and stop there.
-8. **One hand-over at the end of the step:** what is in, what Mario should open and look at, what is not
+8. **Meshes, shaders and motion are built in the main session,** not by subagents: a weaker model fails at
+   jointed and organic bodies (the sea scorpion of the Ordovician, 2026-11-25). Subagents may read sources
+   and write research notes; what they write is checked before it is used.
+9. **The reef is the ground now** (step 2c): `reef_body.js` draws it finer than the density grid. Paths keep
+   their margins to the ground as it is drawn, and `ways.mjs` measures against that.
+10. **One hand-over at the end of the step:** what is in, what Mario should open and look at, what is not
    verified, what you chose where the plan left a choice, the changed files, one commit message. Add a section
    "As built" for the step at the end of this file. Git is Mario's.
 
 ## The prompts (one new session each, Fable)
 
-Use this text and put in the number of the step:
+Use this text and put in the number of the step (step 8 stops after its design note):
 
 ```
 Read docs/briefs/silurian-plan.md and docs/briefs/era-silurian.md. Build step N of the plan, following its
@@ -299,3 +461,621 @@ at most; GPU 29.87 / 48.89 / 49.48 ms. In a run under the same load, one version
   where the camera is. Changing that is an engine change that would touch the Ordovician.
 - Minor: a blurred pale band between window and mirror, ripple marks in regular patches, walls that meet the mud
   without rubble, cloud smears.
+
+### Step 1b. As built (Claude, 2026-12-28; handed over, not yet looked at by Mario)
+
+**The one round of the critic: FAIL, one blocker.** The headland of pose 2 no longer reads as wax, it reads as
+stacked slabs or a ruined wall. The comb is gone. The evening is there in the lagoon, not beyond the reef. The
+step says "then stop", so nothing was corrected after the round. The verdict is in
+`tools/out/qa/silurian/verdicts.md`, word for word.
+
+**1. The comb: solved.**
+
+- The cause was not the mirror. With the shafts of light switched off the band was gone.
+- The engine's march of the shafts takes 34 even steps with a dither, on lines of sight up to 120 m long, so a
+  step is up to 3.5 m. This era's own pattern has beams a metre wide, which fall through such steps. The blur
+  that hides the dither weighs its neighbours by their depth. On the surface near the horizon the depth changes
+  from one row of pixels to the next, so there it blurs along the row only, and the dither shows as a comb.
+- The fix, in `source/engine/shaders.js`, only for an era that has a `rayPat` of its own: the march puts its steps
+  where the light comes from (each the same share of the light that reaches the eye: in the lagoon a third of a
+  metre at first and a metre at 12 m), and it hands the pattern the distance from the eye. `rayPat(q, t, d)` in
+  `water.js` goes over into broad banks of light between 8 and 18 m and into its mean between 35 and 70 m.
+- The other eras: 15 of 15 shader modules the same for `today`, `cambrian`, `ordovician` and `devonian`
+  (`shaders.cjs compare`), and the same generated worlds (`generator.cjs`: see "Checks").
+- Before and after: `tools/out/sil/1b-comb-before-after.jpg`. The critic finds no band at the horizon in poses 1,
+  3, 4 and 6 and in the flight frames.
+
+**2. Evening: partly.** The critic: the lagoon reads as warm late afternoon and no longer as midday, not yet as a
+low golden sun; beyond the reef (pose 5) it is still plain blue daytime.
+
+- The light under water now comes 54 degrees off the vertical (`ERA.sun`), so a shadow is 1.4 times as long as
+  what throws it is high. That is lower than water lets light in (48.6 degrees at most, 1.1 times). It is said in
+  `era.js`, and one number takes it back. The sun of the air (`sgSunAir`, 14 degrees up) is set on its own.
+- Warm shafts (`RAYCZ`, `RAYC`), in groups with dim water between: an eighth of the sun on the mean, five times
+  all of it in a beam. The water is a darker turquoise (`PCOL`), the light from all around is less (`AMBZ`), so
+  what lies in shade is dark and cool. The flecks on the mud are held below white, so they stay gold.
+- The sky (`sgSky`) is warm toward the sun, with a broad glow, and deep blue away from it.
+- Stones: the engine's shadow map cannot give a stone a shadow (a texel of 11 cm, asked 35 cm over the ground,
+  with a bias of 21 cm). So 1,940 stones on the mud have a drawn shadow of their own (`SHADE` in `world.js`, a
+  see-through kind as the walkers of the Cambrian and the Ordovician have). The reef, the walls of the channels
+  and the blocks throw real shadows. The critic: clear for the reef, weak for the stones.
+
+**3. The shore of pose 2: partly, and this is the blocker.**
+
+- Painted anew in `water.js`: the rock in benches and thin beds that dip (`sgTop`), shadows thrown by the low sun,
+  cracks, a tone for every bed, stains, a wet band half a metre high (`sgLand`). The rim of the window is sharp,
+  and the ripples bend what is seen through it by two thirds of their slope.
+- Pose 2 moved: 2.5 m off the headland, looking up at 50 degrees across the light, the sun to the left.
+- The critic: wax and white are gone, the window is a calm arc, the land is pale and has light and shade. But the
+  ledges are near-parallel with blank faces between them: masonry. The wet band is not seen. The far shore is a
+  row of thin dark slivers.
+
+**What painting into the surface cannot give** (the step asks to say so). Seen through the surface, all that
+stands lower than about 20 degrees over the horizon is squeezed into the last 4 degrees at the rim of the window.
+That is how water bends light, not a fault of the painting:
+
+- Mud flats, and everything further off than about 5 m, are a sliver a few pixels high.
+- A wet band two hands high is 9 pixels. At half a metre it is still lost in the rim.
+- Only rock within 2 or 3 m of the eye gets room, and then it stands in the window as a steep block.
+
+So a shore as one sees it from a boat (low rock, flats, a dark waterline) cannot be had from under water with
+true optics. **This also decides step 2:** its `shore` exhibit is stems 0.25 to 1.5 mm thick and some centimetres
+high "at the waterline, seen through the surface". Through the window they are less than a pixel.
+
+**Proposals, none built. Mario decides:**
+
+- (a) Keep the true window and make the rock natural: ledges broken in height, length and direction, fallen
+  blocks, pits, grain. In the era's folder alone. It stays a steep block in a round window, and the plants of
+  step 2 stay out of sight.
+- (b) Let the eye come out of the water at the shore: the diver lifts the head. The land is in the density field
+  already (up to 3.25 m). The engine would have to draw the world from above the surface: the surface seen from
+  above, air in place of haze, the swim limit above 0. More than small. This is the one that shows the shore and
+  its plants as the brief means them.
+- (c) Bend the light less for the land than water does: the shore becomes a band across the window, three times
+  as high, with room for flats and a waterline. In the era's folder alone, and untrue.
+- Claude's recommendation: (b) if the shore is to be an exhibit, else (a).
+
+**Not done, from the critic's list** (all in the verdict file):
+
+- Pose 4: sawtooth steps on the edge of the mirrored reef, larger than before.
+- Pose 3: stones in the shade are flat single-tone lumps; a lone orange patch of a shaft on the dark wall.
+- Flight at 25 s: stripes of stretched texture on a steep face (not new).
+- Minor: the underside of the surface reads as hazy sky in pose 3, shafts with a blunt top, lilac fringes where
+  warm shafts cross blue water, washed-out stretches in the flight at 45 and 55 s.
+
+**Checks** (after the last change): both builds; `wgsl.mjs silurian`, `nogpu.mjs`, `timeline.mjs`,
+`menu.mjs silurian`, `accept.mjs silurian` on the card, `flow.mjs silurian`, `ways.mjs silurian`,
+`floor.mjs silurian`: all pass. The floor was not touched. Pose 2 lies 0.96 m over the drawn ground (collision
+field 0.78 m), the flight is as in step 1. `generator.cjs` against the tree from before step 1: the four other
+eras build the same world. Their pages change all the same, by the engine's JavaScript that makes the shader
+text. Size: `silurian.html` 107.8 kB, 43.3 kB gzipped. Reference pictures:
+`tools/out/poses/silurian-step1b-pose1.png` to `-pose6.png`.
+
+**Performance: not reliable, and worse in this run.** The card was at 63 % load from another program.
+Fly-through at 2560x1440: frame 35.05 ms on average, 100.20 ms at the 99th percentile, 166.90 ms at most; GPU
+30.26 / 96.93 / 146.54 ms. Step 1 under 75 % load: GPU 29.87 / 48.89 / 49.48 ms. The average is the same, the
+99th percentile and the maximum are twice and three times as high. That may be the other program. A part of it
+may be real: the march over the land in the window is longer now (51 samples of the ground for a pixel of land,
+34 before, and each sample costs more), and the flight passes the headland at 50 s. To be measured with a free
+card before step 2.
+
+### Step 2. As built (Claude, 2026-12-28; handed over, not yet looked at by Mario)
+
+**In short.** The reef stands: stromatoporoids, the honeycomb coral, the chain coral and the sea lily, with their
+dead, scattered over ridge, channel walls, lagoon floor and fore reef. All checks of the page pass. **None of the
+four kinds passed the visual critic**: each failed both rounds the loop allows. What is open is listed below.
+
+**The four small things of step 1b.**
+- The land in the window (`sgTop`, `sgLand` in `water.js`): no courses of masonry any more, ledges broken in
+  height, length and direction, fallen blocks, grain. 36 samples of the ground for a pixel of land, 51 before.
+- Pose 2 looks along the mud of the shallows toward the reef (`[-25, 0.7, 8, -6, -2.9, -2]`). The lagoon there is
+  open mud: nothing stands within 5 m of it.
+- The evening beyond the reef: the water takes less red (`KD`), the shafts are warm in clear blue water (`RAYC`,
+  `RAYPH`, a `rayPat` for open water), the sky and its glow are seen from depth (`sgSky`, `above`), and the
+  exposure follows the depth (`tick`). Pose 4 still has one white beam over the crest.
+- `bench.mjs` for both pages within five minutes, at 2560x1440. The card was in use by another program both
+  times, so the timings are not reliable: `silurian` at 63 % load, frame 28.55 ms on average, 50.10 at the 99th
+  percentile, 50.20 at most, GPU 28.14 / 46.47 / 47.71 ms; `today` at 86 % load, frame 36.13 / 50.20 / 66.90 ms,
+  GPU 35.62 / 50.07 / 50.72 ms. Step 1b under 63 % load had GPU 30.26 / 96.93 / 146.54 ms: with the reef in, the
+  Silurian is not slower by these numbers. To be measured with a free card.
+
+**The kinds** (one file each, `standing_<name>.js`, with sources, estimates and aux bands at the top; what they
+share is in `standing.js`; materials 2 to 5 in `look.js`). Meshes, materials and motion are built by Claude in
+the main session. Four builder agents had been started first and were stopped on Mario's word; only their research
+notes (`docs/research/silurian/`) and reference pictures (`tools/out/ref/`) were kept. Figures re-read in the
+papers by Claude: the sizes of Halysites senior (Motus 2006), the crown of Eucalyptocrinites (Ausich, Wilson and
+Vinn 2012), the sizes and the lying and overturned heads of Katri (Kershaw and Motus 2016). Everything else in the
+notes is as the agents wrote it and is not re-read.
+- `stromatoporoid`: eight growth forms, 12 to 30 cm (high and low domes, smooth and ragged, two crusts), built
+  from growth centres and layers; the layers end as ledges, each with its own thickness and wandering edge; the
+  older layers go down into the ground as a foot. Knobs of 5 to 7 mm as cells in space, a grain of a millimetre.
+  The dead: a dome overturned, a fragment of crust.
+- `favosites`: six forms, 8 to 24 cm (bulb, dome, high dome, column), made of lobes, with an uneven growing edge
+  and a bare underside. The honeycomb is relief in true size (1.5 mm cells in space, every fifth one large). The
+  dead: a head on its side with empty cups, a wedge broken out with the tubes on its faces.
+- `halysites`: five forms, 6 to 10.5 cm wide and 2 to 3.3 cm high. Every tube is in the near mesh (about 12,000
+  vertices a colony, used within 1.5 m; a low block with a drawn net beyond): rows of tubes 2 mm long on a net of
+  open spaces, a round tube where rows meet, one mound of lime mud under all of it.
+- `crinoid`: Eucalyptocrinites in three heights (0.30, 0.42, 0.55 m, an estimate): roots, a stalk that starts in
+  the ground and widens into the cup, ten partition plates round a middle column with a flat top, twenty arms with
+  twenty pinnules a side. The dead: a stalk broken off above its roots. It sways (`standSway`, material 5): the
+  whole animal with the gusts, the arms a little more; 7.8 degrees on the mean, 21 in the strongest gust
+  (`flow.mjs`). The corals do not sway: their polyps are drawn into their cups.
+
+**Choices where the plan or the brief left one, or where a source says otherwise.**
+- Halysites: colonies of 6 to 10.5 cm (Motus 2006, Saaremaa), not the 0.2 to 0.5 m of the brief. No bulbous form.
+- The sea lily is one genus only, its height an estimate; no second kind.
+- Card texts follow the sources where they differ from the brief (the sizes above; "probably" where it is one).
+- Who stands where: three noise fields decide which builder rules a stretch of reef, rubble lies beside the
+  living (it never overlaps a head), sea lilies stand in meadows on about a third of the fore reef, on rock not
+  steeper than about 63 degrees, with 12 % stumps.
+- `standqa.mjs` got `--skin <m>` (from how far the skin picture is taken).
+
+**How many** (`map.mjs`): stromatoporoids 44,047, honeycomb corals 30,300, chain corals 13,974, sea lilies 5,721,
+rubble among them. Within 5 m of the poses: 307, 0, 1543, 1879, 731, 2548.
+
+**The loop: not passed.** Verdicts word for word in `tools/out/qa/silurian/verdicts.md`. What the second round
+still names, blockers first:
+- `stromatoporoid`: the foot reads as flat slabs with a seam to the dome; the overturned dome is a half ball with
+  a lid; the lowest layer of the low dome lies there as a plate of its own; the skin close up is soft like clay,
+  the ledges are folds and not broken stone; the knobs are beads of one size.
+- `favosites`: the broken piece (stripes in place of tubes, a black patch at the point the tubes run from, it
+  reads as a paper fan); cells cut and torn in places and the cups too shallow; the underside smooth, with a clean
+  line to the honeycomb; from 1 m the head is a smooth lump; no shade where a head meets the mud.
+- `halysites`: tubes like cut dowels with flat lids, no open mouths; gaps and notches at the forks; the mud in
+  steep pale heaps; the underside of the dead piece black.
+- `crinoid`: the discs of the stalk are lines and not relief in the outline; the plates shine like metal; the
+  roots are a few thin prongs, one of them loose; the stalk is a plain pole from a normal distance; the cup is a
+  funnel.
+After the second round, and so not seen by the critic: the rows of the chain coral are closed at the top (tubes
+no longer jump in height), the mouths have a pale rim, the top of the sea lily's crown is flat, and the lean of
+the sea lilies was lowered from 11.6 to 7.8 degrees on the mean.
+
+**Not edge to edge everywhere.** The ridge and the channel walls are covered (poses 3, 4, 6), but rock shows
+between the heads on the crest and on the fore reef (pose 5), in gaps of up to about a metre. Pose 2 is open mud.
+
+**Checks.** `npm run build` and `build:dev`; `wgsl.mjs silurian`: all passed; `nogpu.mjs`, `timeline.mjs`,
+`menu.mjs silurian`: passed; `accept.mjs silurian` on the card: all passed (with `--mock` the hints of the four
+exhibits fail, because the stand-in floor is not the reef); `floor.mjs`: the drawn floor is the formula to 4.1 mm;
+`flow.mjs silurian --mat 5`: passed; `ways.mjs`: nothing moves yet. Engine: one optional piece (`RAYPH` in
+`AIR`, the two numbers of the shafts' brightness). `shaders.cjs compare`: 15 of 15 modules the same for
+`today`, `cambrian`, `ordovician`, `devonian`; `generator.cjs`: the same world for all four.
+Size: `silurian.html` 145.4 kB, 60.0 kB gzipped. Reference pictures: `tools/out/poses/silurian-step2-pose1.png`
+to `-pose6.png`.
+
+**Not verified.** The motion of the sea lilies in moving pictures (only the numbers of `flow.mjs`); the
+fly-through as frames; performance with a free card; the change from the near to the far mesh of the chain coral
+at 1.5 m.
+
+### Step 2b. As built (Claude, 2026-12-28; handed over, not yet looked at by Mario)
+
+**In short.** Items 1 to 4 are built, item 5 is not. The ridge and the channel walls are covered with heads that
+touch and overlap, a living head has no plate and no seam, each kind has a tone family of its own, and the
+honeycomb is relief without a drawn line. **The one round of the critic failed**: two of its four questions are
+answered "no fault" (the kinds are not one colour; the honeycomb is not a pattern of dark lines), two "fault"
+(the heads still read as stones set down, "a pile of pebbles, not a grown reef"; some heads stand on a stump or end
+in a cut line). The engine is not touched in this step.
+
+**What is in, by the items of the step.**
+1. *The builders are the ridge and the walls.* About 2.3 times as many heads as before (below). Heads of 0.62 to
+   1.14 of their size (6 to 34 cm), late ones smaller and allowed to overlap more, so that they fill the gaps
+   (`late`, `lap` in `world.js`). On a steep face a head is moved in the face and no longer along the ground
+   plan (`groundNear`): before, walls stayed thin and heads stood in stripes. Where the cover is, the ground
+   itself is drawn as old heads of the builders, each with its own size and tone, dark where two meet, lime mud
+   in the hollows (the terrain part of `look.js`, with the reef cover of the ground map): from 3 m no smooth rock
+   shows on ridge and walls. The fore reef stays patchy.
+2. *No plate and no seam.* A living stromatoporoid has no basal plate, no ledges and no grey foot: its skin goes
+   straight down into the ground (`meshStrom`). A living honeycomb coral has no bare underside: from its widest
+   ring its skin runs out as a foot that spreads (`fvSkin`). Ledges, undersides and broken faces are left to the
+   dead. Heads on steep faces are sunk 1.5 times deeper.
+3. *Tone families* (none from a source, no card says anything about colour): stromatoporoids a cool grey, the
+   honeycomb coral ochre, the chain coral a dull rose; the dead paler and greyer; pale mud dusts the tops, hollows
+   and the feet are darker.
+4. *The honeycomb is relief.* Cups that sink between walls that stand, cells in space of 1.5 mm, seen within
+   about half a metre; the albedo differs little between wall and cup, the form is made by the normal and the
+   shade. From 1 to 4 m a grain of about 3 mm takes their place. No line is drawn.
+5. *Not built:* open mouths for the tubes of the chain coral beyond what step 2 left, and the discs of the sea
+   lily's stalk as relief in the outline.
+
+**How many** (`map.mjs`). Before (step 2): stromatoporoids 44,047, honeycomb corals 30,300, chain corals 13,974,
+sea lilies 5,721; within 5 m of the poses 307, 0, 1543, 1879, 731, 2548. After: stromatoporoids 122,481, honeycomb corals 60,445, chain corals 24,985, sea lilies 6,028 (213,939 against 94,042); within 5 m of the
+poses 403, 0, 4659, 5493, 927, 5698.
+To carry that, the near meshes are lighter (a stromatoporoid about 820 vertices, 3,360 before; a honeycomb coral
+about 700) and the far meshes take over sooner (`lodFrom` 2 m, 1.8 m, and 1.1 m for the chain coral).
+
+**The critic, one round: failed.** It saw poses 3, 4, 5, 6 and `diver.png` and `field.png` of each kind. The
+verdict is word for word in `tools/out/qa/silurian/verdicts.md`. Its answers and its list:
+- Stones or buns set down: **yes**, in every picture of the reef. Each head is a closed, convex body; nothing
+  fuses or encrusts; sizes and spacing are too even; the walls are smooth planes with balls on them, without
+  ledges, hollows or overhangs (blocker).
+- Plate or seam: **yes**. Heads like a cap on a narrower stump with a ring between; a line round the foot; domes
+  that end in a thin raised rim; a clean cut line where a head meets the mud (blocker).
+- One colour: **no**, the kinds separate by tone at 3 m. But by tone only: the honeycomb coral and the
+  stromatoporoid share one outline, and on the shaded right wall of pose 3 the difference is lost.
+- Dark lines: **no**. The fault is the opposite one: at 1 m the honeycomb coral has no grain and reads as smooth
+  clay with a sheen (major).
+- Further: upright posts with a round top that read as bollards (blocker); heads on steep rock that hover or hang
+  by a point, and no shadow of a head on the mud (major); broken pieces that look machine-cut, flat discs, half
+  balls, star-shaped slabs (major); the chain coral as a basket of even slats close up and as black chicken wire
+  from afar (major); the sea lilies as pins in a cushion, alike in height and lean, with a small claw for a root
+  (major).
+Changed after the round, and so **not seen by the critic**: the foot of the living honeycomb coral spreads from
+its widest ring (it was a narrower stump before); the high forms are rarer (the two high stromatoporoids from 8
+to 4 parts each of about 100, the high dome and the column of the honeycomb coral from 6 and 1.5 to 4 and 0.4); the grain of
+the honeycomb coral at 1 m has more contrast and its sheen is lower; the skirt of a stromatoporoid no longer
+flares below the ground line (the raised rim).
+
+**What is still open, in Claude's own view.** The first blocker is one of structure and not of tuning: every head
+is its own closed mesh, so a reef of them is a heap, however dense. What would answer it: heads that are one
+surface with their neighbours (grown as a field over several centres, as the terrain under them is drawn now),
+relief of the wall itself at the scale of half a metre (ledges, hollows, overhangs in the density function), and
+a wider range of sizes. That is a step of its own.
+Smaller, and seen in the last pictures: a head on the lagoon mud that stands in a dark patch of the light still
+looks as if it hovered, because its near flank is dark and the mud round it shows no shade of it; and the
+spreading foot of the honeycomb coral reads as a second tier under some heads seen from above.
+
+**Choices where the plan left one.**
+- The tone families: grey, ochre, rose (the plan asked only for one family each).
+- What is "left between the heads" is drawn on the ground as old heads and mud, not built as more meshes.
+- Overlap: two domes may stand as near as 0.56 of their two radii together, the late ones (the last 45 % of the
+  tries, which fill the gaps) as near as 0.4; honeycomb corals 0.6 and 0.43; rubble never overlaps the living.
+- The honeycomb cups fade beyond 0.6 m and the grain takes over, so that nothing flickers from afar.
+- The gate pictures are taken on the lagoon patch (`--at -14,4`; the chain coral `--at -16,9`), because on the
+  dense ridge the camera of `standqa.mjs` stands inside the neighbours.
+- A bulb of the honeycomb coral is sunk by a fifth and stands on a spreading foot: its narrow lower part, which
+  the source shows on the collected fossil, is not seen on the living head.
+
+**Checks.** `npm run build` and `build:dev`; `wgsl.mjs silurian`: all passed; `nogpu.mjs`: passed;
+`accept.mjs silurian` on the card: all passed; `floor.mjs silurian`: the drawn floor is the formula to 4.1 mm;
+`flow.mjs silurian --mat 5`: passed; `ways.mjs`: nothing moves yet. The six poses again:
+`tools/out/poses/silurian-step2b-pose1.png` to `-pose6.png`, no console message. Size: `silurian.html`
+147.3 kB, 60.6 kB gzipped (145.4 kB after step 2); the pages of the other eras are unchanged.
+
+**`bench.mjs`, with the load of the card.** The card was in use by another program in every run, so none of
+these timings is reliable; each pair was taken back to back at 2560x1440.
+- Before the lighter meshes, `silurian` at 77 % load: GPU 29.96 ms on average, 83.30 at the 99th percentile,
+  130.02 at most.
+- With the lighter meshes: `silurian` at 45 % load, frame 21.50 / 33.50 / 33.70 ms, GPU 17.81 / 31.00 /
+  31.72 ms; `today` right after it at 63 % load, frame 23.50 / 33.50 / 50.10 ms, GPU 23.19 / 33.23 / 34.14 ms.
+- After the changes that followed the critic: `silurian` at 59 % load, GPU 28.58 / 105.25 / 237.70 ms; `today`
+  at 92 % load, GPU 62.95 / 298.39 / 417.73 ms.
+- Once more at the end: `silurian` at 67 % load, frame 34.32 / 116.80 / 383.70 ms, GPU 31.96 / 108.00 / 335.35 ms; `today` at 87 % load, frame 56.72 / 283.60 / 633.90 ms, GPU 53.98 / 266.34 / 566.17 ms.
+By the pair with the lowest load the Silurian with 2.3 times the heads is not slower than `today`. Whether the
+peaks of the other runs are the reef or the other program cannot be told from these: to be measured with a free
+card.
+
+**Not verified.** Performance with a free card; the fly-through as frames (shimmer of the grain and of the
+cups, the change from near to far mesh at 2 m); the motion of the sea lilies in moving pictures; whether the
+changes made after the round answer what the critic named.
+
+### Step 2c. As built (Claude, 2026-12-28; handed over, not yet looked at by Mario)
+
+**In short.** The body of the reef is in the ground itself, the heads are set into it as its skin, and the ground
+round every foot is darker. Poses 3 and 4 no longer show a plane with balls: the walls stand out, hang over and
+have a broken outline. **The one round of the critic failed all the same, with "yes" to all three questions**:
+between the heads the body is bare brown rock, so it still reads as stones on a ground; heads on steep ground
+still hang; and the rock now has sharp corners and thin blades, which this step brought in. The engine is not
+touched. The mud is where it was.
+
+**What is in, by the items of the step.**
+1. *The body in the ground.* Two halves, because the density field has a grid of 0.75 m and can carry no form
+   under a metre and a half.
+   - The density function (`dens` in `floor.js`, rock only): on a steep face the lumps moved the rock by a third
+     of what they move a top, which is why the walls were planes. On the ridge and its walls they are now
+     larger by the steepness (1.7 times at most); the ledges are shelves, flat above and cut under; and there
+     are pockets of about a metre.
+   - The drawn ground (new file `reef_body.js`): where the ground is reef, every triangle of the terrain is cut
+     into 64 (edges of 9 cm; on the fore reef into 16, of 19 cm) and moved into the rock: bosses of 0.6 to 1.2 m
+     and of 0.3 to 0.6 m that run into each other with a crease of up to 0.4 m, and on steep faces tiers a third
+     to half a metre high that lie over each other like roof tiles. The ground has 1.83 million triangles now,
+     963,000 of them the body's (about 0.9 million before). The engine sends the ground to the card after
+     `makeWorld`, so no engine change was needed.
+2. *The heads are its skin.* On the body a head stands on a small triangle of the drawn ground itself, leans
+   the way the body faces there and is sunk: a stromatoporoid by 45 % of its height, a honeycomb coral by 48 to
+   62 %, a chain coral by a fifth, a crust by a tenth. Two goes: heads of 6 to 34 cm, then knobs down to 3 cm
+   between them. On a steep face no high form stands, and stromatoporoids
+   there are crusts and low domes pushed into the face as shelves. Fewer meshes: 129,515 against 213,939.
+3. *Nothing hovers* was the aim: the place of a head is on the drawn ground to the millimetre, the ground round
+   its foot is darkened in the mesh (the fourth number of a ground vertex, which `look.js` reads as `i.ao`), and
+   stones, grit and sea lilies are let down onto the body where it lies lower than the engine's ground. The
+   critic still finds heads that hang (below).
+4. *What stays:* the tones, the honeycomb as relief, the dead (fewer on the body: two of five, on level places
+   only), the rubble and the meadows of sea lilies (their tries times 0.62, because the heads now leave them
+   more room: 7,423 with the stumps of dead ones against 6,028).
+5. *The mud is not touched:* `floor.mjs` finds 4.1 mm at most, at the same place as before.
+6. *Not done:* the white beam over the crest in pose 4 and the sawtooth at the edge of the mirror. The critic
+   names both (its points 13 and 15).
+
+**How many** (`map.mjs`): stromatoporoids 71,141 (122,481 after step 2b), honeycomb corals 34,060 (60,445),
+chain corals 16,891 (24,985), sea lilies 7,423 (6,028). Within 5 m of the poses: 367, 0, 2371, 2694, 539, 3865
+(403, 0, 4659, 5493, 927, 5698).
+
+**The critic, one round: failed.** It saw poses 3, 4, 5, 6 and one picture from 3 m of each kind, taken on the
+top of the reef (`body-field.png`; the sea lily on the fore reef). Word for word in
+`tools/out/qa/silurian/verdicts.md`. Its answers:
+- *A heap of pebbles or cobbles?* **Yes**, in every view but pose 5, which is "bare rock with a few pebbles
+  strewn on it". Its first blocker: the builders are separate rounded stones on a bare brown surface that
+  belongs to no organism. Its cure: make the ground itself builder skin, broad crusts that meet and overlap,
+  and keep free heads as the exception.
+- *A plane with balls, or an outline of pebbles?* **Yes**, both, at named places of poses 3, 4 and 6. It also
+  says "the reef mass is a body" (its point 10).
+- *Does a head hover or hang by a point?* **Yes**: lumps on steep ground with the lower side free, plates
+  standing off the wall on one edge. And every head ends in a hard line against the ground: no spreading foot,
+  no visible darkening (blocker).
+- New with this step (blocker and two majors): the outline of the rock breaks into sharp triangular corners and
+  thin points; thin dark blades are cut out of the rock (pose 3, left wall; pose 5); the crest ends in a thin
+  horn (pose 4). These come from the first half of item 1: lumps made larger on steep faces, on a grid of
+  0.75 m.
+- Further majors: the fore reef is bare creased rock that does not look like the same reef; the sea lilies are
+  straight wires with the same closed whisk; flat chips and cut-open pieces among the dead; the chain corals
+  are near-identical pads; polygon patches in the skin of the ground; even, unsunk stones on the channel floor.
+
+**What Claude takes from it.** The form is in the right place now, the skin is not. Three things would answer the
+blockers, none of them tuning: (1) the skin of the body drawn and built as the builders themselves, in their
+tones, so that no brown rock is left on ridge and walls (in this step the drawn heads of step 2b were made
+fainter on the body, which the verdict speaks against); (2) heads whose foot runs out into the body as a mesh,
+with the darkening strong enough to be seen (it is in the mesh, and too weak); (3) the factor for steep faces
+taken back or the folds it makes rounded, so that the horns and blades go.
+
+**Choices where the plan left one, or where it could not be followed to the letter.**
+- The bosses of 0.3 to 1 m are in the drawn ground, not in the density function: its grid is 0.75 m.
+- The body is moved into the rock only, never out of it: the player is kept away from the surface of the
+  density field, so he cannot get into the drawn ground. Its relief is up to 0.57 m.
+- The fore reef is cut more coarsely (19 cm) and carries the large bosses alone; between the two cuts lies a
+  strip of 2 m without the body (the ground would tear otherwise).
+- Tries for a square metre of the body: 22 for a head, 45 for what fills between (`SKIN0`, `SKIN1` in
+  `world.js`).
+- Pose 6 was moved by 0.8 m and 0.28 m up (`[-2.1, 1.2, -18.2, ...]`): the wall now stands out where it was,
+  and a quarter of the picture was black rock.
+- The pictures for the critic were taken on the reef (`standqa.mjs --at 3,2` and `--at 3,-3`, tag `body`), not
+  on the lagoon patch as in step 2b: the patch shows nothing of this step.
+- No more than 3,600 shadows of stones and heads on the mud (2,500 before).
+
+**Checks.** `npm run build` and `build:dev`; `wgsl.mjs silurian`: all passed; `nogpu.mjs`: passed;
+`accept.mjs silurian` on the card: all passed; `floor.mjs silurian`: the shader's floor is its twin, the drawn
+floor is the formula to 4.1 mm; `flow.mjs silurian --mat 5`: passed; `ways.mjs`: nothing moves yet. The six
+poses: `tools/out/poses/silurian-step2c-pose1.png` to `-pose6.png`, no console message, loaded in 8.3 s. Size:
+`silurian.html` 157.2 kB, 64.9 kB gzipped (147.3 kB after step 2b); the pages of the other eras are unchanged.
+No engine file was changed, so their shaders and worlds were not compared again.
+
+**`bench.mjs`, with the load of the card.** One pair, back to back at 2560x1440, the card in use by another
+program both times, so the timings are not reliable: `silurian` at 81 % load, frame 42.03 ms on average, 100.20
+at the 99th percentile, 300.30 at most, GPU 39.90 / 99.81 / 285.54 ms; `today` at 90 % load, frame 43.88 /
+116.90 / 233.40 ms, GPU 42.86 / 115.21 / 192.41 ms. By these the Silurian with twice the triangles in its
+ground is in the range of `today`. To be measured with a free card.
+
+**Not verified.** Performance with a free card; the fly-through as frames (whether the fine ground shimmers,
+and where the cut changes); that the flight path and the swim limits keep clear of the walls where they stand
+out further (the benchmark flew the path and `accept.mjs` passed, but nothing measures the distance); the
+places the animals of steps 3 to 6 will swim (their paths have to be laid on this ground, with `ways.mjs`).
+
+### Step 3. As built (Claude, 2026-12-28; handed over, not yet looked at by Mario)
+
+**Neither kind is through the visual critic.** Both failed both rounds (two at most). They swim, the motion
+checks pass, and they are in the world; their look is open. The verdicts are word for word in
+`tools/out/qa/silurian/verdicts.md`, the last pictures in `tools/out/qa/silurian/phlebolepis/` and
+`.../orthocone/`.
+
+**What is in.**
+
+- `swimmers.js`: the one table of paths of the era (`SEA_WAYS`, read by `seaAt` and `seaAtG`, in the shaders by
+  `seaPathG`), time counted the way `seaTurns` does it, and what the swimmers share (`skinTone`, `skinLive`,
+  `skinWet`, `skinRelief`, `eyeIris`, `dodge`, and a copy of the Ordovician's `nautiloidSoft`). A path is a closed
+  row of points with a fourth number, its room: how much of its place beside the path a group keeps there (1 in
+  open water, 0.38 to 0.45 in a channel, 0.45 to 0.5 in a bend). Paths are made by `seaRoute` from waypoints:
+  `seaCh` along a channel, `seaStad` (two legs and two half circles), `seaLoop` (out through one channel, back
+  through the next, four quarter turns of 8 m), `seaFore` outside the reef.
+- `swimmers_phlebolepis.js`: the fish from Wilson and Märss 2012 only (`docs/research/silurian/phlebolepis.md`):
+  2,515 vertices and 4,830 triangles near, 315 and 574 from 2.5 m on. `phMove` is `kentMove` of the Devonian as
+  it is now, with the room of the path. Ten shoals of 100 to 250, 2,027 fish: six on two rounds in the lagoon,
+  two on a round through the northern pair of channels, two through the southern pair.
+- `swimmers_orthocone.js`: the Ordovician's orthocone with a plain shell: 6,026 vertices and 11,736 triangles
+  near, 786 and 1,488 from 10 m on. `orMove`: shell tip first, one jet one cycle. Sixty animals on four rounds
+  (16, 12, 18, 14), one in three alone, the others two to five behind each other.
+- `zoo.js`: both entries, with `qaMotion`. `docs/research/silurian/orthocone.md`: what was read and what was only
+  reported.
+
+**Motion, measured** (`tools/out/motion-silurian-step3.txt`; before this step nothing moved). `motion.mjs
+silurian`: all passed.
+
+| | phlebolepis (50 fish followed) | orthocone (60) |
+|---|---|---|
+| paths, rounds | 58 to 88 m, 216 to 352 s | 71 to 136 m, 353 to 568 s |
+| depth | 0.9 to 8.3 m | 2.8 to 24.8 m |
+| speed | 0.15 to 1.17 m/s, cruising 0.18 to 0.36 | 0.08 to 0.51 m/s |
+| one beat, one jet | 0.15 to 0.21 s | 2.41 to 9.50 s |
+| rule 6, speed against beat | 12.6 % at most | 10.5 % at most |
+| shader against its twin | 0.00039 body lengths, 0.146 degrees | 0.00002 body lengths, 0.000 degrees |
+| seams (rule 4) | 17 kinds: 0.000007 body lengths, 0.0026 degrees at most | 6 kinds: 0.000000, 0.0000 |
+| rule 5 | the two most alike drift 18.9 beats apart in 352 s | 1.4 jets in 568 s |
+| the next of its kind | 0.01 m at the nearest | 0.45 m at the nearest |
+
+`ways.mjs silurian --reach 3` on the ground as it is drawn: passed. Shoals: 72 cm to rock at the nearest, their
+middle 1.1 m over the ground at the lowest, 2.8 m to the flight path, 5.8 m to a pose. Orthocones: 46 cm to rock,
+50 cm over the ground, **0.4 m to the flight path and 1.0 m to a pose** (the round through the wide channel:
+`ways.mjs` marks it "it can come in front of the lens"; pose 3 as rendered has none near it).
+Both runs were made before the last changes to the meshes and the fragment shaders; no motion code changed
+after them.
+
+**How rule 6 was met.** The first run failed it for both kinds (57 % and 44 %): an animal beside its path is
+faster on the outside of a bend than its beat says. Three things were done. The paths were laid again with wide
+bends (`seaStad`, `seaLoop`) and a smaller room in them. The beat of a fish counts the bends of its path:
+`SEA_Q` holds for every point how far the path has turned to the side and upwards, weighed with the room, and a
+fish swims its place in the shoal times that fewer metres (shader and twin read the same table, rounded to
+three places). An orthocone jets by the clock and has no such term. And a fish at the edge of a shoal wanders
+a little less (`E` in `phMove`: 0.35 to 1.15, from 0.35 to 1.45).
+
+**The critic, two rounds each.**
+
+- `phlebolepis`. Round 1 failed (flap like a sticker, head without forms, scales as a net of dark lines, one
+  tone). Corrected: the flap stands out 9 degrees in place of 25, has a thick root, a convex rear edge and a
+  round corner, and the tone of the flank; higher rims over and under the orbit; no dark outline round a scale;
+  a paler belly. Round 2 failed: the flap still reads as "a flat pale slat with a hard outline", the body as "a
+  smooth torpedo without middle forms", the scales from above as a net, the dorsal and anal fin have no base.
+- `orthocone`. Round 1 failed (arms as stumps on the head, the eye cut by the skin, a gap between head and
+  shell, growth lines like stitching). Corrected in the Silurian's copy of `nautiloidSoft`: the lid of the eye
+  is built on the skin and closes round a whole ball; the skin takes the outline of the shell's opening; the
+  roots of the arms widen and start deeper; twelve sides to an arm; a darker shell and darker soft parts, fainter
+  growth lines. Round 2 failed: arm roots still "blunt, many-sided stubs", the head "a smooth ball", arms "bare
+  round tubes", the lid "a many-sided disc", an iris with spokes, the funnel "a pale stub", the pale rim of the
+  shell, growth lines that break into dots.
+- What the critic asks for and the sources do not give: gill openings, cheeks and a head set off from the trunk
+  on the fish (the paper: "generally fusiform", "no definitive branchial openings have been seen"); suckers and
+  a hood on the orthocone (no fossil shows its soft parts). Where a fix contradicts the source, the source wins.
+
+**Chosen where the plan left a choice.**
+
+- Shoals leave the lagoon: two rounds go out through one channel and back through the next, up to 8 m deep and
+  3 to 6 m over the slope (the plan: "lagoon and channels, 0.3 to 3 m over the mud"; the paper: "on both sides
+  of the reef belt"). No shoal and no orthocone in the narrow middle channel, which the flight path takes.
+- Parts of the two channel rounds and of the lower round of the orthocones lie beyond the edge the player is
+  held by (`map.mjs`: 382 of 2,027 fish and 20 of 60 orthocones at the time of the map).
+- The orthocone's shell: the Ordovician's proportions, plain, with faint growth lines. Manda and Turek 2015 show
+  colour bands on a shell of Gotland; the brief says plain, so plain (`orthocone.md`).
+- Between two jets the shell tip rises by 26 to 52 degrees (the paper argues for a "vertical or subvertical"
+  shell), a jet levels it and drives it tip first (the plan).
+- Small orthocones (shells of 0.2 to 0.4 m) in the channels, about a metre over the bed; large ones outside.
+  No two jet at the same rate: the seed of an animal holds its rank among the sixty.
+- The card text of the orthocone leaves out the brief's sentences on giants and on the polished slabs: not
+  checked, and the report in `orthocone.md` speaks against both. Step 7 checks the card texts.
+- Paces 0.25 to 0.28 m/s (fish) and 0.20 to 0.24 m/s (orthocones); far meshes from 2.5 m and 10 m; the swell
+  does not push the swimmers. All estimates.
+- The near meshes are over the guide of 1,500 vertices (2,515 and 6,026).
+
+**Checks.** `npm run build` and `build:dev`; `wgsl.mjs silurian`: all passed; `nogpu.mjs`: passed;
+`accept.mjs silurian` on the card: all passed (`--mock`: 7 failures, the four hints known from step 2 and three
+on the places of the poses; on the card none of them fails); `floor.mjs silurian`: the drawn floor is the
+formula to 4.1 mm. The six poses: `tools/out/poses/silurian-step3-pose1.png` to `-pose6.png`, no console
+message. Size: `silurian.html` 202.7 kB, 84.8 kB gzipped (157.2 kB and 64.9 kB after step 2c). No engine file
+was changed, so the other eras were not compared again.
+
+**`bench.mjs`, with the load of the card.** 2560x1440, the card at 82 % load from another program, so the
+timings are not reliable: frame 55.74 ms on average, 232.90 at the 99th percentile, 316.90 at most; GPU 53.45 /
+214.43 / 303.63 ms (after step 2c, at 81 % load: frame 42.03 / 100.20 / 300.30, GPU 39.90 / 99.81 / 285.54).
+By these the step costs about a quarter more. `today` did not finish within 80 s at 100 % load. To be measured
+with a free card.
+
+**Not verified.** The look of both kinds (the critic failed them); performance with a free card; the
+fly-through as frames (`flight.mjs` was not run); `steady.mjs`; the card texts and everything under "Reported,
+not checked" in `orthocone.md`; how an orthocone looks when it passes under the camera in the wide channel.
+
+### Step 4. As built (Claude, 2026-12-28; handed over, not yet looked at by Mario)
+
+**The hunter is not through the visual critic.** It failed both rounds (two at most): five blockers and three
+majors in the first, three blockers and seven majors in the second. It swims, the motion and path checks pass,
+and it is in the world; its look is open. The verdicts are word for word in `tools/out/qa/silurian/verdicts.md`,
+the last pictures in `tools/out/qa/silurian/erettopterus/` (the state as handed over, `--time 27`).
+
+**What is in.**
+
+- **The small thing on `phlebolepis`** (`swimmers_phlebolepis.js`). The flap has no tone of its own any more: it
+  takes the tone of the back above and of the lower flank below, the rows of scales run over it, its rays and its
+  raised rim are gone and its edge is thin. The body has clouds of a middle size besides the large and the fine
+  ones (`BACK`, `SIDE`, `BELLY` a little apart). Looked at in `tools/out/qa/silurian/phlebolepis/head.png`
+  (`--pick 8`): the flap no longer reads as a sticker; where its upper side catches the sun it still shows as a
+  slightly lighter strip. No critic round was asked for this and none was run.
+- `swimmers.js`: `seaHunt(i, li, j, lj)` and the five paths of the hunter, appended to `SEA_WAYS` (the offsets of
+  the older paths stay). A hunter's round goes out through one channel, along the reef front and back in through
+  another, then along the lagoon: channels 4 and 0, 0 and 1, 2 and 3, 3 and 5, so every channel is swum; the
+  fifth round lies in open water before the fore reef, 14.5 to 18.5 m deep, along the whole middle of the reef.
+- `swimmers_erettopterus.js` (new): mesh, shaders, `erMove` in WGSL and in JavaScript, `zooErettopterus`. 15,077
+  vertices and 29,658 triangles near, 2,035 and 3,926 from 12 m on. The guide of `era-silurian.md` is 12,000
+  vertices near: it is a quarter over, for the round eyes, the lips of the twelve plates and the limbs.
+- `world.js`: the kind `ERET` after `ORTHO`, five individuals of 0.72 to 0.90 m (seed 750), and `seaLow`: a stone,
+  a reef head or a sea lily that would stand up into a hunter's lane is left out, after it has taken its numbers
+  of chance and its room, so everything else stands where it stood. Eight stones and three sea lilies went; no
+  reef head.
+- `zoo.js`: the entry `erettopterus` with `qaMotion`, `qaEye`, `qaCruise` and `qaStrike` (the lunge).
+- `docs/research/silurian/erettopterus.md` (new): sources with their words, the table of measures, what is an
+  estimate, what is not checked. Six pictures with their licences in `tools/out/ref/erettopterus/`.
+
+**Where its eyes sit** ("not checked yet" in `era-silurian.md`): checked. They sit in the margin of the head
+shield at its front corners (Wikipedia, "Erettopterus": "The compound eyes were broadly crescentic and convex
+... located in the margin of the carapace"; of E. osiliensis "large oval eyes in the margin"). So the last
+sentence of the card is not the brief's "Its large eyes look forward" but "Its large eyes sit at the front
+corners of its head." The source wins over the brief here.
+
+**Motion, measured** (`tools/out/motion-silurian-step4.txt`). `motion.mjs silurian`: all passed, for all three
+kinds.
+
+| | erettopterus (5) |
+|---|---|
+| Paths | 75 to 128 m, a round takes 162 to 246 s |
+| Depth | 2.5 to 18.5 m, at most 48 m from the middle |
+| Speed | 0.13 to 1.31 m/s, cruising 0.37 to 0.57 m/s |
+| A stroke of the paddles | 1.55 to 1.96 s at cruising speed, a different one for each of the five |
+| Rule 6 (speed follows the beat) | largest difference 7.5 % (limit 15) |
+| Tightest bend | 3.9 body lengths |
+| Shader against its JavaScript twin | 0.00126 body lengths, 0.232 degrees (15,000 times) |
+| Seams of the seven clocks | no jump at any (563 seams) |
+| Rule 5 | the two most alike drift 8.6 beats apart within 246 s |
+| The next of its kind | 1.38 m at the nearest |
+
+What it does (all of it an estimate, no fossil shows it): it rows with its two paddles in even strokes, the
+blade turned broadside on the way back and edge on forward, the stroke counted by the way swum; the hind body
+bends with the curve of the path and steers, the tail plate rolls into a turn and trims; the arms lie folded to
+a Z under the head. Every 47 to 74 s, by its rank, a lunge of 6.5 s: up to 2.3 times its pace for half a second,
+the arms shoot forward, the claws open and close, the arms fold back, then a glide at a third of the pace until
+it is where it would have been without the lunge. It swims and never walks.
+
+**Paths, measured** (`tools/out/ways-silurian-step4.txt`). `ways.mjs silurian --reach 3`: all passed. The hunter:
+nearest to rock 38.6 cm, lowest over the drawn ground 50 cm, nearest to the flight path 0.6 m (at the mouth of
+channel 2) and to a test pose 2.4 m (pose 3): the tool notes "it can come in front of the lens", as it does for
+the orthocone (0.4 and 1.0 m).
+
+**The critic.** Round 1 (first mesh): fail. Legs as hoses on box-shaped bases, plates as smooth cups, a bare skin
+with rivets, eyes as slices without a rim, the tail plate on a thin root. For round 2 the mesh was built a
+second time (carapace with a margin, eyes as domes in a raised rim, plates with lips and side lobes, a thick
+root of the tail plate, limbs of swelling pieces with closed ends, a paddle with a joint) and the skin given
+half-moon scales in loose rows. Round 2: fail. It found better: the tail (now minor), the tone (now minor), the
+plates and the skin (now major), the claws. Open after round 2:
+
+- blockers: the legs are smooth tubes without joints on bases like balls; the arms are plain cylinders with a
+  ball at each end and a hard line at the elbow; seen from above, the eye and its rim are a disc set on the
+  shield with a slit behind it, and the simple eyes are bare beads.
+- majors: the plates have nothing of middle size and edges that run straight and even; the scales read as
+  dents, and from above as dashes in ruled lines; the pits and the eye's facets broke into pixels; the swimming
+  leg is a string of sausages, its blade has no rim; the under side of the head is bare; a blue line along the
+  rear edge of the head shield; no shadow on the sand under it.
+- After the verdict, without a further round: the soft skin behind a lip is a dark brown in place of a grey, and
+  the pits and the eye's facets fade out before they reach the size of a pixel. Not judged by the critic.
+
+No swimmer of this era throws a shadow yet (the fish and the orthocones do not either): that is a piece of the
+engine, not of this kind, and it is not built.
+
+**Chosen where the plan left a choice** (estimates, unless a source is named).
+
+- Length without the arms; five individuals of 0.72 to 0.90 m ("about 90 cm" is the largest).
+- It swims low: half a metre over the beds and the mud, 1.8 m over the slope of the fore reef, under the shoals
+  and the orthocones whose paths it crosses. The lagoon is only 3 to 4.5 m deep, so there is no level of its own
+  higher up. In a channel it keeps to one side: out north of the middle, in south of it.
+- The fish do not give way to it and it catches nothing: a lunge goes into open water.
+- The claw opens up and down; nine teeth to a lobe of the tail plate; the scales open to the rear.
+- No colour is known: a dull horn brown, paler below, the claws darker to their tips, no pattern.
+- The far mesh from 12 m.
+
+**Checks.** Both builds pass; `wgsl.mjs silurian` and `nogpu.mjs` pass. `accept.mjs silurian` on the card: 86
+checks, all passed; with `--mock` the same seven failures as after step 3 (start pose, pose 2, moving towards
+what is looked at, the hint of the four standing kinds), none new. `floor.mjs silurian`: the drawn floor is the
+formula to within 4.1 mm (limit 5). `poses.mjs silurian silurian-step4` against `silurian-step3`: poses 1 to 5
+differ in 0.04 to 0.11 % of the pixels, pose 6 in 6.2 % (most of them by one level of brightness; some of the
+stones that were left out lay in its foreground); of the buffers of the world, the three kinds of stones, the
+grit, two lists of sea lilies, the shades and the ground map differ, and the hunter is new. `map.mjs`: 2,027
+phlebolepis, 60 orthocones, 5 hunters. Sizes: `silurian.html` 223.5 kB, 93.1 kB gzipped (202.7 and 84.8 after
+step 3); the other pages as they were.
+
+**`bench.mjs`, with the load of the card.** 2560x1440, the card at 44 % load from another program, so the
+timings are not reliable: frame 43.01 ms on average, 66.80 at the 99th percentile, 133.50 at most; GPU 42.28 /
+67.57 / 121.57 ms (after step 3, at 82 % load: frame 55.74 / 232.90 / 316.90, GPU 53.45 / 214.43 / 303.63). By
+these the hunter costs nothing that can be seen; a pair on a free card is not taken.
+
+**Not verified.**
+
+- The look of the hunter after the three small changes that followed the last verdict: no critic saw them.
+- The fix on `phlebolepis`: looked at by Claude only, in one close picture.
+- No recording of the fly-through was made for this step (`flight.mjs`), and the critic did not see the six
+  poses: `map.mjs` finds no hunter within 5 m of any of them.
+- Whether a hunter ever swims through a shoal so that it looks wrong: the paths cross lower than the fish swim,
+  but a shoal is some decimetres deep, and nothing measures one kind against another.
+- Which way the scales open, the number of teeth of the tail plate and the plane of the claw are in no source
+  that was read (`docs/research/silurian/erettopterus.md`, "Not checked").

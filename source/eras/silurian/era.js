@@ -19,10 +19,11 @@ const seaOut = (x, z) => { const a = abs(x - SEA[0]) - SEA[2] + 8, b = abs(z - S
 // the six test poses (position, look-at), the fixed poses of every check and the start; keys 1-6 in the dev pages
 // only. The engine puts each on the sea floor: the second number is the height above it. All six lie in the sea.
 // 1 the start: in the lagoon over the mud, towards the reef and the low sun
-// 2 at the shore, 0.9 m under the surface in 1.8 m of water, looking up at a headland: its foot in the water, its
-//   mirror image in the surface, and its top through the surface with the sky over it (the land is only seen
-//   through the round window overhead, so the view goes up at 45 degrees; nearer the waterline the mirror fills
-//   the picture)
+// 2 the shallows near the shore: in 1.5 m of water, 6 m from the waterline, looking along the mud toward the reef
+//   (which is 30 m off: a dark band in the milk), across the light, the sun to the left. Until step 2 this pose
+//   looked up at the land; the land cannot be shown from under water (the plan, "The shore comes later"), so it
+//   is a backdrop at the rim of the window now, and the pose shows the mud that the animals of steps 5 and 6
+//   will live on
 // 3 a channel through the reef, from its mouth in the lagoon out to the blue
 // 4 the reef crest from above: from just under the surface over a channel, along the crest
 // 5 the fore reef from below, from its lower shoulder up to the crest
@@ -30,11 +31,11 @@ const seaOut = (x, z) => { const a = abs(x - SEA[0]) - SEA[2] + 8, b = abs(z - S
 //   on the left, the lagoon and (30 m off, out of sight in the milk) the shore on the right
 const POSES = [
   [-12, 1.35, 4, -2, -3.8, 9],
-  [-23.6, 0.98, 3.0, -26.5, 2.6, 1.0],
+  [-25, 0.7, 8, -6, -2.9, -2],
   [-0.6, 1.6, -8, 14, -6.5, -8.8],
   [6.4, 5.1, 9.3, 4.6, -1.6, -6],
   [29, 1.3, 16, 12.5, -3.5, 5],
-  [-1.3, 0.92, -18.2, -8, -3.8, 0],
+  [-2.1, 1.2, -18.2, -8, -3.8, 0],
 ];
 // 60 s camera path (position + look-at, Catmull-Rom), all of it in the sea. From the start in the lagoon out
 // through the narrow channel, down the fore reef to its lower shoulder and south along it, up again and back in
@@ -69,11 +70,15 @@ const PATH = new Float32Array([
 const ERA = {
   views: POSES, fly: PATH,
   // Where the sunlight comes from under water (a direction, of any length), how bright the picture is, how strong
-  // the shafts of light are. A low sun of late afternoon: it stands 18 degrees over the horizon, and the water
-  // bends its light to 46 degrees off the vertical, which is as slanted as light can be down here. It comes along
-  // the reef and a little from the sea: the channels and the fore reef are lit from the side, the ripple marks of
-  // the lagoon across their crests, and everything throws a long shadow
-  sun: [0.30, 0.70, 0.65], expo: 0.72, rays: 0.5,
+  // the shafts of light are. An evening sun: its light comes down 54 degrees off the vertical, so a shadow is 1.4
+  // times as long as what throws it is high. That is lower than water lets light in: under a flat surface no
+  // light is more than 48.6 degrees off the vertical, however low the sun stands, and no shadow longer than 1.1
+  // times the height. Step 1 kept to that (46 degrees) and its pictures read as midday; the plan asks for long
+  // shadows and long slanting shafts (step 1b), and the eye does not measure the angle. The sun of the air, which
+  // lights the land and stands in the sky, is water.js's own (sgSunAir). The light comes along the reef and a
+  // little from the sea: the channels and the fore reef are lit from the side, the ripple marks of the lagoon
+  // across their crests
+  sun: [0.339, 0.588, 0.734], expo: 0.72, rays: 0.6,
   // how high and how deep the player can swim, and how far: the sea above (the engine takes four numbers as a box
   // with round corners). The top is 0.3 m under the surface: a diver fits into a metre of water
   top: -0.3, bottom: -26.5, edge: SEA,
@@ -95,14 +100,15 @@ const ERA = {
   },
   // Once per frame, before the picture is drawn: the era's own numbers in the uniform buffer UB. The share of
   // lagoon water at the camera (the second water of water.js): all of it 5 m inside the middle of the reef ridge,
-  // none 5 m outside. And the exposure: lower in the bright milk of the lagoon, rising with the depth outside.
+  // none 5 m outside. And the exposure: lower in the bright milk of the lagoon, rising a little with the depth
+  // outside (a little only: it is evening, and the deep fore reef is to be dusky, not as bright as the lagoon).
   // It runs in every frame and must not allocate
   tick() {
     const z = F[CZ], q = F[CX] - (4 + 1.6 * sin(z * 0.071 + 1.3) + 0.8 * sin(z * 0.19 + 0.4));
     let k = (5 - q) / 10; k = k < 0 ? 0 : k > 1 ? 1 : k; k = k * k * (3 - 2 * k);
     let d = (-F[CY] - 6) / 16; d = d < 0 ? 0 : d > 1 ? 1 : d;
     UB[U_ZONE] = k;
-    UB[U_EXPO] = ERA.expo * (0.86 - 0.1 * k + 0.12 * d);
+    UB[U_EXPO] = ERA.expo * (0.86 - 0.1 * k + 0.05 * d);
   },
   // For tools/floor.mjs: the floor of the formula against the floor that is drawn. fn: the function of the shaders
   // (in every shader of an animal), twin: the same in JavaScript, box: where to look (x and z from, x and z to),

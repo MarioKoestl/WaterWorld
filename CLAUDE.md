@@ -41,7 +41,12 @@ still in it, what swims and what walks, all at true size and spread through one 
 (`docs/briefs/cambrian-life.md`, stage E). Its look is being reworked
 (`docs/briefs/cambrian-look.md`: light and water are made, the animals are next, the trilobite first). `ordovician`, `devonian` and
 `silurian` have folders too. The Silurian is built step by step (`docs/briefs/silurian-plan.md`): its place is in
-(floor, water, light, current, test poses), with nothing alive in it yet. The files of `today`, in
+(floor, water, light, current, test poses), and since step 2 the reef that stands in it (stromatoporoids, two corals, sea
+lilies: none of them is through the visual critic yet). Since step 2c the reef is one body in the ground itself
+(`reef_body.js`), with the heads set into it. Since step 3 two kinds swim in it (`phlebolepis` in shoals, `orthocone`),
+on paths of one table (`SEA_WAYS` in its `swimmers.js`): their motion passes its checks, their look has failed the
+visual critic twice. Since step 4 a third kind hunts there (`erettopterus`, five of them, low through every channel
+and along the reef front): its motion passes too, its look has failed the critic twice as well. The files of `today`, in
 `source/eras/today/`:
 
 | File | What's inside |
@@ -100,6 +105,15 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
   (`g.cam.w`). JavaScript only writes the time into the uniform buffer.
 - **Rock is a density field** (the era's `FLOOR.wgsl`), evaluated once by a compute shader. Animals do not collide
   with it, so a path has to be placed where there is water.
+- **The drawn ground can be finer than the density field.** The grid of the density is 0.75 m: nothing under a
+  metre and a half can be put into `dens`. The engine sends the terrain to the graphics card after `makeWorld`,
+  so an era may put a finer mesh in its place there (`T.vb`, `T.ib`, `T.nv`, `T.wp`, `T.wn`, `T.start`,
+  `T.lo`, `T.hi`, made as `buildTerrain` makes them). The Silurian's reef does (`reef_body.js`): it cuts the
+  triangles of the reef into 64 and moves them into the rock, never out of it, because the player is kept away
+  from the surface of the density field and not from the triangles. The fourth number of a vertex of the ground
+  (1 in the engine's mesh) reaches the era's ground material as `i.ao`. `W.hitDrawn` goes through every
+  triangle of a culling cell: with a fine ground it is slow, so set things down on the engine's ground first, or
+  keep bins of your own (`G.yAt` there).
 - **The height of the ground at load time:** `W.gy(x, z)` is that of the nearest column of the density grid (0.75 m),
   so on a slope it is a few centimetres off. For anything small that stands on the ground or keeps just above it
   use `W.gyExact(x, z)`, which finds the surface in the density field between the grid points: on smooth mud that
@@ -133,7 +147,7 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
    |---|---|
    | `about.txt` | The sentences for the title menu, 70 words at most |
    | `ERA` | `views` (the six test poses: position and look-at, the height counted from the sea floor; the player starts at the first, see "Poses" under Verification), `fly` (the 60 s camera path), `sun`, `expo`, `rays`, `top`, `bottom` and `edge` (how high, how deep and how far from the middle the player swims; `edge` is one number, or four for a box with round corners anywhere in the world: x and z of its middle, half its width, half its length), `load` (five loading texts), `sound` (the mood), `tick()` (its numbers in the uniform buffer, every frame) |
-   | `AIR`, `LIGHT` | WGSL: the constants for the colours of water and light, the drift and the size of the particles (`DRIFT`, `SNOWZ`: no flake larger than the smallest animal) and how far the haze looks ahead for its skylight (`SKYD`, `SKYO`), and four functions: the flecks of sunlight (`caus`, `caus2`), what the plane over the world shows (`above`), what lies over things before the haze (`veil`). A fifth is optional: `snowLit`, how much of the sun a drifting particle gets at a place (for particles that light up in the shafts; without it they get all of it). Optional too: `snowThin` in `LIGHT` (how much of a particle there is at a place, for water that is thick with them in one part and clear in another; it takes the place of the engine's fading under the surface, so it has to say that as well) and `rayPat` in `AIR` (how much of the sun comes through the surface at a place, for the shafts of light; plain arithmetic, because `AIR` is part of shaders that have no textures) |
+   | `AIR`, `LIGHT` | WGSL: the constants for the colours of water and light, the drift and the size of the particles (`DRIFT`, `SNOWZ`: no flake larger than the smallest animal) and how far the haze looks ahead for its skylight (`SKYD`, `SKYO`), and four functions: the flecks of sunlight (`caus`, `caus2`), what the plane over the world shows (`above`), what lies over things before the haze (`veil`). A fifth is optional: `snowLit`, how much of the sun a drifting particle gets at a place (for particles that light up in the shafts; without it they get all of it). Optional too: `snowThin` in `LIGHT` (how much of a particle there is at a place, for water that is thick with them in one part and clear in another; it takes the place of the engine's fading under the surface, so it has to say that as well) and `rayPat` in `AIR` (how much of the sun comes through the surface at a place, for the shafts of light; plain arithmetic, because `AIR` is part of shaders that have no textures. It is told how far from the eye the place is, and with it the march of the shafts takes short steps near the eye and longer ones further off: let the pattern grow broad with the distance, or beams a metre wide fall through the long steps and show as a comb of stripes). Optional as well: the constant `RAYPH` in `AIR`, two numbers for the shafts of light (how bright one is from the side, and what is added looking towards the sun; without it the engine's .2 and 2) |
    | `FLOOR` | `prims` and `counts` (the rock masses), `wgsl` (the density function `dens`) |
    | `LOOK` | WGSL: `mats` (materials of solid things), `pal` and `types` (leaves), and optionally `move` (`standSway()`: how the water moves what stands and sways; or `standSway3()`, which also gets where the vertex is over its foot and may move it in all three directions, so that a stalk can bend as an arc and keep its length) and `leaf` (`leafSway()`: how the water moves a leaf, in place of the engine's own swaying) |
    | kinds | One `kind({...})` for everything that is drawn besides ground, leaves and sprites |
