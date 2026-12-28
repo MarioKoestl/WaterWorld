@@ -105,6 +105,9 @@ These change the engine. One Claude Code instance at a time, in this order.
   and "Build notes" added. Five stages, a stop after each. Mario left the Devonian as it is. Mario, 2026-11-23.
 - [ ] **13. The Silurian.** `era-silurian.md`, version 2 (2026-11-23): the same additions as for the Ordovician. Reef
   builders at the sizes of the source. Five stages, a stop after each. Mario, 2026-11-23.
+  **Next era to be built (Mario, 2026-12-28).** `silurian-plan.md`: seven steps, one session each, with
+  Fable. Step 1 (the place) is handed over (2026-12-28), not yet looked at by Mario: the floor check passes, the
+  visual critic still reports majors after its two rounds ("As built" at the end of the plan).
 - [ ] **14. The Carboniferous.** `era-carboniferous.md`, version 2 (2026-11-23): the same additions. The Tully monster
   has an upright tail fin. Five stages, a stop after each. Mario, 2026-11-23.
 - [ ] **15. The Permian.** `era-permian.md`, version 2 (2026-11-23): the same additions. Living ammonoids show no

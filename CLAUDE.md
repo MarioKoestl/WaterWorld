@@ -39,8 +39,10 @@ The game is one page per era. A page is the shared engine plus the folder of one
 Two eras have a folder: `today`, and `cambrian` (`docs/briefs/era-cambrian.md`): its place, its light, what stands
 still in it, what swims and what walks, all at true size and spread through one small sea
 (`docs/briefs/cambrian-life.md`, stage E). Its look is being reworked
-(`docs/briefs/cambrian-look.md`: light and water are made, the animals are next, the trilobite first). The files of
-`today`, in `source/eras/today/`:
+(`docs/briefs/cambrian-look.md`: light and water are made, the animals are next, the trilobite first). `ordovician`, `devonian` and
+`silurian` have folders too. The Silurian is built step by step (`docs/briefs/silurian-plan.md`): its place is in
+(floor, water, light, current, test poses), with nothing alive in it yet. The files of `today`, in
+`source/eras/today/`:
 
 | File | What's inside |
 |---|---|
@@ -131,7 +133,7 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
    |---|---|
    | `about.txt` | The sentences for the title menu, 70 words at most |
    | `ERA` | `views` (the six test poses: position and look-at, the height counted from the sea floor; the player starts at the first, see "Poses" under Verification), `fly` (the 60 s camera path), `sun`, `expo`, `rays`, `top`, `bottom` and `edge` (how high, how deep and how far from the middle the player swims; `edge` is one number, or four for a box with round corners anywhere in the world: x and z of its middle, half its width, half its length), `load` (five loading texts), `sound` (the mood), `tick()` (its numbers in the uniform buffer, every frame) |
-   | `AIR`, `LIGHT` | WGSL: the constants for the colours of water and light, the drift and the size of the particles (`DRIFT`, `SNOWZ`: no flake larger than the smallest animal) and how far the haze looks ahead for its skylight (`SKYD`, `SKYO`), and four functions: the flecks of sunlight (`caus`, `caus2`), what the plane over the world shows (`above`), what lies over things before the haze (`veil`). A fifth is optional: `snowLit`, how much of the sun a drifting particle gets at a place (for particles that light up in the shafts; without it they get all of it) |
+   | `AIR`, `LIGHT` | WGSL: the constants for the colours of water and light, the drift and the size of the particles (`DRIFT`, `SNOWZ`: no flake larger than the smallest animal) and how far the haze looks ahead for its skylight (`SKYD`, `SKYO`), and four functions: the flecks of sunlight (`caus`, `caus2`), what the plane over the world shows (`above`), what lies over things before the haze (`veil`). A fifth is optional: `snowLit`, how much of the sun a drifting particle gets at a place (for particles that light up in the shafts; without it they get all of it). Optional too: `snowThin` in `LIGHT` (how much of a particle there is at a place, for water that is thick with them in one part and clear in another; it takes the place of the engine's fading under the surface, so it has to say that as well) and `rayPat` in `AIR` (how much of the sun comes through the surface at a place, for the shafts of light; plain arithmetic, because `AIR` is part of shaders that have no textures) |
    | `FLOOR` | `prims` and `counts` (the rock masses), `wgsl` (the density function `dens`) |
    | `LOOK` | WGSL: `mats` (materials of solid things), `pal` and `types` (leaves), and optionally `move` (`standSway()`: how the water moves what stands and sways; or `standSway3()`, which also gets where the vertex is over its foot and may move it in all three directions, so that a stalk can bend as an arc and keep its length) and `leaf` (`leafSway()`: how the water moves a leaf, in place of the engine's own swaying) |
    | kinds | One `kind({...})` for everything that is drawn besides ground, leaves and sprites |
@@ -212,6 +214,11 @@ What else an animal can be (the Cambrian has an example of each: one file per an
   fallen block the real ground is lumpy and up to 0.3 m higher, as far as 4 m out from its rim, and an animal there
   is drawn that much too low. Keep such paths away from rock; `motion.mjs` measures it for a kind whose `qaMotion`
   names the floor function of its shader (`floorFn`).
+  The Silurian has one floor for everything instead: a formula without noise on the mud, written twice (`sgFloor`
+  in its `floor.js`, JavaScript and WGSL), which the density function, every shader and `makeWorld` use.
+  `node tools/floor.mjs <era>` measures how far the drawn floor is from such a formula (`ERA.qaFloor`). Surface nets
+  on the grid of 0.75 m draw a smooth floor about 0.15 m times its bend (the sum of its second derivatives, per
+  metre) off: mud that has to be right to 5 mm may bend by 0.03 to 0.04 per metre at most.
 - **On a long path** (Anomalocaris, Opabinia, Marrella, Metaspriggina: `docs/briefs/cambrian-life.md`, B-2, C-2 and
   E-2): all paths of the era are one table (`SEA_WAYS` in the Cambrian's `swimmers.js`), made by `seaRoute`
   (waypoints, laid by hand or found by a search on the real sea floor) or `seaRing` (a ring from a seed). What stands

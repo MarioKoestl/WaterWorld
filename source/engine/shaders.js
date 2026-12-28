@@ -201,6 +201,11 @@ const SNOWSD = /const\s+SNOWS\s*=/.test(AIR) ? '' : /*wgsl*/`const SNOWS = 0.;`;
 // SNOWW: how far a particle wanders on its own, in metres: a slow drift of its own about a metre across, which has
 // nothing to do with the water of the era. An era whose water has a current of its own wants little of it
 const SNOWWD = /const\s+SNOWW\s*=/.test(AIR) ? '' : /*wgsl*/`const SNOWW = .5;`;
+// How much of a particle there is at a place (snowThin in the era's LIGHT, from the four random numbers of the
+// particle and where it is; 1 is all of it, 0 none): for an era whose water is thick with them in one place and
+// nearly clear in another, or whose surface is so near that they have to reach up to it. It takes the place of the
+// engine's own fading out under the surface (between 1.5 m and 0.3 m under it), so it has to say that as well
+const SNOWTHIN = /fn\s+snowThin\s*\(/.test(LIGHT) ? 'snowThin(a, p)' : /*wgsl*/`ss(-.3, -1.5, p.y)`;
 const S_B = S_G + /*wgsl*/`
 @group(0) @binding(0) var<uniform> g: G;
 @group(0) @binding(1) var sR: sampler;
@@ -547,7 +552,7 @@ fn quad(i: u32) -> vec2f { return vec2f(f32(i & 1u), f32(i >> 1u)) * 2. - 1.; }
   let w = p + g.right.xyz * sq.x + g.up.xyz * sq.y;
   o.cp = g.vp * vec4f(w, 1.); o.uv = q; o.wp = p;
   // a streak is spread over more of the picture, so half of what it gains in length it gives back in brightness
-  let fade = ss(B * .5, B * .32, d) * ss(.6, 2.5, d) * min(1., sz / (d * .0011)) * ss(-.3, -1.5, p.y) * mix(1., rad / hl, .5);
+  let fade = ss(B * .5, B * .32, d) * ss(.6, 2.5, d) * min(1., sz / (d * .0011)) * ${SNOWTHIN} * mix(1., rad / hl, .5);
   let tw = .6 + .4 * sin(t * (1. + a.w * 2.) + a.x * 100.);
   o.pr = vec4f(fade * tw, shadow1(p) * snowLit(p), a.w, d);
   return o;
@@ -562,6 +567,14 @@ fn quad(i: u32) -> vec2f { return vec2f(f32(i & 1u), f32(i >> 1u)) * 2. - 1.; }
 `;
 
 // ---------------------------------------------------------------- volumetric light shafts (half res)
+// How much of the sun comes through the surface at a place, for the shafts of light (rayPat in the era's AIR,
+// optional: from where the ray of the sun came through the surface, and the time). AIR is part of shaders that have
+// no textures, so an era's rayPat is plain arithmetic. Without it: the engine's own pattern from the water texture
+const RAYOWN = /fn\s+rayPat\s*\(/.test(AIR);
+const RAYPAT = RAYOWN ? 'rayPat(q, g.cam.w)' : /*wgsl*/`ss(.3, .7, textureSampleLevel(tW, sR, q / 27., 2.5).r) * ss(.15, .6, textureSampleLevel(tW, sR, q.yx / 11. + .3, 2.).r)`;
+// (The layout of the pass is made from what its shader uses, and its bind group names the water texture. With an
+// era's own pattern the texture would drop out of the layout: one sample outside the march keeps it in)
+const RAYKEEP = RAYOWN ? ' + 0. * textureSampleLevel(tW, sR, vec2f(0.), 9.).rrr' : '';
 const W_RAYS = S_G + W_FS + /*wgsl*/`
 @group(0) @binding(0) var<uniform> g: G;
 @group(0) @binding(1) var sR: sampler;
@@ -583,14 +596,14 @@ const W_RAYS = S_G + W_FS + /*wgsl*/`
   let ro = g.cam.xyz; let sx = g.sun.xyz; let k = kd(g.sun.w); let sgz = sg(g.sun.w);
   let dt = tm / ${RAYN}.;
   let j = ign(fc.xy);
-  var acc = vec3f(0.);
+  var acc = vec3f(0.)${RAYKEEP};
   for (var n = 0; n < ${RAYN}; n++) {
     let t = (f32(n) + j) * dt;
     let p = ro + rd * t;
     let s = g.sm * vec4f(p, 1.);
     let vis = textureSampleCompareLevel(tSh, sS, vec2f(s.x * .5 + .5, .5 - s.y * .5), s.z - .0006);
     let q = p.xz - sx.xz * (p.y / sx.y);
-    let pat = ss(.3, .7, textureSampleLevel(tW, sR, q / 27., 2.5).r) * ss(.15, .6, textureSampleLevel(tW, sR, q.yx / 11. + .3, 2.).r);
+    let pat = ${RAYPAT};
     let o = textureSampleLevel(tV, sC, (p - vec3f(-192., -56., -192.)) / vec3f(384., 60., 384.), 0.).r;
     let mist = sat(1. - (o - .5) * 3.4);
     acc += exp(-sgz * t + k * (p.y / sx.y)) * (vis * (.012 + pat * 6.) * (1. + 1.2 * mist * mist));
