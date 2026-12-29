@@ -22,12 +22,19 @@ const LOOK = {
   let big2 = tri(i.op + 41., on, .03).c;
   let nz = textureSample(tD, sR, vec2f(i.wp.x * .28 + i.wp.z * .12, i.wp.z * .26 - i.wp.x * .15)).a * .55
          + textureSample(tD, sR, vec2f(i.wp.x * .78 - i.wp.z * .38, i.wp.z * .74 + i.wp.x * .44) + .37).a * .45;
-  // where the ripple patches lie, the warp of their phase, and the mask that picks which of the two sets rules
-  // (sampled here because a texture sample may not sit in a branch)
+  // where the fields of ripple marks lie, the warp of their phase at three sizes (3 m, 0.6 m, 0.2 m), and for
+  // each of the three sets of marks a mask that is long along its crests and short across them: where it is low
+  // the crests of that set end (sampled here because a texture sample may not sit in a branch)
   let rpat = textureSample(tD, sR, i.wp.xz * .045 + .71).a;
   let wA = textureSample(tD, sR, i.wp.xz * .085 + .19).a;
   let wB = textureSample(tD, sR, i.wp.xz * .44 + .63).a;
-  let wSel = textureSample(tD, sR, i.wp.xz * .032 + .29).a;
+  let wC = textureSample(tD, sR, i.wp.xz * 1.3 + .41).a;
+  let RD1 = FLOW;
+  let RD2 = vec2f(FLOW.x * .899 - FLOW.y * .438, FLOW.x * .438 + FLOW.y * .899);
+  let RD3 = vec2f(FLOW.x * .946 + FLOW.y * .326, FLOW.y * .946 - FLOW.x * .326);
+  let rm1 = textureSample(tD, sR, vec2f(dot(i.wp.xz, RD1) * .62, dot(i.wp.xz, vec2f(0. - RD1.y, RD1.x)) * .19) + .13).a;
+  let rm2 = textureSample(tD, sR, vec2f(dot(i.wp.xz, RD2) * .50, dot(i.wp.xz, vec2f(0. - RD2.y, RD2.x)) * .27) + .57).a;
+  let rm3 = textureSample(tD, sR, vec2f(dot(i.wp.xz, RD3) * .83, dot(i.wp.xz, vec2f(0. - RD3.y, RD3.x)) * .36) + .83).a;
   // (on a steep face the net of light, which is thrown along the sun, would run down it in streaks: it fades there)
   let ca = mix(vec3f(.39), caus(i.wp, dist), ss(.3, .75, n0.y));
   var hgt = A.h * .4 + B.h * .4 + C.h * .2;
@@ -112,23 +119,33 @@ const LOOK = {
       vao = mix(.45, 1., ss(-.55, .35, n0.y));
     }
     alb = mix(mud, rc, rock);
-    // Ripple marks, a hand wide: one current for the whole lagoon (FLOW), the crests across it and TAU / RIPK
-    // apart. The phase is ONE smooth field, a constant times the way along the current plus a warp of noise alone
-    // (never multiply a noise with the place: the crests then follow its contour lines). A second set, turned 15
-    // degrees and a sixth wider, is laid over the first where a broad mask says so: there the crests fork and end
-    let rp = ss(.46, .6, rpat) * (1. - rock) * ss(.93, .97, n0.y);
-    let warp = (wA - .5) * 10. + (wB - .5) * 5.6;
-    let FD2 = vec2f(FLOW.x * .966 - FLOW.y * .259, FLOW.x * .259 + FLOW.y * .966);
-    let ph1 = RIPK * dot(i.wp.xz, FLOW) + warp;
-    let ph2 = RIPK / 1.16 * dot(i.wp.xz, FD2) + warp * .8 + 2.1;
+    // Ripple marks, a hand wide, as a weak current leaves them on lime mud: nothing ruled (step 4b of the plan:
+    // one set of even crests read as the slats of a blind). Three sets, each with a way of its own (the current,
+    // 26 degrees to one side of it, 19 to the other) and crests 12, 16 and 9 cm apart. Each lives only in its own
+    // patches, some crests long: there a crest runs out after 0.3 to 2 m, and where two sets meet the crests
+    // fork. The phase of a set is a constant times the way along its direction plus a warp of noise alone, at
+    // three sizes, so that the crests wander and stand closer here and wider there (never multiply a noise with
+    // the place: the crests then follow its contour lines). Between the fields the mud is bare.
+    // The marks are low: 12 cm from crest to crest and under a centimetre high, a slope of a fifth on the mean.
+    // The light is tilted by the slope of each set along its own way (nprt), not along one fixed line
+    let rp = ss(.44, .62, rpat) * (1. - rock) * ss(.93, .97, n0.y);
+    let ph1 = RIPK * dot(i.wp.xz, RD1) + (wA - .5) * 10. + (wB - .5) * 9. + (wC - .5) * 3.;
+    let ph2 = RIPK / 1.35 * dot(i.wp.xz, RD2) + (wA - .5) * 8. - (wB - .5) * 7. + 2.1;
+    let ph3 = RIPK * 1.3 * dot(i.wp.xz, RD3) + (wB - .5) * 8. + (wC - .5) * 4. + 4.4;
     // not a sine: the side up-current is gentle and the one down-current steep, as a current builds them
     let rsharp = .22 + .34 * ss(.30, .70, big2);
-    let rprof = mix(sin(ph1 - rsharp * sin(ph1)), sin(ph2 - rsharp * sin(ph2)), ss(.40, .60, wSel));
+    let rw1 = ss(.40, .56, rm1); let rw2 = ss(.47, .62, rm2) * (1. - .6 * rw1); let rw3 = ss(.50, .64, rm3) * (1. - .5 * rw2);
+    let rws = 1. / max(rw1 + rw2 + rw3, 1.);
+    let a1 = ph1 - rsharp * sin(ph1); let a2 = ph2 - rsharp * sin(ph2); let a3 = ph3 - rsharp * sin(ph3);
+    let rprof = (rw1 * sin(a1) + rw2 * sin(a2) + rw3 * sin(a3)) * rws;
+    let rslo = (RD1 * (rw1 * cos(a1) * (1. - rsharp * cos(ph1))) + RD2 * (rw2 * cos(a2) * (1. - rsharp * cos(ph2)) * .8) + RD3 * (rw3 * cos(a3) * (1. - rsharp * cos(ph3)) * 1.1)) * rws;
     let rmask = rp * ss(10., 3.5, dist);
-    rip = rprof * rmask * 1.3 * (.75 + .62 * ss(.35, .75, big));
-    // tone follows the relief: crests paler, troughs darker and greyer
-    alb *= 1. + .09 * rprof * rmask;
-    alb = mix(alb, vec3f(dot(alb, vec3f(.33, .34, .33))) * .86, sat(0. - rprof) * rmask * .36);
+    nprt -= vec3f(rslo.x, 0., rslo.y) * (rmask * .22 * (.7 + .6 * ss(.35, .75, big)));
+    // tone follows the relief: crests a little paler, troughs a little darker and greyer
+    alb *= 1. + .05 * rprof * rmask;
+    alb = mix(alb, vec3f(dot(alb, vec3f(.33, .34, .33))) * .9, sat(0. - rprof) * rmask * .22);
+    // flecks: the bare mud is uneven too, in tone and in its fine relief, at the size of a hand and of a finger
+    alb *= 1. + ((wC - .5) * .16 + (wB - .5) * .10) * (1. - rock);
     // grain within 3 m: pale specks of broken lime and darker grains, more in the troughs and in the sand
     let tr = sat(0. - rprof) * rmask;
     let gnear = ss(5., 1.5, dist) * (1. - rock);
@@ -145,7 +162,7 @@ const LOOK = {
     rip += dot(vec2f(gmx - gm.r, gmz - gm.r), vec2f(.8, .35)) * -10. * (1. - rock);
     alb *= (.5 + .82 * hgt) * mix(1., .7 + .6 * F.h, fk);
     // the fine relief of the mud shows in the shading; stone is rougher and a little wetter to the eye
-    bump = mix(mix(.2, 1.3, rock), .4, cv * rock);
+    bump = mix(mix(.2 + .06 * (1. - rmask), 1.3, rock), .4, cv * rock);
     hgt = mix(.4 + .55 * hgt, hgt, rock);
     gloss = mix(.035, .03, rock);
   } else if (mat == 2) {

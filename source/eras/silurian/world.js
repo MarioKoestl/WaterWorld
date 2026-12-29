@@ -87,6 +87,19 @@ const ORTHO = kind({ id: 'orthocone', mesh: () => meshOrthocone(0).build(), lod:
 // The hunter (step 4 of the plan): five sea scorpions, each alone on a round of its own; from 12 m with the
 // simpler mesh
 const ERET = kind({ id: 'erettopterus', mesh: () => meshErettopterus(0).build(), lod: () => meshErettopterus(1).build(), lodFrom: 12, where: (d, o) => zooErettopterus(d, o), wgsl: S_ERET, vs: 'vsEret', fs: 'fsEret' });
+// The sea scorpion of the mud (step 5 of the plan; walkers_eurypterus.js): about 400 on the mud of the lagoon,
+// each with a soft shadow under it and a puff of mud where it takes off and lands, and about 250 of its shed
+// skins. From 2.2 m with the simpler mesh, to 22 m
+const EURY_SHADOW = kind({ glass: 1, mesh: () => meshEuShadow().build(), wgsl: S_EURY, vs: 'vsEuShadow', fs: 'fsEuShadow' });
+const EURY_HUSK_SHADE = kind({ glass: 1, mesh: () => meshEuShadow().build(), vs: 'vsEuHuskShadow', fs: 'fsEuShadow' });
+const EURY_HUSK = kind({ mesh: () => meshEurypterus(0).build(), lod: () => meshEurypterus(1).build(), lodFrom: 2.2, far: EUF.far, vs: 'vsEuHusk', fs: 'fsEury' });
+const EURY = kind({ id: 'eurypterus', mesh: () => meshEurypterus(0).build(), lod: () => meshEurypterus(1).build(), lodFrom: 2.2, far: EUF.far, where: (d, o) => euWhere(d, o), vs: 'vsEury', fs: 'fsEury' });
+const EURY_PUFF = kind({ glass: 1, mesh: () => meshEuPuff().build(), vs: 'vsEuPuff', fs: 'fsEuPuff' });
+// (the armoured fish of the mud, step 6: its shadow, the fish, and the puff of mud of one that digs in or frees
+// itself, drawn by the fragment shader of the sea scorpion's puff)
+const TREMA_SHADOW = kind({ glass: 1, mesh: () => meshTmShadow().build(), wgsl: S_TREMA, vs: 'vsTmShadow', fs: 'fsTmShadow' });
+const TREMA = kind({ id: 'tremataspis', mesh: () => meshTremataspis(0).build(), lod: () => meshTremataspis(1).build(), lodFrom: 1.6, far: TMF.far, where: (d, o) => tmWhere(d, o), vs: 'vsTrema', fs: 'fsTrema' });
+const TREMA_PUFF = kind({ glass: 1, mesh: () => meshEuPuff().build(), vs: 'vsTmPuff', fs: 'fsEuPuff' });
 
 function makeWorld(W) {
   const { T, Dw, cellOf, nearFly, nearPose } = W;
@@ -119,6 +132,7 @@ function makeWorld(W) {
   // the water) and on the mud tilts the light as if it were drawn up against the foot
   const FOOT = new Float32Array(512 * 512);
   const foot = (x, z, r, amt) => {
+    { const k = feetKey(x, z); if (!FEET.has(k)) FEET.set(k, []); FEET.get(k).push(x, z, r); }
     const u = (x / 384 + 0.5) * 512 - 0.5, v = (z / 384 + 0.5) * 512 - 0.5, R = (r + 0.8) / 0.75;
     const i0 = max(0, floor(u - R) + 1), i1 = min(511, floor(u + R)), j0 = max(0, floor(v - R) + 1), j1 = min(511, floor(v + R));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
@@ -127,6 +141,24 @@ function makeWorld(W) {
     }
   };
   const footAt = (x, z) => FOOT[((x / 384 + 0.5) * 512 | 0) + 512 * ((z / 384 + 0.5) * 512 | 0)];
+  // the same things one by one (x, z, radius), in bins of 2 m: FOOT is a grid of 0.75 m and reaches 0.8 m past
+  // every stone, which is right for the look of the mud and too coarse for an animal of 10 to 20 cm: with it a
+  // field of stones was closed to them as a whole, and so was the mud before the first test pose. feetFree: may
+  // something of the radius r stand at a place (it keeps 3 cm from each)
+  const FEET = new Map(), feetKey = (x, z) => floor(x / 2) * 4096 + floor(z / 2);
+  const feetFree = (x, z, r) => {
+    for (let e = -1; e < 2; e++) for (let n = -1; n < 2; n++) { const l = FEET.get(feetKey(x + 2 * e, z + 2 * n)); if (l) for (let q = 0; q < l.length; q += 3) if (hypot(x - l[q], z - l[q + 1]) < r + l[q + 2] + 0.03) return false; }
+    return true;
+  };
+  // the flight path, where it is less than a metre over the mud: what lives on the mud keeps out from under it
+  // there, and nowhere else (the path begins at the first test pose, 1.35 m up, and the mud under it is what
+  // that pose looks at)
+  const lowFly = (x, z, r) => { const y = sgFloor(x, z); for (const p of W.flyPts) if (hypot(x - p[0], z - p[2]) < r && p[1] - y < 1) return true; return false; };
+  // A bare patch of mud 3.6 m before the first test pose, 1.5 m in radius: no stone and no head lies on it. The
+  // mud there is strewn with stones of 3 to 17 cm, one to every 40 cm, and no sea scorpion finds room for its
+  // round between them: the gathering that this pose has to show (silurian-plan.md, step 6) stands here
+  const BARE = (() => { const v = ERA.views[0], l = hypot(v[3] - v[0], v[5] - v[2]); return [v[0] + 3.6 * (v[3] - v[0]) / l, v[2] + 3.6 * (v[5] - v[2]) / l, 1.5]; })();
+  const bare = (x, z, r) => hypot(x - BARE[0], z - BARE[1]) < BARE[2] + r;
   // the shadows of the stones that lie on mud (SHADE above): the larger ones only, 2,500 at most (the engine
   // sorts what is see-through in every frame). k: the vertex of the ground the stone was set down from, top: how
   // high it stands over the ground
@@ -202,7 +234,7 @@ function makeWorld(W) {
     // there has to be ground under it on all four sides: no stone hangs over an edge
     if (Dw(x + e, y - sc * 0.35, z) <= 0 || Dw(x - e, y - sc * 0.35, z) <= 0 || Dw(x, y - sc * 0.35, z + e) <= 0 || Dw(x, y - sc * 0.35, z - e) <= 0) continue;
     // it lies sunk by a fifth to two fifths of its half height, and the ground round its foot is darker (look.js)
-    const which = rnd() * 3 | 0, sink = rr(0.18, 0.42), low = seaLow(x, y + sc * 0.8, z);
+    const which = rnd() * 3 | 0, sink = rr(0.18, 0.42), low = seaLow(x, y + sc * 0.8, z) || bare(x, z, sc);
     (low ? NIL : STONE[which].at[cellOf(x, z)]).push(x, y - sc * sink, z, sc, qt[0], qt[1], qt[2], qt[3], 1, rnd(), 0, 0);
     if (low) continue;
     fix(STONE[which].at[cellOf(x, z)], y, sc * 0.6);
@@ -324,7 +356,7 @@ function makeWorld(W) {
       if (!freeAt(x, y, z, r, f.dead ? 1.05 : late ? f.lap * 0.72 : f.lap) || nearPose(x, z, 0.5) || underFly(x, y + f.h * sc, z)) continue;
       // (on rock a head leans with its ground and sits half as deep again as on mud: nothing hangs by a point)
       const Q = standQ(nx, ny, nz, onMud ? f.lean : max(f.lean, 0.8), rr(0, TAU)), sink = f.sink * f.h * sc * (!onMud && f.sink > 0 && !f.dead ? 1.6 : 1);
-      const low = seaLow(x, y + f.h * sc, z);
+      const low = seaLow(x, y + f.h * sc, z) || bare(x, z, r);
       (low ? NIL : f.K.at[cellOf(x, z, f.K.cells)]).push(x - Q[4] * sink, y - Q[5] * sink, z - Q[6] * sink, sc, Q[0], Q[1], Q[2], Q[3], f.mat, rnd(), f.ts, f.sway);
       takeAt(x, y, z, f.dead ? r * 1.35 : r);
       if (low) continue;
@@ -379,7 +411,7 @@ function makeWorld(W) {
       if (!freeAt(x, y, z, r, f.dead ? 1.05 : pass ? f.lap * 0.72 : f.lap) || nearPose(x, z, 0.5) || underFly(x, y + f.h * sc, z)) continue;
       const Q = standQ(nx, ny, nz, f.dead ? f.lean : shelf ? rr(0.45, 0.7) : crust ? 1 : 0.85, rr(0, TAU));
       const sink = (f.dead ? f.sink : crust ? 0.1 : strom ? 0.45 : f.id === 'favosites' ? (steep ? 0.62 : 0.48) : 0.2) * f.h * sc, push = shelf ? 0.3 * r : 0;
-      const low = seaLow(x, y + f.h * sc, z);
+      const low = seaLow(x, y + f.h * sc, z) || bare(x, z, r);
       (low ? NIL : f.K.at[cellOf(x, z, f.K.cells)]).push(x - Q[4] * sink - nx * push, y - Q[5] * sink - ny * push, z - Q[6] * sink - nz * push, sc, Q[0], Q[1], Q[2], Q[3], f.mat, rnd(), f.ts, f.sway);
       takeAt(x, y, z, f.dead ? r * 1.35 : r);
       if (low) continue;
@@ -410,7 +442,7 @@ function makeWorld(W) {
       const x = g[0], y = g[1], z = g[2];
       if (!freeAt(x, y, z, 0.035, 1) || nearPose(x, z, 1) || underFly(x, y + f.h * sc, z)) continue;
       const Q = standQ(nx, ny, nz, 0.12, FLOWA + rr(-0.45, 0.45));
-      const low = seaLow(x, y + f.h * sc, z);
+      const low = seaLow(x, y + f.h * sc, z) || bare(x, z, r);
       (low ? NIL : f.K.at[cellOf(x, z, f.K.cells)]).push(x, y - 0.004, z, sc, Q[0], Q[1], Q[2], Q[3], 5, rnd(), 8, f.dead ? 0 : -0.9 * rr(0.8, 1.2));
       takeAt(x, y, z, 0.035);
       if (low) continue;
@@ -502,6 +534,22 @@ function makeWorld(W) {
   });
   ERET.data = new Float32Array(erets);
   zooMove('erettopterus', ERET.data, zooErettopterus, 6);
+  // --- the sea scorpions of the mud and their shed skins (makeEurypterus in walkers_eurypterus.js): on mud that
+  // no stone lies on, a metre and more from the test poses and from the flight path
+  rseed(760);
+  {
+    // (the first test pose looks at a gathering, on the bare patch before it: BARE above)
+    const eu = makeEurypterus(thin, (x, z, r) => feetFree(x, z, r) && !nearPose(x, z, r + 0.5) && !lowFly(x, z, r + 0.5), BARE,
+      (x, z) => { const y = sgFloor(x, z) + 0.4, d = W.hitDrawn(x, y, z, 0, -1, 0, 0.8); return d < 0 ? NaN : y - d; });
+    EURY.data = eu.data; EURY_SHADOW.data = eu.data; EURY_PUFF.data = eu.data; EURY_HUSK.data = eu.husks; EURY_HUSK_SHADE.data = eu.husks;
+    let stray = 0; for (let k = 3; k < eu.data.length; k += 8) stray = max(stray, eu.data[k]);
+    zooMove('eurypterus', EURY.data, zooEurypterus, 3, 1, stray);
+    // --- the armoured fish among them (swimmers_tremataspis.js says where)
+    const tm = makeTremataspis(eu, (x, z, r) => feetFree(x, z, r) && !nearPose(x, z, r + 0.5) && !lowFly(x, z, r + 0.5), feetFree, thin, BARE);
+    TREMA.data = tm.data; TREMA_SHADOW.data = tm.data; TREMA_PUFF.data = tm.diggers;
+    let stray2 = 0; for (let k = 3; k < tm.data.length; k += 8) stray2 = max(stray2, tm.data[k]);
+    zooMove('tremataspis', TREMA.data, zooTremataspis, 2, 1, stray2);
+  }
   // --- the drifting specks of lime mud: 50,000 in a box of 16 m (SNOWB in water.js). Most of that box lies over
   // the surface or under the floor; what is in the 1 to 6 m of the lagoon is thick, and outside the reef four in
   // five are taken away (snowThin)

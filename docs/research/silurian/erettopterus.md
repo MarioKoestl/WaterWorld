@@ -137,8 +137,29 @@ swim ahead and turn quickly, and the arms grasp and bring food to the mouth. Not
 how often it struck, how it held its arms while swimming (the plan: folded under the head; both restorations
 draw them stretched out ahead), and whether both paddles beat together.
 
+## As built in step 4b (2026-12-28): what the model takes from the sources, and what it estimates
+
+- **Ornament.** From a source: the cuticle of the family "was composed of semilunar scales" (Wikipedia,
+  "Pterygotidae"). Built as fine relief only: low half moons in two sizes, each where it likes, many missing,
+  nothing drawn dark. Estimates: their sizes (cells of about 13 and 6 mm on the largest animal), where they thin
+  out, and that they open to the rear.
+- **Compound eyes.** From the sources: large ovals in the margin at the front corners, "broadly crescentic and
+  convex". Built as a low dome on the carapace's own surface, flush with it and with no rim. Estimates: the dome
+  is 0.0056 high, a lens 0.0008 across (0.7 mm on an animal of 0.9 m); no count of lenses was read.
+- **Simple eyes.** From the source: "slightly behind half the length of the carapace". Estimates: two lenses
+  0.0058 across and 0.001 high, 0.009 apart, on a bump 0.026 by 0.022 and 0.002 high.
+- **Limbs.** From the sources: the walking legs "small and slender and lacking spines", the swimming legs
+  "short", an arm of four pieces. Built as rows of hard pieces with a neck and a collar each. Estimates: six
+  free pieces to a walking leg and a seventh under the head (seven or eight were counted on Junnn11's
+  restoration, none on a fossil), five short pieces and a blade of two to a swimming leg, and the form of every
+  joint.
+- **Width, measured on the model** (`tools/out/qa/silurian/erettopterus/swim-0.png`, the whole animal from
+  straight above): head shield 0.188 long and 0.198 wide, widest segment 0.238, tail plate 0.102 wide, against
+  0.185, 0.20, 0.23 and 0.105 in the table above. The height stays an estimate (0.086 at the widest).
+
 ## Not checked
 
+- How far a compound eye bulges, how large its lenses are and how many it has; the size of the simple eyes.
 - Which way the half-moon scales open, how many teeth the rear edge of the tail plate has, and in which plane
   a claw opens: built as estimates (to the rear; nine to a lobe; up and down).
 - The size of the species of Saaremaa beyond Wikipedia's sentence; Schmidt 1883 was not opened.
@@ -146,3 +167,12 @@ draw them stretched out ahead), and whether both paddles beat together.
 - The underside: the form of the belly plates and of the first pieces of the legs is drawn after the general
   description of a eurypterid, not after a fossil of Erettopterus.
 - Whether the largest relatives were "more than 2 m" is Wikipedia's ("exceeding 2 metres", "Pterygotidae").
+
+## The eye after step 5 (Claude, 2026-12-29)
+
+The compound eye is no longer a piece of the mesh with a tone of its own. The head shield itself rises to a low
+dome (`seaEyeAt`, `seaEyeLift` in `swimmers.js`), and the shader says what is eye from the place in the plane
+of the eye, so there is no rim and no line. Its lenses are a honeycomb 0.7 mm apart (no count was read: an
+estimate), with a soft highlight on the dome. It bulges by 0.0085 of the body length (an estimate) and is bent
+to a kidney. `eurypterus` uses the same eye without lenses: Holm found none on it
+(`docs/research/silurian/eurypterus.md`).

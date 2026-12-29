@@ -27,8 +27,8 @@ Fable in Claude Code (VS Code), one new session per step. **Where the two files 
 | `phlebolepis` | 3 shoals of 200 | 10 shoals of 100 to 250 |
 | `orthocone` | 20 | about 60, in the channels and outside the reef, alone and in loose groups |
 | `erettopterus` | 4 | 5, whose paths together pass through every channel and along the whole reef |
-| `eurypterus` | 80 | about 400, on all the mud of the lagoon |
-| `tremataspis` | 50 | about 250, of them a fifth dug in |
+| `eurypterus` | 80 | about 1,500, in loose gatherings on the mud of the lagoon (400 until step 5: too few to see) |
+| `tremataspis` | 50 | about 800, of them a fifth dug in |
 | shed skins, broken coral, loose discs (L10) | some | everywhere, thinner than the living |
 
 ## The steps
@@ -273,6 +273,14 @@ near it is a toy. This comes before step 5, because `eurypterus` is built on the
 
 ### Step 5: the sea scorpion of the mud
 
+After step 4b (Claude's look, 2026-12-28): the hunter is good enough to go on. The armour is uneven and has
+relief, the limbs have joints, the rivets and the ruled stripes on the mud are gone, and its width is what the
+sources give. One thing is left, for the hunter and for `eurypterus` alike: **the compound eye still reads as a
+dark slot laid on the shield.** From a hand's width one sees its facets and a soft highlight that moves over the
+dome; its rim passes into the shield without a line; from afar it is a dark kidney, not a hole. Do this first,
+once, for both animals.
+
+
 `eurypterus`, also from `megalograptus`: count segments and legs on the plates named in `era-silurian.md`, not
 from memory. It walks on the mud and now and then takes off with a few strong strokes of its paddles, swims a
 few metres just over the mud and lands softly with the legs spread, as the sea scorpions of the Ordovician do.
@@ -283,6 +291,18 @@ cheap; ask before a change to the engine that is more than small.
 Its shed skins lie on the mud (L10): the same mesh, flat, pale, without life, some broken.
 
 ### Step 6: the armoured fish
+
+After step 5 (Claude's look, 2026-12-28): `eurypterus` walks, feeds and flies, and from near it reads as a sea
+scorpion. Two things first, before the fish:
+
+- **In flight, rings stand over its back** (`fly-3.png`): arcs like hoops round the front segments, where the
+  folded legs or the paddles show through or over the body. Nothing of a limb may be seen above the back.
+- **The lagoon looks empty.** Pose 1 shows wide mud and not one animal: 400 animals of 13 to 23 cm on about
+  2,000 square metres are one to every five. The card was free for once (GPU 8.3 ms on the mean, 11.5 at
+  most), so there is room: about 1,500 `eurypterus`, not spread evenly but in loose gatherings of 10 to 40
+  where they feed, with single ones between, and their shed skins in the same places. Bring `tremataspis` in
+  with about 800 for the same reason. Make pose 1 show it: a gathering within 4 m of the camera.
+
 
 `tremataspis` from `astraspis` of the Ordovician: a smooth long shield over the whole front, two eyes close
 together on top, a scaly tail, no paired fins. It wriggles along just over the mud with the tail alone, the
@@ -1079,3 +1099,339 @@ these the hunter costs nothing that can be seen; a pair on a free card is not ta
   but a shoal is some decimetres deep, and nothing measures one kind against another.
 - Which way the scales open, the number of teeth of the tail plate and the plane of the claw are in no source
   that was read (`docs/research/silurian/erettopterus.md`, "Not checked").
+
+### Step 4b. As built (Claude, 2026-12-28; handed over, not yet looked at by Mario)
+
+**The hunter is not through the visual critic.** The one round this step allows failed: of its four questions the
+critic answered two with yes (the surface reads as plastic; the eye reads as a ring, a slot or a bead) and two
+with no (the limbs have joints; nothing reads as a rivet). The verdict is word for word in
+`tools/out/qa/silurian/verdicts.md`. The pictures in `tools/out/qa/silurian/erettopterus/` are the state as
+handed over (`--time 27`), with four small changes the critic did not see (below).
+
+**What is in** (all of it in `swimmers_erettopterus.js`, but the mud: `look.js`).
+
+1. **The armour.** Uneven in tone at three sizes: broad clouds (darker and duller, paler and more of a horn
+   yellow) with smaller clouds in them, stains a finger's width across, a fine grain with small dark specks; each
+   plate a shade of its own. Darker at the front of every plate, in the shade of the lip before it, and dark in
+   the joint; the lips, the rear lip of the carapace and the edge of the body a shade paler, not evenly (L7).
+   Matte: the broad sheen of `skinLive` is weaker than it was. Shallow dents and swellings of a middle size
+   in the relief. **The ornament has a source** (the research note: the cuticle of the family "was composed of
+   semilunar scales"), so it is fine relief: low half moons in two sizes, each where it likes in its cell (no
+   rows), many missing, a ridge a tenth paler and nothing drawn dark; each size fades before its ridges are finer
+   than a pixel. The dark pits are gone.
+2. **The eye.** No ring and no groove. A low dome (0.0056 high, an estimate) that is built on the carapace's own
+   surface, every point along the normal there, 0.045 by 0.025: it rises out of the flank at the front corner
+   and is flush with the shell all round. Dark, with lenses as a honeycomb 0.7 mm apart on the largest animal
+   (an estimate: no count was read), which fade to a fine matte grain before they are finer than a pixel, and a
+   soft sheen.
+3. **The dots on the head shield** are the half-moon scales of point 1 now: low, of two sizes, uneven in size
+   and spacing.
+4. **The limbs** are rows of hard pieces, each a sleeve of its own (`erPiece`): a narrow neck that lies inside
+   the collar of the piece before it, a collar at its far end, straight from joint to joint with a bend at
+   every joint, thinner from piece to piece and the last one a point. A walking leg has six of them (seven with
+   the first piece under the head; the note counts "seven or eight" on a restoration), a swimming leg five
+   short ones and the blade of two, an arm four ("the actual count appears to be four joints"). The neck is
+   dark and dull, the collar a little paler; no spines, because the sources give none ("small and slender and
+   lacking spines"); the teeth of the claws stay. The first pieces of the legs are flat lobes under the head
+   (`erCoxa`) in place of thick rolls; the ball at the root of an arm is gone. **The two small eyes** are two
+   low lenses (0.001 high) on a low bump of the shell that runs out flat, in place of two beads.
+   For the shader a vertex says which part it is in whole 127ths now (`ER_LV`: the mesh keeps that number in
+   eight bits), with one level below a part for its collar and one above it for its neck.
+5. **Width.** Measured on the pictures of the handed-over state. `head-top.png` shows the head and two plates
+   only, so the length is taken on `swim-0.png` (the whole animal from straight above, 1231 pixels long):
+
+   | | `swim-0.png` | of the length | the sources (research note) |
+   |---|---|---|---|
+   | Head shield, long | 232 px | 0.188 | 0.185 |
+   | Head shield, wide | 244 px | 0.198 | 0.20 |
+   | Widest segment (third and fourth plate) | 293 px | 0.238 | 0.23 |
+   | Tail plate, wide | 125 px | 0.102 | 0.105 |
+
+   `head-top.png`: the head shield 438 px wide and 422 px long (1.04 to 1; the sources 1.08 to 1), the second
+   plate 480 px (the widest plates lie at the lower edge of that picture, half behind a paddle). **The width is
+   what the sources give.** What reads as a stick from the side is the height, and for that there is no source
+   (the fossils are pressed flat): 0.086 of the length at the widest, which is 0.37 of the width, and 0.052 to
+   0.033 along the hind body. It was not changed.
+6. **The mud** (`look.js`). The stripes were the ripple marks: one set of even crests 12 cm apart, and the light
+   tilted by the height of the profile along one fixed line, up to 46 degrees, so every second band went dark.
+   Now three sets, each with its own way (the current, 26 degrees to one side, 19 to the other) and spacing
+   (12, 16, 9 cm), each only in its own patches that are long along its crests, so a crest ends after 0.3 to
+   2 m and crests fork where two sets meet; the phase warped at three sizes, so crests wander and stand closer
+   and wider; the light tilted by the slope of each set along its own way, by a fifth on the mean and under a half at
+   the steepest; flecks of tone at
+   the size of a hand and of a finger on the bare mud. `tools/out/poses/silurian-step4b-pose1.png` and pose 2:
+   no stripes. The marks are faint now.
+
+**The critic's round** (pictures `body`, `quarter`, `head`, `eye`, `diver`): fail. Its blockers: the surface
+reads as moulded plastic, with crescents that look stamped on and a blurred diagonal grain like stretched wood;
+the eye reads as a ring, a slot or a bead in four of five pictures and lies on the shield like a separate part.
+Major: legs, arms and claws have no skin. Minors: the pieces of a limb are straight cylinders with flat collars
+and polygon corners; the arms begin as balls; the shield has no forms of middle size; thin light lines along the
+rear edges of the segments; the legs hang in one parallel row.
+
+**After the verdict, without a further round** (the step allows one): the grain of the shell comes from noise
+in space and no longer from a texture laid on at a slant (the "stretched wood"); the eye has half its
+sheen and a matte grain where its lenses cannot be seen; the legs are darker to their tips and every hard part
+has the fine relief; the pale lips are half as pale and uneven along the edge. Not judged.
+
+**A fix that was not followed:** the critic asks for a rim of the shield round the eye. This step says "flush
+with it ... and no ring", so there is none.
+
+**Checks.** `motion.mjs silurian`: all passed (`tools/out/motion-silurian-step4b.txt`; the hunter's numbers are
+those of step 4, the shader against its twin 0.00126 body lengths and 0.232 degrees). Both builds pass;
+`wgsl.mjs silurian` and `nogpu.mjs` pass. `accept.mjs silurian` on the card: 86 checks, all passed; with
+`--mock` the same seven failures as after step 4. `poses.mjs silurian silurian-step4b` against `silurian-step4`:
+all 155 buffers of the world are identical; the pictures differ where there is mud (poses 1, 2, 3 and 6 in 18 to
+39 % of the pixels, pose 4 in 2.3 %, pose 5 in 0.003 %). The mesh: 17,398 vertices and 34,160 triangles near
+(15,077 and 29,658 before; the guide of `era-silurian.md` is 12,000), 2,139 and 4,126 from 12 m on. Sizes:
+`silurian.html` 227.4 kB, 94.8 kB gzipped (223.5 and 93.1 after step 4); the other pages as they were.
+
+**Not verified.**
+
+- `bench.mjs silurian` did not finish: the card was at 98 % load from another program and the fly-through did
+  not end within the tool's 80 s. The cost of this step is not measured: 2,300 more vertices on five animals,
+  and three more texture samples in the ground material.
+- The look after the four changes that followed the verdict.
+- `ways.mjs` was not run: no path was touched. No recording of the fly-through (`flight.mjs`).
+- The far mesh (from 12 m) was not looked at in a picture of its own.
+- Still in no source: how far an eye bulges, the size of a lens, the height of the body, the number of pieces
+  of a leg on a fossil (`docs/research/silurian/erettopterus.md`).
+
+### Step 5. As built (Claude, 2026-12-29; handed over, not yet looked at by Mario)
+
+**Neither sea scorpion is through the visual critic.** The eye (judged on the hunter) and `eurypterus` each had
+their two rounds, and all four verdicts are fails. They are word for word in
+`tools/out/qa/silurian/verdicts.md`. After each second verdict the plain causes were corrected (below); no critic
+has seen that state. The pictures in `tools/out/qa/silurian/erettopterus/` and in
+`tools/out/qa/silurian/eurypterus/` (with `extra/`) are the state as handed over.
+
+**What is in.**
+
+1. **One compound eye for both** (`swimmers.js`: `seaEyeAt` and `seaEyeLift` for the meshes, `seaEyeR`,
+   `seaLens`, `seaEyeTone` and `seaEyeShine` for the shaders). The eye is no part of its own any more. The head
+   shield itself rises to a low, evenly curved dome that runs out flat (its foot at 1.3 times the outline of the
+   eye), and the shader says what is eye from the place in the plane of the eye: no edge of the mesh and no line
+   marks its rim. From close the dark runs out softly over the rim; the further off, the narrower that band, so
+   that from afar it is a dark kidney. The lenses are a honeycomb 0.7 mm apart on the largest hunter (an
+   estimate: no count was read) that fades to a matte grain before a lens is finer than a pixel. The highlight
+   is soft and moves over the dome as the viewer moves; a weaker sheen of the sky and a little light that
+   wraps round the shaded side go with it. The hunter's eye bulges by 0.0085 of its length (an estimate).
+2. **The eye of `eurypterus` has no facets,** against the sentence of this step. Holm (1898, page 8) looked for
+   them on this animal under the microscope and found none, so its eye is the same dome, smooth and dark, with
+   the soft highlight. The quotation is in `docs/research/silurian/eurypterus.md`. The source wins (rule 4).
+3. **The body** (`meshEurypterus` in `walkers_eurypterus.js`). Counted on the plates of Holm and of Nieszkowski
+   (the research note lays the measures side by side): a head shield, twelve plates and a tail spine; six pairs
+   of limbs (the small pincers, three pairs of short legs with long spines, a fourth pair longer and slender,
+   the paddles) and the oval plate behind the mouth. Every plate is a sleeve of its own that laps over the next;
+   the last runs out into two lobes beside the root of the spine; the spine has Holm's cross-section (broad and
+   hollow above between two sharp edges, a keel below). The legs are rows of hard pieces (4, 4, 5 and 7 beyond
+   the first), their first pieces plates on the under side of the head that lap and run in to the mouth. 13 to
+   23 cm. Near, 9,113 vertices and 17,656 triangles (the guide of `era-silurian.md` is 4,000: the legs with
+   their spines and the under side take the rest); from 2.2 m on 1,048 and 2,000; drawn as far as 22 m.
+4. **The skin** (`fsEury`). Raised drop-shaped grains, each shaken out of its place in a grid (`euGrain`), in
+   the fields Holm names on the head shield; small scales on the plates and a row of larger thorn scales near
+   the rear edge of the first six. An olive grey-brown (an estimate), the under side and the paddles paler, the
+   tail spine darkest, shade under the lip of every plate. Tone and size differ from animal to animal.
+5. **What it does** (`euMove`, in WGSL and again in JavaScript; all of it an estimate). It walks a round of four
+   sides on three pairs of legs, the first pair held over the mud. At every corner it stops for 1.1 to 7.9 s,
+   rakes the mud with the first legs and turns on the spot, stepping. 106 of the 400 have a lane as well: at
+   the second corner such a one crouches, kicks off, rows with its paddles just over the mud for 1.6 to 2.9 m
+   (6.15 s, up to 3.6 body lengths a second), spreads its legs, lands and gives at the knees; at the fourth
+   corner it flies back. Only the hind body bends (from the eighth plate on). Its own clocks: a pace from its
+   seed (0.18 to 0.28 body lengths a second, drawn again until no animal within 7.5 m has nearly the same), one
+   of seven classes for the length of its stops (no two among each other's three nearest share one), a round
+   of 52 to 89 s.
+6. **The puff of mud** (`EURY_PUFF`, an estimate). Six small clouds beside the body where it kicks off and six
+   where it lands: pale, low and wide, 4.5 s, drifting off with the current (`DRIFT`). None at a footfall:
+   that would be some 2,400 sprites at every moment for something a diver does not see. The engine is
+   unchanged.
+7. **The shed skins** (`EURY_HUSK`, L10). 250 among the living: the same mesh at 70 % of its height, paler and
+   calmer, dark inside, torn where a noise of the place says so, the limbs askew. Four kinds: whole, with the
+   head shield pushed off, the trunk alone, the head shield alone. They have a shadow of their own
+   (`EURY_HUSK_SHADE`).
+8. **Its shadow** (`EURY_SHADOW`). Five soft discs (trunk, head with legs, hind body with tail, two paddles) on
+   the mud, away from the sun; weaker as it flies higher.
+9. **Where they are** (`makeEurypterus`). 400, of them 242 in the sea and 158 on the 15 m beyond its edge,
+   thinning out; 250 skins, 133 and 117. On mud under at least 0.6 m of water, 3 m from any rock, clear of
+   every stone, of the test poses and of the flight path, no two nearer than 1.25 m. An animal looks for its
+   lane as soon as it has its place. Within 5 m of pose 1 there are 12 animals and 2 skins, of pose 2 10 and 6.
+10. **The zoo.** `eurypterus` ("Sea scorpion", 0.23 m, reach 3 m). `turntable.mjs silurian eurypterus <name>
+    --qa` shows a walk and a flight; the animals that fly are numbers 0 to 105, the largest first.
+
+**The critic.**
+
+- **The eye, round 1:** fail (major). **Round 2, the last:** fail (major). "The close view is much improved.
+  From one body length outward the eye still does not read as an eye." Close: facets clear over the whole eye,
+  a soft highlight without gloss, no line at the rim. From a body length: a blurred dark patch without light or
+  bulge, "soot or a burn mark"; from the side a small ring; from above only two shoulders in the outline.
+- **`eurypterus`, round 1:** fail, two blockers (an empty under side; grooves like stamped letters C and S).
+  **Round 2, the last:** fail, three blockers: leg rings on top of the shield as it flies, as if the folded
+  legs pierced it; the last plate ends in a straight cut, with the lobes as separate dark triangles; the shed
+  skins read as prints on the mud. Majors: the legs are many-sided pipes with open collars; the eye melts into
+  the shield without a border; the belly is one smooth surface; the grains break up into rows of dashes; the
+  thorn row cannot be seen; the paddle is twisted like a drill bit as it rows; the shadow falls apart into
+  blots. Minors: the bump under the simple eyes, dotted rims, the puff reads as a patch of light, a loose
+  piece of a skin stands upright.
+
+**After the second verdicts, without a further round.** The eye: the dark band at the rim is narrower from
+afar, so the kidney keeps its outline. `eurypterus`: the legs trail low under the head as it flies (a foot was
+raised by 0.026 of the body length and the knees came up through the shield: 0.006 now); the lobes of the last
+plate are thick, flat on top and in the tone of the plate (the shader took them for the front of the first
+plate and darkened them); the skins keep 70 % of their height, are dark inside and have a larger, darker
+shadow; the thorn scales are larger; the grains fade on steep shell. Not corrected: the legs as pipes with open
+collars, the belly, the twisted paddle, the shadow in pieces, the puff.
+
+**Fixes that were not followed.** The critic asks twice for a border round the eye of `eurypterus` ("set in a
+shallow furrow with a low raised rim", then "a clear narrow band with a fine rim round the knob"). This step
+says "its rim passes into the shield without a line", so there is none.
+
+**What the checks found on the way.**
+
+- `ways.mjs`: animals up to 105 mm under the drawn ground. Round rock the drawn ground is lumpy and higher
+  than the formula, and the line of the zoo lay level on sloping mud. Now 3 m from any rock, and the line
+  lies along the ground.
+- With that rule the mud was full before an animal looked for its lane, and not one of 366 flew. Now each
+  looks for its lane at once, and they also stand on the fringe beyond the edge of the sea in z, where
+  `ways.mjs` measures every one of them against the drawn ground.
+- `motion.mjs`: two neighbours walked nearly in step (rule 5), so the paces are drawn apart; and with the
+  feet held low in flight they went 0.006 of a body length into the mud as the body crouched, so a foot no
+  longer follows the body down.
+
+**Checks,** all on the state as handed over. Both builds pass; `wgsl.mjs silurian` and `nogpu.mjs` pass.
+`motion.mjs silurian`: all passed, for `eurypterus` on 400 animals: a foot on the ground gets 0.00141 body
+lengths from where it was set down (limit 0.002), none goes into the ground, steps times their length are the
+speed to 0.00 %, stops of 1.08 to 7.88 s, of 127,464 stops none within 0.1 s of a neighbour's, rule 6 to
+6.6 %, rule 5: the two most alike drift 7.1 beats apart within 379 s; the shader against its twin 0.00013
+body lengths and 0.044 degrees. `ways.mjs silurian --reach 3`: all passed; `eurypterus` on 400 paths, no
+point under the drawn ground, its line at least 2.2 mm over it; one comes within 1.2 m of the flight path and
+1.3 m of a test pose (the tool notes that it can come in front of the lens there). `floor.mjs silurian`: the drawn floor is the formula to
+4.1 mm. `accept.mjs silurian` on the card: all passed; with `--mock` the same seven failures as after step 4b.
+`poses.mjs silurian silurian-step5` against `silurian-step4b`: all 155 buffers of the world are identical,
+five kinds and one mover are new; the pictures differ in pose 2 (1.50 % of the pixels), pose 1 (0.34 %),
+pose 6 (0.18 %) and pose 4 (284 pixels, by at most 4 of 255), poses 3 and 5 are identical. Sizes:
+`silurian.html` 262.9 kB, 109.6 kB gzipped (227.4 and 94.8 after step 4b); the other pages as they were.
+
+**`bench.mjs`, the first on a free card** (RTX 2080 SUPER, 2560x1440, 3,598 frames, the card at 9 % before the
+run). `silurian`, three runs: frame 16.68 ms on average, 16.80 at the 99th percentile, 16.90 at most (the
+display's 60 Hz); GPU 8.24 to 8.30 ms on average, 10.94 to 11.01 at the 99th percentile, 11.40 to 11.47 at
+most. `today` right after it, with the card at 28 % load from another program, so not reliable: frame 16.69 /
+16.80 / 33.40 ms, GPU 9.47 / 17.76 / 18.68 ms. What step 5 costs cannot be said from these: every earlier
+figure of the Silurian was taken under load.
+
+**Not verified.**
+
+- The look after the corrections that followed the second verdicts: of the eye from a body length, of the
+  legs in flight, of the rear end and of the skins. Claude looked at `eye.png`, `body.png`, `quarter.png`,
+  `diver.png`, `extra/flight-near-4.png` and `extra/skin-whole.png` and saw no leg through the shield and a
+  skin with a shadow and a thickness; that is no verdict.
+- The points of the last verdict that were not corrected (above).
+- No recording of the fly-through (`flight.mjs`). The far mesh (from 2.2 m) was not looked at in a picture of
+  its own, and a flight was not looked at from a diver's height while it is under way.
+- `today` on a free card, for the pair this plan asks for.
+- Still in no source: every height of the body, how far the eye bulges, every colour, how it walked and
+  swam, the puff, and that skins lay about on the mud (`docs/research/silurian/eurypterus.md` lists them).
+
+### Step 6. As built (Claude, 2026-12-29; handed over, not yet looked at by Mario)
+
+**The two things first.**
+
+- **The hoops over the back of `eurypterus` are gone.** They were the rear lips of the plates, which stood off
+  the next plate, and the far paddle, raised over the back in flight. The lips lie flat now (the shade under
+  them and the pale line along them are weaker), and in flight the paddles stay under the level of the back.
+- **The lagoon is full.** 1,500 `eurypterus` (1,041 in the sea, the others on the 15 m beyond its edge): 1,298 in
+  loose gatherings of 10 to 40, the rest single; 217 of them fly now and then; 538 shed skins in the same
+  places. An animal that feeds in a gathering walks a round of 0.36 of the usual size (`EUF.feed`).
+- **Pose 1 looks at a gathering:** 28 animals on a patch 3.6 m before its camera, 1.5 m in radius, that is kept
+  bare of stones and heads (`BARE` in `world.js`). `map.mjs` counts 45 sea scorpions and 29 fish in its view.
+  Why a patch: the mud before pose 1 is strewn with stones of 3 to 17 cm, one to every 40 cm, and no round of
+  0.2 to 0.3 m fits between them.
+
+**What changed in the placement of what lives on the mud** (`makeEurypterus`, `world.js`):
+
+- Stones are kept away from by an exact list of their feet (`FEET`, `feetFree`), not by the grid of 0.75 m,
+  which closed the whole field of stones.
+- The flight path keeps animals away only where it is lower than 1 m over the mud (`lowFly`).
+- Within 3 m of rock an animal may stand where the drawn ground is the formula to 2 mm at 25 points under it
+  (`mud`, with `W.hitDrawn`, kept for squares of 10 cm). A first version (4 mm, squares of 25 cm) let one
+  animal sink 5.4 mm into a lump: `ways.mjs` found it.
+
+**`tremataspis`** (`swimmers_tremataspis.js`; sources and every estimate: `docs/research/silurian/tremataspis.md`,
+"What the model takes"):
+
+- **800 fish** (561 in the sea), 8.6 to 10 cm long, two in three near a gathering of sea scorpions, 30 within
+  5 m of pose 1. **160 dig themselves in.**
+- **The body:** the shield one loft (64 points round it), its crest part of that surface; the trunk a second
+  loft that comes out of the box; sunk eye sockets with a bony ball in each, nose pit, mouth and ten gill
+  openings a side as openings with a lip; eleven knobs; a ridge row of scales built as overlapping wedges, the
+  first four as the keel that stands where other fish have a fin; a tail fin with thickness. 6,183 vertices and
+  11,744 triangles near (the brief's guide was 3,000), 334 and 656 from 1.6 m on.
+- **What it does** (`tmMove`, WGSL and JavaScript): each swims a closed loop of 2 to 6 m, 1.4 to 3.2 cm over the
+  mud, at 0.16 to 0.24 m/s with the tail alone (one beat carries it 0.45 lengths; the shield swings against the
+  tail), and rests 3 to 14 s at three to six places of the loop. One that digs works itself into the mud at the
+  first of them with quick shakes, lies 50 to 150 s with the top of the shield and the eyes showing, and shakes
+  itself free; a puff of mud goes with both. A round is a whole number of 16384ths of a second (`seaTurns`).
+- **Where:** a place of rest only where the drawn mud is the formula to 2 mm (1.2 mm where one digs in), where
+  no sea scorpion walks or lands and no other fish rests or swims through; a loop clear of every stone and of
+  every round, landing place and skin of the sea scorpions; seeds 0.0005 apart within 6 m; no fish whose
+  whole numbers stand near a half (there the shader's 32 bits and JavaScript rounded apart: one fish of 800 was
+  5.6 lengths from its twin before that).
+- **Kinds:** `TREMA_SHADOW`, `TREMA`, `TREMA_PUFF` (the fragment shader of the sea scorpion's puff). Zoo: the
+  brief's card, reach 2 m.
+
+**Checks on the last build.**
+
+- `wgsl.mjs`, `nogpu.mjs`, `floor.mjs`: pass. `accept.mjs silurian` on the card: all passed. `--mock`: 8 fail,
+  the seven known ones and the hint of `tremataspis` ("no spot found from which it is what the player looks
+  at"); on the card that hint passes. Why the stand-in cannot find a spot was not looked into.
+- `motion.mjs silurian`: all passed for the five kinds (all five on the build before the last corrections of
+  the look; `eurypterus` and `tremataspis` again on the last build). `tremataspis`: shader and twin within
+  0.00014 lengths and 0.045 degrees, no step at any of 74,000 seams, rule 6 to 5.1 %, rule 5: the two most alike
+  drift 16 beats apart in 184 s. `eurypterus`: no foot slides (0.0014 lengths at most), rule 6 to 6.6 %.
+- `ways.mjs silurian --reach 3`: pass. Lowest over the drawn ground: `eurypterus` 1.6 mm, `tremataspis` 3.2 mm.
+- `compare.mjs silurian-step5 silurian-step6`: pose 1 differs in 32.5 % of its pixels (the bare patch, the
+  gathering), pose 2 in 3.4 %, pose 6 in 0.9 %, pose 4 in 0.01 % (by 5 of 255 at most); poses 3 and 5 are the
+  same.
+- Bundle: `silurian.html` 289.1 kB, 120.6 kB gzipped (step 5: 262.9 and 109.6).
+- `bench.mjs silurian` with the card at 62 % load from something else: frame 36.47 / 53.10 / 70.20 ms, GPU
+  35.70 / 49.55 / 50.53 ms (mean, 99th percentile, max). **Not reliable.** With the card at 15 % load, with
+  1,466 sea scorpions and before the fish: GPU 8.80 / 11.34 / 12.06 (step 5 on a free card: 8.3 / 11.0 / 11.5).
+  `today` right after it, under the same load: frame 38.87 / 53.20 / 70.60 ms, GPU 38.02 / 52.10 / 66.58 ms: the
+  load of the card decides both numbers, so they say nothing about the cost of the fish.
+- The page loads and answers after 29 s in the test Chrome (about 20 s before the fish).
+
+**The look: the critic failed `tremataspis` twice** (`tools/out/qa/silurian/verdicts.md`, both verdicts word for
+word). Round 1: parts set on an egg, plates drawn as lines, a turtle's profile. Round 2, after the rework: the
+profile and the tone of the eye cured, the rest better, three blockers left (tail and shield, crest, scutes of
+the tail). After round 2, seen by no critic: the crest is the shield's own surface, the shield's mesh is fine
+enough for what stands on it, knobs and openings stand on that surface without a skirt, no beads on the rim,
+slimmer ridge scales, the root of the trunk moves with the shield, a broader sheen. Still open from round 2:
+
+- the scutes of the trunk are relief and tone on a smooth tube, not pieces with free rear edges;
+- the tail still enters the box at a step, with a gap at the corners;
+- the fields of small plates have no sunken floor of their own;
+- one that is dug in has no collar of mud and leaves no pit; its dust is a tone on the shield;
+- the shadow is two discs and does not follow the bend of the tail; the fin is a plain blade.
+
+A fix not followed: the critic wanted few, small knobs in pairs and none before the nose pit, after Patten 1902.
+The species built is *T. mammillata*, whose diagnosis has "Numerous dorsal tubercles, often asymmetrical" and
+"Antorbital elevation with small tubercles surmounting it": eleven small ones in loose pairs and three tiny
+ones stay.
+
+**What I chose where the plan left a choice.**
+
+- A bare patch before pose 1, and the stones and heads on it left out (the only change to what stands).
+- Gatherings of 10 to 40 by `0.28 * sqrt(n) + 0.22` m in radius; feeders on smaller rounds.
+- The shield is 0.41 of the length, against the brief's pair of 10 cm and 3.5 cm, which belongs to no one
+  animal; the card keeps the brief's words.
+- The rim half way up the shield; no scallops; a keel of scales and no fin on the back; ten gill openings.
+- Brown from the fossils' range, no pattern; the dug-in ones dusted with the mud's tone.
+- The fish keeps clear of every round of a sea scorpion, so it lives beside the gatherings and not in them.
+
+**Not verified.**
+
+- Timings on a free card, for `silurian` and for `today` (the card was in use the whole time).
+- Pose 1 of the last build was rendered but not looked at again by me after the last change of the placement;
+  the one before it (`silurian-step6b-pose1.png`) shows the gathering, small, in the middle of the picture.
+- The last state of the fish's look by a critic; a fish dug in or freeing itself from a diver's height.
+- Two fish that swim can still pass through each other (0.07 lengths at the nearest in one run).
+- The recording of the fly-through (`flight.mjs`) was not made in this step.

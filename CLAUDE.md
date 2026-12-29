@@ -46,8 +46,18 @@ lilies: none of them is through the visual critic yet). Since step 2c the reef i
 (`reef_body.js`), with the heads set into it. Since step 3 two kinds swim in it (`phlebolepis` in shoals, `orthocone`),
 on paths of one table (`SEA_WAYS` in its `swimmers.js`): their motion passes its checks, their look has failed the
 visual critic twice. Since step 4 a third kind hunts there (`erettopterus`, five of them, low through every channel
-and along the reef front): its motion passes too, its look has failed the critic twice as well. The files of `today`, in
-`source/eras/today/`:
+and along the reef front): its motion passes too, its look has failed the critic twice as well. Since step 4b its surface is
+reworked (armour uneven at three sizes, compound eyes flush in the shield, limbs of pieces with joints) and the
+ripple marks of the mud are broken up: the one critic round of that step failed too. Since step 5 a fourth kind
+lives on the mud (`eurypterus` in `walkers_eurypterus.js`, 400 of them, 1,500 since step 6: each walks a small round, stops to feed, and
+one in four now and then swims a few metres and lands; their shed skins lie among them), and both sea scorpions
+have one compound eye (`seaEye...` in `swimmers.js`): its motion passes, its look has failed the critic twice. Since
+step 6 the sea scorpions of the mud stand in loose gatherings of 10 to 40 with single ones between, the first test
+pose looks at one (on a patch kept bare of stones: `BARE` in `world.js`), and a fifth kind lives among them
+(`tremataspis` in `swimmers_tremataspis.js`, about 800 armoured fish: each swims a small closed loop just over the
+mud and rests on it, one in five digs itself in and shakes itself free): its motion passes, its look has failed
+the critic twice. The
+files of `today`, in `source/eras/today/`:
 
 | File | What's inside |
 |---|---|

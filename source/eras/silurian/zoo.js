@@ -105,4 +105,31 @@ const ZOO = {
     facts: [['Length', 'about 90 cm'], ['Catches prey with', 'two long clawed arms'], ['Largest relatives', 'more than 2 m']],
     text: 'The large hunter of this lagoon. Its relatives are the largest arthropods that ever lived: some of them grew longer than a man. It caught its prey with a pair of long arms that end in toothed claws, and steered with a flat tail. Its large eyes sit at the front corners of its head.',
   },
+  // The sea scorpion of the mud (step 5 of the plan). The text is the brief's. Sources: Wikipedia, "Eurypterus"
+  // ("averaged at about 13 to 23 cm"; the share of all known sea scorpion fossils); the plates it was measured on
+  // and what is an estimate: docs/research/silurian/eurypterus.md.
+  // (for the checks: tools/motion.mjs with its foot test; for tools/turntable.mjs --qa: where an eye is, as
+  // shares of the line from the tip of the tail spike to the front of the head shield; from when on an animal
+  // walks straight on; and its flight, as eight pictures over 6.3 s)
+  eurypterus: {
+    name: 'Sea scorpion', sub: 'Eurypterus tetragonophthalmus \xb7 the best known of all', size: 0.23,
+    qaMotion: euQa, qaEye: [0.5 + EU.eye[2], EU.eye[0], EU.eye[1] - EU_Y, 0.05], qaCruise: euNextWalk,
+    qaStrike: euNextFlight, qaStrikeOpen: 2.6, qaStrikeSpan: 6.3, qaStrikeName: 'fly', qaStrikeView: [1.8, 0],
+    facts: [['Length', '13 to 23 cm'], ['Swims with', 'two legs shaped like paddles'], ['Share of all sea scorpion fossils', 'more than 95 %']],
+    text: 'Not a scorpion, but a relative of scorpions, spiders and horseshoe crabs. It walked on the mud and rowed through the water with a pair of legs shaped like paddles. No sea scorpion is known better: more than 95 of every 100 sea scorpion fossils ever found belong to this one genus.',
+  },
+  // Tremataspis mammillata, the armoured fish of the Himmiste Beds. Sources, every figure and what is an
+  // estimate: docs/research/silurian/tremataspis.md. The card is the brief's (era-silurian.md). Its two measures
+  // do not belong to one animal: a shield of 3.5 cm is that of T. schmidti ("Shield about 30-35 mm. long",
+  // Robertson 1938), whose whole length comes to about 8 cm; no whole animal has been measured.
+  // (for the checks: tools/motion.mjs; for tools/turntable.mjs --qa: where an eye is, as shares of the line from
+  // the end of the tail to the snout; from when on a fish swims straight on; and how one that is dug in shakes
+  // itself free, as eight pictures over 3.2 s)
+  tremataspis: {
+    name: 'Tremataspis', sub: 'Tremataspis \xb7 a fish in a shield of bone', size: 0.1,
+    qaMotion: tmQa, qaEye: [0.5 + TM.ec[2], TM.ec[0], TM.ec[1] + TM.eb - 0.06, 0.04], qaCruise: tmNextSwim,
+    qaStrike: tmNextFree, qaStrikeOpen: 0.7, qaStrikeSpan: 3.2, qaStrikeName: 'free', qaStrikeView: [1.6, 0],
+    facts: [['Length', 'about 10 cm'], ['Head shield', 'about 3.5 cm'], ['Jaws', 'none']],
+    text: 'A fish with its head in a box of bone, eyes on top, mouth below, and no jaws: it could only suck up what lay on the mud. Elsewhere in this sea, its cousins are trying something new. In the Silurian the first fish with jaws appear, and with them the first bite.',
+  },
 };

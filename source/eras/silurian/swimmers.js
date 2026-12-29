@@ -468,6 +468,34 @@ const qaPaths = () => ({
   rings: [], views: ERA.views.map((v) => [v[0], v[2]]),
 });
 
+// ---------------------------------------------------------------- the compound eye of a sea scorpion
+// One eye for every kind that has one (step 5 of docs/briefs/silurian-plan.md). The eye is part of the shell, not
+// a piece laid on it: the mesh of the animal raises a low dome out of the shell's own surface, and the shader
+// says what is eye from where a place lies in the plane of the eye (seaEyeR, here and in S_SEA: change one, change
+// the other), never from a part of the mesh. So there is no seam, no rim and no line where eye and shell meet.
+// seaEyeR: where a place is in the eye, 0 at its middle and 1 on its outline. u along the eye and v across it, in
+// half axes of the eye; k bends the oval to a kidney, with its hollow side toward -v.
+// seaEyeH: how high the dome stands at r, as a part of its full height: evenly curved from its top down, and it
+// leaves the shell with no slope. Its foot lies in the shell, outside the outline of the eye (at r = 1.3): the
+// shell itself rises to the eye, and the tone changes on the way up
+const seaEyeR = (u, v, k) => hypot(u, v + k * (u * u - 0.35));
+const seaEyeH = (r) => { const q = max(1 - r * r, 0); return q * q; };
+// An eye E of a kind, for its right side (the left is its mirror): eye its middle on the shell, ea and eb the two
+// ways along the shell there (along the eye and across it), en the way out of it; eA and eB its half axes, eK how
+// far it is bent, eH how far it bulges. seaEyeAt sets the first four for the place t, f of a shell S(t, f) (dt,
+// df: how far to either side the ways are measured); seaEyeLift gives a point P of the shell with the dome on it
+const seaEyeAt = (E, S, t, f, dt, df) => {
+  const A = S(t + dt, f), B = S(t - dt, f), C = S(t, f + df), D = S(t, f - df), un = (v) => { const l = hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+  const a = un([A[0] - B[0], A[1] - B[1], A[2] - B[2]]), F = [C[0] - D[0], C[1] - D[1], C[2] - D[2]], d = F[0] * a[0] + F[1] * a[1] + F[2] * a[2], b = un(F.map((v, q) => v - a[q] * d));
+  E.eye = S(t, f); E.ea = a; E.eb = b; E.en = [b[1] * a[2] - b[2] * a[1], b[2] * a[0] - b[0] * a[2], b[0] * a[1] - b[1] * a[0]];
+};
+const seaEyeLift = (P, E) => {
+  const sx = P[0] < 0 ? -1 : 1, dx = P[0] * sx - E.eye[0], dy = P[1] - E.eye[1], dz = P[2] - E.eye[2];
+  if (abs(dx * E.en[0] + dy * E.en[1] + dz * E.en[2]) > 0.012) return P;
+  const h = E.eH * seaEyeH(seaEyeR((dx * E.ea[0] + dy * E.ea[1] + dz * E.ea[2]) / E.eA, (dx * E.eb[0] + dy * E.eb[1] + dz * E.eb[2]) / E.eB, E.eK) / 1.3);
+  return h > 0 ? [P[0] + E.en[0] * h * sx, P[1] + E.en[1] * h, P[2] + E.en[2] * h] : P;
+};
+
 // ---------------------------------------------------------------- shaders
 // What all animals share comes first, with the first kind in world.js. The paths and the clocks are the
 // Devonian's (see its swimmers.js for the reasons), with the room as the fourth number of a point. dodge,
@@ -601,6 +629,40 @@ fn eyeIris(ns: vec3f, ax: vec3f, sd: f32, pr: f32) -> vec3f {
   c *= 1. - .55 * ss(pr * 2.0, pr * 3.0, rr);
   c = mix(c, vec3f(.012, .010, .008), ss(pr * 1.12, pr * .88, rr));
   return c;
+}
+// The compound eye of a sea scorpion (see seaEyeR in JavaScript, which is the same). q: the place in the plane of
+// the eye, in its half axes; k: how far it is bent to a kidney
+fn seaEyeR(q: vec2f, k: f32) -> f32 { return length(vec2f(q.x, q.y + k * (q.x * q.x - .35))); }
+// its lenses, packed as a honeycomb one unit apart: 1 at the middle of the lens nearest to p, 0 where three meet
+fn seaLens(p: vec2f) -> f32 {
+  let s = vec2f(1., 1.7320508);
+  let a = (fract(p / s) - .5) * s; let b = (fract(p / s + .5) - .5) * s;
+  return 1. - 3. * min(dot(a, a), dot(b, b));
+}
+// The tone of the eye. alb: the tone of the shell at the place; e: how much of the place is eye (it passes into
+// the shell over the outer fifth of the eye: no line); lens from seaLens; fl: how much of the lenses shows (0
+// where they are finer than a pixel); nz: a slow noise. No colour of such an eye is known: dark, as the eye of a
+// horseshoe crab, with a little of the animal's own brown in it, each lens a shade lighter than the seam round it
+fn seaEyeTone(alb: vec3f, e: f32, lens: f32, fl: f32, nz: f32) -> vec3f {
+  let c = (vec3f(.064, .055, .044) + alb * .10) * (.85 + .3 * nz) * mix(1., .66 + .56 * lens, fl);
+  return mix(alb, c, e);
+}
+// The light on its dome, on top of the light of the skin: the surface of the eye is smooth and wet where the
+// shell is matte, so the sun lies on it as one soft highlight, and the bright water above as a broad sheen on
+// what of the dome faces up. Both move over the dome with the eye of the viewer: that is what makes a dome of it
+// and not a hole. From near, every lens carries its own share of it
+fn seaEyeShine(ns: vec3f, wp: vec3f, lens: f32, fl: f32) -> vec3f {
+  let V = normalize(g.cam.xyz - wp); let z = zone(wp); let vv = vol(wp);
+  let E = sunE(wp.y, z) * shadow4(wp + ns * .3);
+  let H = normalize(V + g.sun.xyz); let R = reflect(0. - V, ns);
+  let au = amb(wp, vec3f(0., 1., 0.), vv.g, z);
+  // (less the better part of the pale rim that skinLive lays on every form seen edge on: on so dark a thing it
+  // would be all there is to see, and the eye a pale patch from above)
+  // (and the dome is not stone: some of the sun goes on round it, so light passes into shade over a wide part of
+  // it and not at a line)
+  let nl = dot(ns, g.sun.xyz);
+  return (E * (pow(sat(dot(ns, H)), 120.) * .22) + au * (pow(sat(R.y), 3.) * .12)) * mix(1., .5 + 1.0 * lens, fl)
+    + E * vec3f(.030, .027, .022) * (sat((nl + .7) / 1.7) - sat(nl)) - au * (pow(1. - sat(dot(ns, V)), 3.5) * .08);
 }
 `;
 

@@ -136,6 +136,24 @@ These change the engine. One Claude Code instance at a time, in this order.
   not through the visual critic: it failed both rounds (legs and arms as smooth tubes without joints, the eyes
   set on the shield when seen from above, plates without anything of middle size, no shadow). Its eyes sit at
   the front corners of the head, so the last sentence of its card differs from the brief ("Step 4. As built").
+  Step 4b (the hunter's surface, the striped mud) is handed over (2026-12-28), not yet looked at by Mario: the
+  armour is uneven at three sizes with low half-moon scales, the eyes are low domes flush in the margin of the
+  shield, the limbs are rows of pieces with a step at every joint, and the ripple marks of the mud are broken
+  up. Its one critic round failed (plastic: yes, eye: yes, tubes: no, rivets: no); the width is what the
+  sources give; `bench.mjs` did not finish under the load of the card ("Step 4b. As built").
+  Step 5 (the sea scorpion of the mud) is handed over (2026-12-29), not yet looked at by Mario: one compound
+  eye for both sea scorpions (a low dome of the shield itself, no rim), and `eurypterus`: 400 on the mud, each
+  walks a round and stops to feed, 106 of them now and then swim one and a half to three metres and land, with
+  a puff of mud at both ends, and 250 shed skins lie among them. `motion.mjs` (no foot slides), `ways.mjs` and
+  `accept.mjs` pass. Neither is through the visual critic: the eye failed both rounds (from a body length it
+  reads as a smudge), `eurypterus` failed both (legs through the shield in flight, the rear end, skins that
+  read as prints); what was corrected after the second verdict no critic has seen. Its eye has no facets,
+  against the plan: Holm found none ("Step 5. As built").
+  Step 6 (the gatherings and the armoured fish) is handed over (2026-12-29), not yet looked at by Mario: 1,500
+  `eurypterus` in gatherings of 10 to 40 with single ones between, the hoops over its back are gone, pose 1
+  looks at a gathering; 795 `tremataspis` on closed loops just over the mud, one in five digs in and shakes
+  itself free. Motion passes for all five kinds; the look of `tremataspis` failed the critic twice, and what
+  was changed after the second verdict no critic has seen ("Step 6. As built").
 - [ ] **14. The Carboniferous.** `era-carboniferous.md`, version 2 (2026-11-23): the same additions. The Tully monster
   has an upright tail fin. Five stages, a stop after each. Mario, 2026-11-23.
 - [ ] **15. The Permian.** `era-permian.md`, version 2 (2026-11-23): the same additions. Living ammonoids show no
