@@ -11,27 +11,21 @@ strange animals, among them one that nobody has been able to place: the Tully mo
 Read `CLAUDE.md`, then `era-common.md`: stages, rules, acceptance criteria, verification and how to treat facts are
 there. This brief says what this world is.
 
-## How to work (version 2 of this brief, 2026-11-23)
+## How to work (version 3, 2026-12-30)
 
-Written for Claude Code on Opus 4.6. With `CLAUDE.md` and `era-common.md` this brief is all you need for this era.
-Do not read the briefs of the Devonian or of the Dunkleosteus. Since version 1 the facts were checked (see
-"Sources"; some shapes changed), and "The look" and "Build notes" are new.
+**`carboniferous-plan.md` says how this world is built:** seven steps, one session each, with the rules that
+the four seas before it taught. Where that plan and this brief differ, the plan wins: the size of the sea, the
+numbers of animals, the rules L5 and L6 of "The look", the gate, the forest (a backdrop until the diver can
+lift the head out of the water) and where to start from (a copy of `source/eras/silurian/`).
 
-1. **Stages** as in `era-common.md`, five of them. Each ends with a hand-over, and then you stop. Never start a stage
-   before Mario has accepted the one before.
-2. **Start** from a copy of `source/eras/devonian/` (murky water, driftwood, swarms, sharks), then take out
-   everything Devonian.
-3. **One kind at a time,** in the order given under "The ten exhibits". For each kind:
-   a. Notes in `docs/research/carboniferous/<id>.md` from the sources named in "Build notes": what they print, what you
-      measured on which figure, what stays an estimate.
-   b. The mesh, with its figures in lengths of the body in a comment.
-   c. `node tools/turntable.mjs carboniferous <id> <name>` (look at `node tools/chrome.mjs status` first).
-   d. The visual critic on the turntable, with the list of "The look" as its questions.
-   e. Correct, twice at most. Then the next kind.
-4. **A source that cannot be opened:** say so in the notes and mark the figure as estimate. Never invent a
-   measurement, a quotation or a colour.
-5. **Budget.** Small edits in place. The engine is the only renderer. Hand-overs of 20 lines or fewer: what is in,
-   what Mario should open and look at, what is still not verified, one commit message.
+What this brief still decides: the place, the atmosphere, the ten exhibits and their shapes, the look, the
+build notes, the texts and the sources. Since version 1 the facts were checked (see "Sources"; some numbers
+changed).
+
+- **A source that cannot be opened:** say so in the notes and mark the figure as estimate. Never invent a
+  measurement, a quotation or a colour.
+- **Notes for each kind** in `docs/research/carboniferous/<id>.md`, from the sources named in "Build notes":
+  what they print, what you measured on which figure, what stays an estimate.
 
 ## The place
 

@@ -27,6 +27,8 @@ const HALY_DEAD = [kind({ solid: 1, cells: 8, far: 10, lodFrom: 1.5, mesh: () =>
 // The sea lily: three heights (CR_D in standing_crinoid.js) and the stump of a dead one
 const CRIN = CR_D.map((d, v) => kind({ solid: 1, cells: 8, far: 34, lodFrom: 3.4, id: 'crinoid', mesh: () => meshCrinoid(v, 0, 0).build(), lod: () => meshCrinoid(v, 1, 0).build() }));
 const CRIN_DEAD = [kind({ solid: 1, cells: 8, far: 16, lodFrom: 2.4, mesh: () => meshCrinoid(1, 0, 1).build(), lod: () => meshCrinoid(1, 1, 1).build() })];
+// and what is left of the dead: loose discs and pieces of stalk, a patch of 7 cm to an instance
+const CRIN_LOOSE = [0, 1, 2].map((v) => kind({ solid: 1, cells: 8, far: 7, lodFrom: 0.9, mesh: () => meshCrinoidLitter(v, 0).build(), lod: () => meshCrinoidLitter(v, 1).build() }));
 // What the scatter of the reef sets down. A form: its kind, the radius of the ground it takes and its height at
 // scale 1, the span of its scale, its three material numbers (material, texture scale, sway), how far it leans
 // with the ground (1: it lies on it), how much of its height is sunk, how near it may stand to the next (a
@@ -79,26 +81,30 @@ function meshShade() {
 }
 const SHADE = kind({ glass: 1, mesh: () => meshShade().build(), wgsl: S_SHADE, vs: 'vsShade', fs: 'fsShade' });
 // The small swimmers (step 3 of the plan). What the animals share (S_SEA) comes with the first of them.
-// Phlebolepis: ten shoals of 100 to 250, on the paths of SEA_WAYS (swimmers.js); a fish further than 2.5 m from
+// Phlebolepis: twenty shoals of 60 to 300, on the paths of SEA_WAYS (swimmers.js); a fish further than 2.5 m from
 // the camera is drawn with the simpler mesh
-const PHLEB = kind({ id: 'phlebolepis', mesh: () => meshPhlebolepis(0).build(), lod: () => meshPhlebolepis(1).build(), lodFrom: 2.5, where: (d, o) => phWhere(d, o), wgsl: S_SEA + S_PHLEB, vs: 'vsPhleb', fs: 'fsPhleb' });
-// The straight-shelled cephalopods: about 60, alone and in loose groups; from 10 m with the simpler mesh
-const ORTHO = kind({ id: 'orthocone', mesh: () => meshOrthocone(0).build(), lod: () => meshOrthocone(1).build(), lodFrom: 10, where: (d, o) => zooOrthocone(d, o), wgsl: S_ORTHO, vs: 'vsOrtho', fs: 'fsOrtho' });
-// The hunter (step 4 of the plan): five sea scorpions, each alone on a round of its own; from 12 m with the
+const PHLEB = kind({ id: 'phlebolepis', mesh: () => meshPhlebolepis(0).build(), lod: () => meshPhlebolepis(1).build(), lodFrom: 2.5, wide: 1, where: (d, o) => phWhere(d, o), wgsl: S_SEA + S_PHLEB, vs: 'vsPhleb', fs: 'fsPhleb' });
+// The straight-shelled cephalopods: 200, alone and in loose groups; from 10 m with the simpler mesh
+const ORTHO = kind({ id: 'orthocone', mesh: () => meshOrthocone(0).build(), lod: () => meshOrthocone(1).build(), lodFrom: 10, wide: 1.7, where: (d, o) => zooOrthocone(d, o), wgsl: S_ORTHO, vs: 'vsOrtho', fs: 'fsOrtho' });
+// The hunter (step 4 of the plan): seven sea scorpions, each alone on a round of its own; from 12 m with the
 // simpler mesh
-const ERET = kind({ id: 'erettopterus', mesh: () => meshErettopterus(0).build(), lod: () => meshErettopterus(1).build(), lodFrom: 12, where: (d, o) => zooErettopterus(d, o), wgsl: S_ERET, vs: 'vsEret', fs: 'fsEret' });
-// The sea scorpion of the mud (step 5 of the plan; walkers_eurypterus.js): about 400 on the mud of the lagoon,
-// each with a soft shadow under it and a puff of mud where it takes off and lands, and about 250 of its shed
-// skins. From 2.2 m with the simpler mesh, to 22 m
+const ERET = kind({ id: 'erettopterus', mesh: () => meshErettopterus(0).build(), lod: () => meshErettopterus(1).build(), lodFrom: 12, wide: 1.7, where: (d, o) => zooErettopterus(d, o), wgsl: S_ERET, vs: 'vsEret', fs: 'fsEret' });
+// The sea scorpion of the mud (step 5 of the plan; walkers_eurypterus.js): about 1,500 on the mud of the
+// lagoon and in the water over it, each with a soft shadow under it and a puff of mud where it takes off and
+// lands, and about 570 of its shed skins. From 2.2 m with the simpler mesh, to 22 m
 const EURY_SHADOW = kind({ glass: 1, mesh: () => meshEuShadow().build(), wgsl: S_EURY, vs: 'vsEuShadow', fs: 'fsEuShadow' });
-const EURY_HUSK_SHADE = kind({ glass: 1, mesh: () => meshEuShadow().build(), vs: 'vsEuHuskShadow', fs: 'fsEuShadow' });
-const EURY_HUSK = kind({ mesh: () => meshEurypterus(0).build(), lod: () => meshEurypterus(1).build(), lodFrom: 2.2, far: EUF.far, vs: 'vsEuHusk', fs: 'fsEury' });
-const EURY = kind({ id: 'eurypterus', mesh: () => meshEurypterus(0).build(), lod: () => meshEurypterus(1).build(), lodFrom: 2.2, far: EUF.far, where: (d, o) => euWhere(d, o), vs: 'vsEury', fs: 'fsEury' });
+const EURY_HUSK_SHADE = kind({ glass: 1, mesh: () => meshEuShadow().build(), wgsl: S_EUHUSK, vs: 'vsEuHuskShadow', fs: 'fsEuShadow' });
+// (walkers_eurypterus_husk.js: five kinds of skin, each with a mesh of its own)
+const EURY_HUSK = EU_SKINS.map((_, v) => kind({ mesh: () => meshEuHusk(v, 0).build(), lod: () => meshEuHusk(v, 1).build(), lodFrom: 2.2, far: EUF.far, wide: 0.3, vs: 'vsEuHusk', fs: 'fsEuHusk' }));
+const EURY = kind({ id: 'eurypterus', mesh: () => meshEurypterus(0).build(), lod: () => meshEurypterus(1).build(), lodFrom: 2.2, far: EUF.far, wide: 0.7, where: (d, o) => euWhere(d, o), vs: 'vsEury', fs: 'fsEury' });
 const EURY_PUFF = kind({ glass: 1, mesh: () => meshEuPuff().build(), vs: 'vsEuPuff', fs: 'fsEuPuff' });
-// (the armoured fish of the mud, step 6: its shadow, the fish, and the puff of mud of one that digs in or frees
-// itself, drawn by the fragment shader of the sea scorpion's puff)
+// (the armoured fish of the mud, step 6: its shadow, the fish, the heap of mud round one that is dug in (step 7: the
+// mound that lies against it is solid, its skirt and the hollow it leaves are laid over the mud), and the puff of mud
+// of one that digs in or frees itself, drawn by the fragment shader of the sea scorpion's puff)
 const TREMA_SHADOW = kind({ glass: 1, mesh: () => meshTmShadow().build(), wgsl: S_TREMA, vs: 'vsTmShadow', fs: 'fsTmShadow' });
-const TREMA = kind({ id: 'tremataspis', mesh: () => meshTremataspis(0).build(), lod: () => meshTremataspis(1).build(), lodFrom: 1.6, far: TMF.far, where: (d, o) => tmWhere(d, o), vs: 'vsTrema', fs: 'fsTrema' });
+const TREMA = kind({ id: 'tremataspis', mesh: () => tmBuild(0), lod: () => tmBuild(1), lodFrom: 1.6, far: TMF.far, wide: 0.6, where: (d, o) => tmWhere(d, o), vs: 'vsTrema', fs: 'fsTrema' });
+const TREMA_MOUND = kind({ mesh: () => meshTmHeap(0).build(), lod: () => meshTmHeap(1).build(), lodFrom: 3, far: TMF.far, wide: 0.5, vs: 'vsTmMound', fs: 'fsTmHeap' });
+const TREMA_HEAP = kind({ glass: 1, mesh: () => meshTmHeap(0).build(), vs: 'vsTmHeap', fs: 'fsTmHeap' });
 const TREMA_PUFF = kind({ glass: 1, mesh: () => meshEuPuff().build(), vs: 'vsTmPuff', fs: 'fsEuPuff' });
 
 function makeWorld(W) {
@@ -109,10 +115,11 @@ function makeWorld(W) {
   // channels and of the top of the fore reef is cut fine and grown into bosses, creases and shelves. growAt: how
   // much of that there is at a place of the ground: all of it on the rock of the reef in the sea the player
   // swims, none on the mud, on the shore, under 0.42 m of water and 6 m beyond the edge of the sea. Down to
-  // GROWQ on the fore reef the ground is cut fine, from 2 m further down coarsely (a value below 0). G is the finer ground, or nothing where there is no reef (a stand-in floor).
-  // The scatters below go over the engine's ground as before; G.pack() at the end puts the finer one in its
-  // place. FIX: what was set down on the engine's ground where the body now lies lower (a list, where in it, the
-  // height of the ground it was set on, the radius of its foot): it is let down onto the body at the end
+  // GROWQ on the fore reef the ground is cut fine, from 2 m further down coarsely (a value below 0). G is the finer
+  // ground, or nothing where there is no reef (a stand-in floor). The scatters below go over the engine's ground as
+  // before; G.pack() at the end puts the finer one in its place. FIX: what was set down on the engine's ground where
+  // the body now lies lower (a list, where in it, the height of the ground it was set on, the radius of its foot): it
+  // is let down onto the body at the end
   const growAt = (x, y, z) => {
     const so = seaOut(x, z); if (so > 6 || y > -0.42) return 0;
     const rk = sgRock(x, z), q = x - sgReefX(z); if (rk <= 0.3 || q < -14) return 0;
@@ -132,7 +139,7 @@ function makeWorld(W) {
   // the water) and on the mud tilts the light as if it were drawn up against the foot
   const FOOT = new Float32Array(512 * 512);
   const foot = (x, z, r, amt) => {
-    { const k = feetKey(x, z); if (!FEET.has(k)) FEET.set(k, []); FEET.get(k).push(x, z, r); }
+    FEET.put(x, z, r, 0);
     const u = (x / 384 + 0.5) * 512 - 0.5, v = (z / 384 + 0.5) * 512 - 0.5, R = (r + 0.8) / 0.75;
     const i0 = max(0, floor(u - R) + 1), i1 = min(511, floor(u + R)), j0 = max(0, floor(v - R) + 1), j1 = min(511, floor(v + R));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
@@ -141,24 +148,25 @@ function makeWorld(W) {
     }
   };
   const footAt = (x, z) => FOOT[((x / 384 + 0.5) * 512 | 0) + 512 * ((z / 384 + 0.5) * 512 | 0)];
-  // the same things one by one (x, z, radius), in bins of 2 m: FOOT is a grid of 0.75 m and reaches 0.8 m past
-  // every stone, which is right for the look of the mud and too coarse for an animal of 10 to 20 cm: with it a
-  // field of stones was closed to them as a whole, and so was the mud before the first test pose. feetFree: may
-  // something of the radius r stand at a place (it keeps 3 cm from each)
-  const FEET = new Map(), feetKey = (x, z) => floor(x / 2) * 4096 + floor(z / 2);
-  const feetFree = (x, z, r) => {
-    for (let e = -1; e < 2; e++) for (let n = -1; n < 2; n++) { const l = FEET.get(feetKey(x + 2 * e, z + 2 * n)); if (l) for (let q = 0; q < l.length; q += 3) if (hypot(x - l[q], z - l[q + 1]) < r + l[q + 2] + 0.03) return false; }
-    return true;
-  };
-  // the flight path, where it is less than a metre over the mud: what lives on the mud keeps out from under it
-  // there, and nowhere else (the path begins at the first test pose, 1.35 m up, and the mud under it is what
-  // that pose looks at)
-  const lowFly = (x, z, r) => { const y = sgFloor(x, z); for (const p of W.flyPts) if (hypot(x - p[0], z - p[2]) < r && p[1] - y < 1) return true; return false; };
-  // A bare patch of mud 3.6 m before the first test pose, 1.5 m in radius: no stone and no head lies on it. The
-  // mud there is strewn with stones of 3 to 17 cm, one to every 40 cm, and no sea scorpion finds room for its
-  // round between them: the gathering that this pose has to show (silurian-plan.md, step 6) stands here
-  const BARE = (() => { const v = ERA.views[0], l = hypot(v[3] - v[0], v[5] - v[2]); return [v[0] + 3.6 * (v[3] - v[0]) / l, v[2] + 3.6 * (v[5] - v[2]) / l, 1.5]; })();
-  const bare = (x, z, r) => hypot(x - BARE[0], z - BARE[1]) < BARE[2] + r;
+  // the same things one by one, as discs (discs() in walkers_eurypterus.js): FOOT is a grid of 0.75 m and reaches
+  // 0.8 m past every stone, which is right for the look of the mud and too coarse for an animal of 10 to 20 cm:
+  // with it a field of stones was closed to them as a whole, and so was the mud before the first test pose.
+  // feetFree: may something of the radius r (0.8 at most) stand at a place (it keeps 3 cm from each)
+  const FEET = discs(0.5, 0.83), feetFree = (x, z, r) => FEET.free(x, z, r + 0.03, -1);
+  // the points of the flight path near a place, all those within 2 m of it and a few more: kept for squares of 2 m,
+  // so that a question asks those and not all 607. NOFLY: none
+  const FLYS = new Map(), NOFLY = [], flyBy = (x, z) => FLYS.get(floor(x / 2) * 4096 + floor(z / 2)) || NOFLY;
+  for (const p of W.flyPts) for (let e = -1; e < 2; e++) for (let n = -1; n < 2; n++) { const k = (floor(p[0] / 2) + e) * 4096 + floor(p[2] / 2) + n; if (!FLYS.has(k)) FLYS.set(k, []); FLYS.get(k).push(p); }
+
+  // Two bare patches of mud, 3.6 m before the first test pose and 2.7 m before the second, 1.5 m in radius: no
+  // stone and no head lies on them. The mud before the first is strewn with stones of 3 to 17 cm, one to every
+  // 40 cm, and no sea scorpion finds room for its round between them: the gatherings that these two poses have to
+  // show (silurian-plan.md, steps 6 and 7) stand here. GATH: these two, and two more places that the flight along
+  // the shore looks down on. (The left half of the second pose's picture stays bare in front: the mud beside the
+  // headland is too uneven for feet that have to stand on it)
+  const BARE = [3.6, 2.7].map((d, k) => { const v = ERA.views[k], l = hypot(v[3] - v[0], v[5] - v[2]); return [v[0] + d * (v[3] - v[0]) / l, v[2] + d * (v[5] - v[2]) / l, 1.5]; });
+  const GATH = [...BARE, [-25.4, 6.3, 1.5], [-22, -0.6, 1.5]];
+  const bare = (x, z, r) => { for (const b of BARE) if (hypot(x - b[0], z - b[1]) < b[2] + r) return true; return false; };
   // the shadows of the stones that lie on mud (SHADE above): the larger ones only, 2,500 at most (the engine
   // sorts what is see-through in every frame). k: the vertex of the ground the stone was set down from, top: how
   // high it stands over the ground
@@ -274,7 +282,7 @@ function makeWorld(W) {
     const i0 = floor((x - r - 0.3) / HC), i1 = floor((x + r + 0.3) / HC), j0 = floor((z - r - 0.3) / HC), j1 = floor((z + r + 0.3) / HC);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
       const l = HASH.get(hkey(i, j));
-      if (l) for (let n = 0; n < l.length; n += 4) if (hypot(x - l[n], y - l[n + 1], z - l[n + 2]) < (r + l[n + 3]) * lap) return false;
+      if (l) for (let n = 0; n < l.length; n += 4) { const R = (r + l[n + 3]) * lap, dx = x - l[n], dz = z - l[n + 2]; if (dx < R && dx > -R && dz < R && dz > -R && hypot(dx, y - l[n + 1], dz) < R) return false; }
     }
     return true;
   };
@@ -291,7 +299,7 @@ function makeWorld(W) {
   };
   // the flight path keeps well over the reef, but nothing may stand up into it: a place is taken out if the path
   // passes less than 0.6 m over its top within 0.9 m
-  const underFly = (x, top, z) => { for (const p of W.flyPts) if (hypot(x - p[0], z - p[2]) < 0.9 && p[1] - top < 0.6 && p[1] - top > -3) return true; return false; };
+  const underFly = (x, top, z) => { for (const p of flyBy(x, z)) if (hypot(x - p[0], z - p[2]) < 0.9 && p[1] - top < 0.6 && p[1] - top > -3) return true; return false; };
   const count = {}, show = {};
   // one of every 5 m of reef is kept for the zoo: the largest of its kind there
   const seen = (f, x, y, z, sc) => {
@@ -427,6 +435,7 @@ function makeWorld(W) {
   rseed(5);
   const CRF = CR_D.map((d, v) => ({ id: 'crinoid', K: CRIN[v], r: 0.03, h: d[0] }));
   const CRS = { id: 'stump', K: CRIN_DEAD[0], r: 0.03, h: 0.1, dead: 1 };
+  const lilies = [];
   for (let k = 0; k < T.wp.length; k += 3) {
     const vx = T.wp[k], vy = T.wp[k + 1], vz = T.wp[k + 2], nx = T.wn[k], ny = T.wn[k + 1], nz = T.wn[k + 2];
     const q = vx - sgReefX(vz);
@@ -442,11 +451,12 @@ function makeWorld(W) {
       const x = g[0], y = g[1], z = g[2];
       if (!freeAt(x, y, z, 0.035, 1) || nearPose(x, z, 1) || underFly(x, y + f.h * sc, z)) continue;
       const Q = standQ(nx, ny, nz, 0.12, FLOWA + rr(-0.45, 0.45));
-      const low = seaLow(x, y + f.h * sc, z) || bare(x, z, r);
+      const low = seaLow(x, y + f.h * sc, z) || bare(x, z, f.r);
       (low ? NIL : f.K.at[cellOf(x, z, f.K.cells)]).push(x, y - 0.004, z, sc, Q[0], Q[1], Q[2], Q[3], 5, rnd(), 8, f.dead ? 0 : -0.9 * rr(0.8, 1.2));
       takeAt(x, y, z, 0.035);
       if (low) continue;
       fix(f.K.at[cellOf(x, z, f.K.cells)], y, 0.03);
+      lilies.push(x, y, z, f.dead || 0);
       count[f.id] = (count[f.id] || 0) + 1;
       seen(f, x, y, z, sc);
     }
@@ -467,27 +477,47 @@ function makeWorld(W) {
     }
     G.pack();
   }
+  // --- the loose discs of dead sea lilies (rule L10), thinner than the living: on the ground among them, one patch
+  // to a sea lily and two to a stump, up to half a metre from it. Each lies in the plane of the ground as it is
+  // drawn there, and nowhere on a steep place or in something that stands
+  {
+    rseed(9);
+    const on = (x, y, z) => { const d = W.hitDrawn(x, y + 0.25, z, 0, -1, 0, 0.6); return d < 0 ? NaN : y + 0.25 - d; };
+    // (up to four tries for each, because most of the ground near the reef is taken)
+    for (let k = 0; k < lilies.length; k += 4) for (let j = lilies[k + 3], t = 0; j >= 0 && t < 4 + 4 * lilies[k + 3]; t++) {
+      const an = rr(0, TAU), q = 0.07 + 0.45 * rnd(), yaw = rr(0, TAU), v = rnd(), sc = rr(0.85, 1.2), sd = rnd();
+      const x = lilies[k] + cos(an) * q, z = lilies[k + 2] + sin(an) * q, y = on(x, lilies[k + 1], z), e = 0.025, sx = (on(x + e, y, z) - on(x - e, y, z)) / (2 * e), sz = (on(x, y, z + e) - on(x, y, z - e)) / (2 * e);
+      if (!(sx * sx + sz * sz < 0.4) || !freeAt(x, y, z, 0.045, 1) || nearPose(x, z, 0.3)) continue;
+      const l = hypot(sx, 1, sz), Q = standQ(-sx / l, 1 / l, -sz / l, 1, yaw);
+      CRIN_LOOSE[v < 0.5 ? 0 : v < 0.8 ? 1 : 2].at[cellOf(x, z, 8)].push(x, y, z, sc, Q[0], Q[1], Q[2], Q[3], 5, sd, 8, 0);
+      takeAt(x, y, z, 0.024); count.loose = (count.loose || 0) + 1; j--;
+    }
+  }
   SHADE.data = new Float32Array(shades);
   // --- ground map (512 x 512 over the world): red how firmly a stone stands on this patch of ground (the foot field),
-  // green how much of the rock the reef builders cover, and alpha how much of the floor is rock, all for look.js; blue the share of lagoon water at the place (the
-  // second water of water.js: all of it 5 m inside the middle of the reef ridge, none 5 m outside, as ERA.tick
-  // says it for the camera), which the engine reads for the haze and the light of everything it draws
+  // green how much of the rock the reef builders cover, and alpha how much of the floor is rock, all for look.js;
+  // blue the share of lagoon water at the place (the second water of water.js: all of it 5 m inside the middle of the
+  // reef ridge, none 5 m outside, as ERA.tick says it for the camera), which the engine reads for the haze and the
+  // light of everything it draws
   for (let j = 0; j < 512; j++) for (let i = 0; i < 512; i++) {
-    const x = (i + 0.5) / 512 * 384 - 192, z = (j + 0.5) / 512 * 384 - 192, o = (i + 512 * j) * 4;
-    W.gm[o] = min(255, FOOT[i + 512 * j] * 255); W.gm[o + 1] = 255 * reefCover(x, sgFloor(x, z), z) * thin(x, z); W.gm[o + 2] = 255 * sstep(5, -5, x - sgReefX(z));
+    const x = (i + 0.5) / 512 * 384 - 192, z = (j + 0.5) / 512 * 384 - 192, o = (i + 512 * j) * 4, th = thin(x, z);
+    W.gm[o] = min(255, FOOT[i + 512 * j] * 255); W.gm[o + 1] = th > 0 ? 255 * reefCover(x, sgFloor(x, z), z) * th : 0; W.gm[o + 2] = 255 * sstep(5, -5, x - sgReefX(z));
     W.gm[o + 3] = sgRock(x, z) * 255;
   }
-  // --- Phlebolepis: ten shoals. Three on each of the two rounds in the lagoon, two on each of the two rounds that
-  // lead out through a channel and back in through the next, spread along their path; a path has one pace, so
-  // its shoals keep their distance. The seed of a shoal says how many fish it has (100 to 250) and how large it
-  // is (phSize). A fish is 5.8 to 7.4 cm long (the specimens of Wilson and Märss 2012 measure 6.2 to 7.2 cm);
-  // its length is moved by up to a third of a percent, to where it beats a whole number of 64ths of a beat a
-  // second in the mean (phMove: so the shader and the zoo count the same beats). Paces are estimates
+  // --- Phlebolepis: twenty shoals (step 7b; before, ten). Five on the northern round in the lagoon, which leads past
+  // the first two test poses, four on the southern one, six on the rounds that lead out through a channel and back in
+  // through the next, and five before the front of the reef, spread along their path; a path has one pace, so its
+  // shoals keep their distance. The seed of a shoal says how many fish it has (60 to 300) and how large it is
+  // (phSize), and when some of them break off (phPart). A fish is 5.8 to 7.4 cm long (the specimens of Wilson and
+  // Märss 2012 measure 6.2 to 7.2 cm); its length is moved by up to a third of a percent, to where it beats a whole
+  // number of 64ths of a beat a second in the mean (phMove: so the shader and the zoo count the same beats). Paces
+  // are estimates
   rseed(730);
   const phlebs = [], phlebZoo = [];
-  for (const [wi, part, pace] of [[0, 0.10, 0.27], [0, 0.44, 0.27], [0, 0.77, 0.27], [1, 0.05, 0.26], [1, 0.39, 0.26], [1, 0.72, 0.26], [2, 0.20, 0.28], [2, 0.70, 0.28], [3, 0.15, 0.25], [3, 0.65, 0.25]]) {
+  for (const [wi, part, pace] of [[0, 0.14, 0.27], [0, 0.39, 0.27], [0, 0.64, 0.27], [0, 0.89, 0.27], [1, 0.045, 0.26], [1, 0.375, 0.26], [1, 0.715, 0.26], [2, 0.20, 0.28], [2, 0.70, 0.28], [3, 0.15, 0.25],
+    [0, 0.01, 0.27], [1, 0.545, 0.26], [3, 0.65, 0.25], [4, 0.04, 0.28], [4, 0.23, 0.28], [4, 0.44, 0.28], [4, 0.62, 0.28], [4, 0.83, 0.28], [5, 0.10, 0.27], [5, 0.60, 0.27]]) {
     const w = SEA_WAYS.phlebolepis[wi], sd = Math.fround(rnd()), v0 = seaPace(w, pace), at = seaOnPoint(w, part);
-    phSchool(sd, v0); const vm = GK[51], n = round(100 + 150 * seaH(sd, 21.3));
+    phSchool(sd, v0); const vm = GK[51], n = round(60 + 240 * seaH(sd, 21.3));
     PH_AT.push(phlebs.length / 8); phlebZoo.push(...at, 0, v0, 0.07, sd);
     for (let j = 0; j < n; j++) { const s = rnd(), size = rr(0.058, 0.074); phlebs.push(...at, s, v0, vm * 64 / (1.4 * round(vm * 64 / (1.4 * size))), sd); }
   }
@@ -498,27 +528,36 @@ function makeWorld(W) {
     PH_PL[j * 3] = xi; PH_PL[j * 3 + 1] = q * cos(az); PH_PL[j * 3 + 2] = q * sin(az);
   }
   zooMove('phlebolepis', new Float32Array(phlebZoo), zooPhlebolepis, 4, 2);
-  // --- the straight-shelled cephalopods: 60 on the four rounds of SEA_WAYS.orthocone, about a third of them
-  // alone, the others in loose groups of two to five that are spread over 1.2 to 2.6 m of their path to each
-  // side. A round has one pace (0.20 to 0.24 m/s, estimates), so its groups keep their distance. The size is
-  // that of the mesh, whose shell is 0.55 of it: shells of 0.2 to 0.4 m on the two rounds through the channels,
-  // where the path is a metre over the bed, and of up to 0.6 m outside the reef; most are small
+  // --- the straight-shelled cephalopods: 200 on the seven rounds of SEA_WAYS.orthocone, one group in three a
+  // single animal, the others two to five in a loose row. A round has one pace (0.20 to 0.24 m/s, estimates), so
+  // its animals keep their distance and no two can meet. The size is that of the mesh, whose shell is 0.55 of it:
+  // shells of 0.2 to 0.4 m on the rounds through the channels and over the lagoon, where the path is a metre and a
+  // little more over the ground, and of up to 0.6 m outside the reef; most are small
   rseed(740);
   // (its seed says how often an animal jets, and no two do it at the same rate: one seed to each rank, in an
   // order of chance. orSeed and orJet in swimmers_orthocone.js)
   const orthos = [], ranks = Array.from({ length: OR_N }, (_, k) => k);
   for (let k = OR_N - 1; k > 0; k--) { const j = floor(rnd() * (k + 1)), q = ranks[k]; ranks[k] = ranks[j]; ranks[j] = q; }
-  for (const [wi, n, pace, s0, s1] of [[0, 16, 0.20, 0.36, 0.73], [1, 12, 0.21, 0.36, 0.73], [2, 18, 0.24, 0.40, 1.09], [3, 14, 0.22, 0.45, 1.09]]) {
-    const w = SEA_WAYS.orthocone[wi], v0 = seaPace(w, pace);
-    // (alone or in loose groups of 2 to 5. The groups are set round the path at even distances, each moved by up
-    // to a fifth of that; the animals of a group swim one behind the other, with 0.25 to 0.8 m of water from the
-    // arms of one to the shell tip of the next (its place is its shell tip, and it is as long as its size): all on a round keep the same pace, so no two can meet)
-    const G = []; for (let k = 0; k < n;) { const g = min(n - k, rnd() < 0.35 ? 1 : 2 + floor(rnd() * 4)); G.push(g); k += g; }
-    G.forEach((g, gi) => {
-      const at = seaOnPoint(w, (gi + 0.5 + rr(-0.2, 0.2)) / G.length), sz = [], off = [];
-      for (let j = 0; j < g; j++) { const q = rnd(); sz.push(s0 + (s1 - s0) * q * q); off.push(j ? off[j - 1] - sz[j - 1] - rr(0.25, 0.8) : 0); }
-      for (let j = 0; j < g; j++) orthos.push(...at, orSeed(ranks[orthos.length >> 3], floor(rnd() * 7)), v0, sz[j], off[j] - off[g - 1] / 2);
-    });
+  for (const [wi, n, pace, s0, s1, part] of [[0, 28, 0.20, 0.36, 0.73, 0.106], [1, 24, 0.21, 0.36, 0.73, 0.199], [2, 44, 0.24, 0.40, 1.09, 0.901], [3, 26, 0.22, 0.45, 1.09, 0],
+    [4, 30, 0.20, 0.36, 0.73, 0.3], [5, 18, 0.20, 0.36, 0.73, 0.1], [6, 30, 0.21, 0.36, 0.73, 0.4]]) {
+    const w = SEA_WAYS.orthocone[wi], v0 = seaPace(w, pace), G = [], L = w.n * w.h; let free = L, all = 0;
+    // (the groups: sz the sizes of its animals, off how far each is behind the first. They swim one behind the
+    // other, with 0.5 to 1.9 m of water, mostly little, from the arms of one to the shell tip of the next: the
+    // place of an animal is its shell tip, and it is as long as its size)
+    for (let k = 0; k < n;) {
+      const g = min(n - k, rnd() < 0.35 ? 1 : 2 + floor(rnd() * 4)), sz = [], off = []; k += g;
+      for (let j = 0; j < g; j++) { const q = rnd(), e = rnd(); sz.push(s0 + (s1 - s0) * q * q); off.push(j ? off[j - 1] + sz[j - 1] + 0.5 + 1.4 * e * e : 0); }
+      G.push({ sz, off, len: off[g - 1] + sz[g - 1], gap: 0.3 + 1.4 * rnd() }); free -= off[g - 1] + sz[g - 1]; all += G[G.length - 1].gap;
+    }
+    // (the water between the groups is shared out unevenly: at even distances they came by like a convoy. part:
+    // how far round the first group begins, so that some are before the test poses 1, 3, 4 and 5 in the first
+    // minute)
+    let d = part * L;
+    for (const g of G) {
+      d += g.len;
+      g.sz.forEach((size, j) => { const m = d - g.off[j], p = floor(m / w.h); orthos.push(w.o, w.n, w.h, p % w.n, orSeed(ranks[orthos.length >> 3], floor(rnd() * 7)), v0, size, m - p * w.h); });
+      d += free * g.gap / all;
+    }
   }
   ORTHO.data = new Float32Array(orthos);
   zooMove('orthocone', ORTHO.data, zooOrthocone, 4);
@@ -528,25 +567,34 @@ function makeWorld(W) {
   // rank, which says how often it beats its paddles and how often it lunges (erBeat, erSlot): no two the same
   rseed(750);
   const erets = [];
-  [[0, 0.15, 0.44, 0.86], [1, 0.55, 0.48, 0.90], [2, 0.30, 0.46, 0.78], [3, 0.80, 0.42, 0.83], [4, 0.40, 0.52, 0.72]].forEach(([wi, part, pace, size], k) => {
+  [[0, 0.15, 0.44, 0.86], [1, 0.55, 0.48, 0.90], [2, 0.30, 0.46, 0.78], [3, 0.80, 0.42, 0.83], [4, 0.40, 0.52, 0.72], [5, 0.20, 0.45, 0.80], [6, 0.65, 0.47, 0.75]].forEach(([wi, part, pace, size], k) => {
     const w = SEA_WAYS.erettopterus[wi];
     erets.push(...seaOnPoint(w, part), Math.fround(rnd()), seaPace(w, pace), size, k);
   });
   ERET.data = new Float32Array(erets);
   zooMove('erettopterus', ERET.data, zooErettopterus, 6);
   // --- the sea scorpions of the mud and their shed skins (makeEurypterus in walkers_eurypterus.js): on mud that
-  // no stone lies on, a metre and more from the test poses and from the flight path
+  // no stone lies on, half a metre and more from the test poses
   rseed(760);
   {
-    // (the first test pose looks at a gathering, on the bare patch before it: BARE above)
-    const eu = makeEurypterus(thin, (x, z, r) => feetFree(x, z, r) && !nearPose(x, z, r + 0.5) && !lowFly(x, z, r + 0.5), BARE,
-      (x, z) => { const y = sgFloor(x, z) + 0.4, d = W.hitDrawn(x, y, z, 0, -1, 0, 0.8); return d < 0 ? NaN : y - d; });
-    EURY.data = eu.data; EURY_SHADOW.data = eu.data; EURY_PUFF.data = eu.data; EURY_HUSK.data = eu.husks; EURY_HUSK_SHADE.data = eu.husks;
-    let stray = 0; for (let k = 3; k < eu.data.length; k += 8) stray = max(stray, eu.data[k]);
-    zooMove('eurypterus', EURY.data, zooEurypterus, 3, 1, stray);
+    // (the first two test poses look at a gathering each, on the bare patches before them: GATH above)
+    const stand = (x, z, r) => feetFree(x, z, r) && !nearPose(x, z, r + 0.5);
+    // (how high the stones stand: in squares of a metre. A flight of sea scorpions leads over them)
+    const TOPS = new Map(); for (let o = 0; o < shades.length; o += 8) { const k = floor(shades[o]) * 4096 + floor(shades[o + 2]); if (!TOPS.has(k)) TOPS.set(k, []); TOPS.get(k).push(shades[o], shades[o + 2], shades[o + 3], shades[o + 6]); }
+    const tall = (x, z, r) => { let h = 0; for (let e = -1; e < 2; e++) for (let n = -1; n < 2; n++) { const l = TOPS.get((floor(x) + e) * 4096 + floor(z) + n); if (l) for (let q = 0; q < l.length; q += 4) if (l[q + 3] > h && hypot(x - l[q], z - l[q + 1]) < r + l[q + 2]) h = l[q + 3]; } return h; };
+    // (what else is in the water over the mud, every metre or so along its way: the shoals, the orthocones, the hunters;
+    // the flight path and the test poses)
+    const air = [], water = (x, y, z, w, h, n) => { if (x < 4 && sgRock(x, z) <= 0.5) air.push([x, z, y - sgFloor(x, z), w, h, n]); };
+    for (const [id, w, h] of [['phlebolepis', 0.5, 0.40], ['orthocone', 0.3, 0.35], ['erettopterus', 0.3, 0.25]]) for (const p of SEA_WAYS[id]) for (let u = 0; u < p.n; u += 1.2 / p.h) { SK[9] = u; seaAt(p.o, p.n); water(SK[0], SK[1], SK[2], w, h, id === 'phlebolepis' ? 0.5 : 1); }
+    for (let k = 0; k < W.flyPts.length; k += 3) water(...W.flyPts[k], 0.2, 0.3, 1);
+    for (const v of W.views) water(v[0], v[1], v[2], 0.4, 0.35, 8);
+    const eu = makeEurypterus({ thin, ok: (x, z, r) => !nearPose(x, z, r + 0.5), stones: FEET, tall, air, views: GATH, real: (x, z) => { const y = sgFloor(x, z) + 0.4, d = W.hitDrawn(x, y, z, 0, -1, 0, 0.8); return d < 0 ? NaN : y - d; } });
+    EURY.data = eu.data; EURY_SHADOW.data = eu.data; EURY_PUFF.data = eu.data.slice(0, eu.flyers * 8); EURY_HUSK_SHADE.data = new Float32Array(eu.husks.flat());
+    EURY_HUSK.forEach((K, v) => { K.data = new Float32Array(eu.husks.filter((h) => h[5] % 8 === v).flat()); });
+    zooMove('eurypterus', EURY.data, zooEurypterus, 3, 1, euPlace);
     // --- the armoured fish among them (swimmers_tremataspis.js says where)
-    const tm = makeTremataspis(eu, (x, z, r) => feetFree(x, z, r) && !nearPose(x, z, r + 0.5) && !lowFly(x, z, r + 0.5), feetFree, thin, BARE);
-    TREMA.data = tm.data; TREMA_SHADOW.data = tm.data; TREMA_PUFF.data = tm.diggers;
+    const tm = makeTremataspis(eu, stand, feetFree, thin, GATH);
+    TREMA.data = tm.data; TREMA_SHADOW.data = tm.data; TREMA_MOUND.data = tm.diggers; TREMA_HEAP.data = tm.diggers; TREMA_PUFF.data = tm.diggers;
     let stray2 = 0; for (let k = 3; k < tm.data.length; k += 8) stray2 = max(stray2, tm.data[k]);
     zooMove('tremataspis', TREMA.data, zooTremataspis, 2, 1, stray2);
   }

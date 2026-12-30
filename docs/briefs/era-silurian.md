@@ -39,7 +39,7 @@ mud kept sea scorpions and whole shoals of small fish.
 | Special feature | Where the player meets it |
 |---|---|
 | Life recovers after the great dying at the end of the Ordovician | the full reef; the menu text |
-| The first great reefs built by corals and sponges | the reef belt: chain corals, honeycomb corals, stromatoporoids |
+| Great reefs built by corals and sponges | the reef belt: chain corals, honeycomb corals, stromatoporoids |
 | The great age of the sea scorpions | Eurypterus in numbers, the large Erettopterus |
 | Fish in armour, most still without jaws | Tremataspis, the shoals of Phlebolepis |
 | Jaws appear: the first fish that can bite | the menu text; the card of Tremataspis |
@@ -92,12 +92,12 @@ of `scale.md`.
 |---|---|---|---|---|---|
 | `eurypterus` | the sea scorpion Eurypterus | 0.13 to 0.23 | a flat head shield with two eyes, a body of twelve segments that narrows to a tail spike, walking legs, one pair of legs widened into paddles | rows with the paddles, walks on the mud | about 80, in the lagoon |
 | `erettopterus` | the large sea scorpion Erettopterus | about 0.9 | larger and slimmer, with two long arms ending in toothed claws, short paddles, big eyes at the front corners of the head, a tail that ends in a flat two-lobed fin | swims in the open water of the channels | 4 |
-| `tremataspis` | the armoured fish Tremataspis | about 0.1, of which the shield 0.035 | a smooth, oval shield of bone over the head, two eyes close together on top, a scaly tail, no jaws, no paired fins | wriggles along the floor, rests on the mud | about 50 |
+| `tremataspis` | the armoured fish Tremataspis | about 0.1, of which the shield 0.035 to 0.04 | a smooth, oval shield of bone over the head, two eyes close together on top, a scaly tail, no jaws, no paired fins | wriggles along the floor, rests on the mud | about 50 |
 | `phlebolepis` | the scale fish Phlebolepis | about 0.07 | a small flat-headed fish, covered all over in tiny scales, with a forked tail | swims in dense shoals | 3 shoals of about 200 |
-| `halysites` | chain coral | colonies 0.2 to 0.5 | upright tubes joined side by side into walls; from above a net of chains | small polyps | hundreds, on the reef |
+| `halysites` | chain coral | colonies 0.06 to 0.105 | upright tubes joined side by side into walls; from above a net of chains | small polyps | hundreds, on the reef |
 | `favosites` | honeycomb coral | 0.1 to 0.25 | domes and lumps whose surface is a honeycomb | small polyps | hundreds, on the reef |
 | `stromatoporoid` | stromatoporoids | 0.1 to 0.3 across | layered domes and thick crusts with a knobbly surface | none | the body of the reef |
-| `crinoid` | sea lilies | 0.3 to 0.8 high | a stalk with a crown of feathery arms | sway | meadows on the fore reef |
+| `crinoid` | sea lilies | 0.3 to 0.55 high (an estimate) | a stalk with a crown of feathery arms | sway | meadows on the fore reef |
 | `orthocone` | straight-shelled cephalopods | 0.2 to 0.6 | a straight cone with a head and arms at the wide end | swim in the channels and outside | about 20 |
 | `shore` | the first green shore | plants a few centimetres high, no `size` | seen through the surface and at the waterline: thin, leafless, forked stems with a small knob at each tip, in low patches on bare ground | sway in the wind | the land side of the lagoon, as a backdrop |
 
@@ -175,26 +175,27 @@ plastic and as cartoon. What made the difference:
 
 ## Texts
 
-For the zoo file of this era. Put the source links next to each entry as comments once the facts are checked (see
-`era-common.md`, "Facts and sources").
+For the zoo file of this era. All of them were checked against a source by 2026-12-29 (step 7 of the plan); these are
+the texts as they are in `source/eras/silurian/zoo.js`, where the sources stand above each entry and what was changed.
+The shore comes with step 8 (its facts are checked too, see "Sources").
 
 ```js
 // Zoo texts of the Silurian. name, sub and text are shown as they are, facts are [label, value] rows.
 const ZOO = {
   eurypterus: {
     name: 'Sea scorpion', sub: 'Eurypterus tetragonophthalmus · the best known of all', size: 0.23,
-    facts: [['Length', '13 to 23 cm'], ['Swims with', 'two legs shaped like paddles'], ['Share of all sea scorpion fossils', 'more than 95 %']],
-    text: 'Not a scorpion, but a relative of scorpions, spiders and horseshoe crabs. It walked on the mud and rowed through the water with a pair of legs shaped like paddles. No sea scorpion is known better: more than 95 of every 100 sea scorpion fossils ever found belong to this one genus.',
+    facts: [['Length', '13 to 23 cm'], ['Swims with', 'two legs shaped like paddles'], ['Of all sea scorpion fossils', 'probably over 95 %']],
+    text: 'Not a scorpion, but a relative of scorpions, spiders and horseshoe crabs. It walked on the mud and rowed through the water with a pair of legs shaped like paddles. No sea scorpion is known better: probably more than 95 of every 100 sea scorpion fossils ever found belong to this one genus.',
   },
   erettopterus: {
     name: 'Giant sea scorpion', sub: 'Erettopterus · a hunter with claws', size: 0.9,
     facts: [['Length', 'about 90 cm'], ['Catches prey with', 'two long clawed arms'], ['Largest relatives', 'more than 2 m']],
-    text: 'The large hunter of this lagoon. Its relatives are the largest arthropods that ever lived: some of them grew longer than a man. It caught its prey with a pair of long arms that end in toothed claws, and steered with a flat tail. Its large eyes look forward.',
+    text: 'The large hunter of this lagoon. Its relatives are the largest arthropods that ever lived: some of them grew longer than a man. It caught its prey with a pair of long arms that end in toothed claws, and steered with a flat tail. Its large eyes sit at the front corners of its head.',
   },
   tremataspis: {
     name: 'Tremataspis', sub: 'Tremataspis · a fish in a shield of bone', size: 0.1,
-    facts: [['Length', 'about 10 cm'], ['Head shield', 'about 3.5 cm'], ['Jaws', 'none']],
-    text: 'A fish with its head in a box of bone, eyes on top, mouth below, and no jaws: it could only suck up what lay on the mud. Elsewhere in this sea, its cousins are trying something new. In the Silurian the first fish with jaws appear, and with them the first bite.',
+    facts: [['Length', 'about 10 cm'], ['Head shield', '3.5 to 4 cm'], ['Jaws', 'none']],
+    text: 'A fish with its head in a box of bone, eyes on top, mouth below, and no jaws. It probably fed on what lay in the mud, and it may have dug itself in. Elsewhere other fish already had jaws: the oldest of them found whole are from the Silurian.',
   },
   phlebolepis: {
     name: 'Phlebolepis', sub: 'Phlebolepis elegans · a small fish without jaws', size: 0.07,
@@ -202,29 +203,29 @@ const ZOO = {
     text: 'Fish this old are usually found as loose scales. Here a whole shoal was found together. It was caught at low tide in a hollow of this lagoon, where the warm, still water ran out of oxygen. Fine lime mud covered the fish before they fell apart.',
   },
   halysites: {
-    name: 'Chain coral', sub: 'Halysites · a tabulate coral', size: 0.5,
-    facts: [['Colony', '20 to 50 cm'], ['Seen from above', 'like a chain'], ['Its group', 'died out 252 million years ago']],
-    text: 'Each link of the chain is a tube, and in each tube sat one small polyp. Together with honeycomb corals and stromatoporoids they build the first great reefs made by animals. None of the three will see the age of the dinosaurs: their groups die out before it.',
+    name: 'Chain coral', sub: 'Halysites senior · a tabulate coral', size: 0.105,
+    facts: [['Colony', 'up to about 10 cm'], ['Seen from above', 'like a chain'], ['Each link', 'a tube about 2 mm long']],
+    text: 'Each link of the chain is a tube, and in each tube sat one small polyp. The chains wind and meet, and lime mud settles in the spaces between them. Many of these corals grew on top of stromatoporoids. Together with them and the honeycomb corals they build this reef.',
   },
   favosites: {
-    name: 'Honeycomb coral', sub: 'Favosites · a tabulate coral', size: 0.25,
-    facts: [['Colony', 'up to about 25 cm'], ['Each cell', 'a few millimetres wide'], ['Lived', 'for more than 150 million years']],
-    text: 'Tubes with six sides, packed without a gap: bees build like this, and so did this coral, long before there were bees. Every cell held one polyp. Small holes in the walls joined each to its neighbours, so the whole colony could share what one of them caught.',
+    name: 'Honeycomb coral', sub: 'Favosites forbesi · a tabulate coral', size: 0.25,
+    facts: [['Colony', 'up to about 25 cm'], ['Each cell', '1 to 2 mm wide'], ['Lived', 'for more than 150 million years']],
+    text: 'Tubes packed side by side without a gap, like a honeycomb: bees build like this, and so did this coral, long before there were bees. Every cell held one polyp. Small holes in the walls joined each to its neighbours, so the whole colony could probably share what one of them caught.',
   },
   stromatoporoid: {
     name: 'Stromatoporoids', sub: 'sponges that build stone', size: 0.3,
-    facts: [['Width', 'domes up to about 30 cm'], ['What they are', 'sponges with a stony skeleton'], ['Role', 'the main builders of this reef']],
-    text: 'The knobbly domes that make up most of this reef are sponges. Unlike the soft sponges you know, they laid down a skeleton of stone, layer on layer, as stromatolites did before them. For 100 million years they were the most important reef builders of the seas.',
+    facts: [['Width', 'domes up to about 30 cm'], ['What they are', 'sponges with a stony skeleton'], ['The living animal', 'a film a few millimetres thick']],
+    text: 'The knobbly domes and crusts all over this reef are sponges. Unlike the soft sponges you know, they laid down a skeleton of stone, layer on layer, and lived only in a thin film on top of it. Storms rolled many of them over, and others grew on top of them.',
   },
   crinoid: {
-    name: 'Sea lilies', sub: 'animals, not flowers', size: 0.8,
-    facts: [['Height', '30 to 80 cm'], ['Relatives', 'starfish and sea urchins'], ['Stalk', 'a stack of small stone discs']],
+    name: 'Sea lilies', sub: 'Eucalyptocrinites · animals, not flowers', size: 0.55,
+    facts: [['Height', 'about 30 to 55 cm (an estimate)'], ['Relatives', 'starfish and sea urchins'], ['Stalk', 'a stack of small stone discs']],
     text: 'On the seaward side of the reef the current brings food, and the sea lilies stand in it with open arms. When one dies, its stalk falls apart into hundreds of small discs. In many places they piled up into thick beds of rock made of almost nothing else.',
   },
   orthocone: {
     name: 'Straight-shelled cephalopods', sub: 'relatives of squid and nautilus', size: 0.6,
-    facts: [['Shell', '20 to 60 cm'], ['Moved by', 'squirting water'], ['Inside the shell', 'chambers of gas']],
-    text: 'The giants of the Ordovician are gone, but their smaller relatives still hunt in every sea. The shell is a row of gas chambers that carries the animal. In polished slabs of Silurian limestone, cut for floors and stairs, their shells show as long, pale cones.',
+    facts: [['Shell', '20 to 60 cm (an estimate)'], ['Longest of the Silurian', 'almost 2 m'], ['Moved by', 'squirting water']],
+    text: 'A straight shell with a head and arms at its wide end: these are relatives of squid and nautilus. The shell is a row of chambers whose gas carries the animal, and a jet of water drives it along, the tip first. Soft parts are almost never preserved. One find of this age shows ten arms, two of them longer.',
   },
   shore: {
     name: 'The green shore', sub: 'the first plants with stems',
@@ -237,9 +238,9 @@ const ZOO = {
 The sentences for the title menu:
 
 > **Silurian · 443 to 420 million years ago.** After an ice age and a great dying, the seas fill again. Corals and
-> sponges build the first great reefs. Sea scorpions hunt in the lagoons, some of them longer than a man. Fish get
-> jaws. And at the edge of the water the first plants with stems turn the shore green. You dive about 425 million
-> years back, to a lagoon in what is now Estonia.
+> sponges build great reefs. Sea scorpions hunt in shallow water, some of them longer than a man. Fish with jaws
+> begin to spread. And on the shore stand the first plants with pipes for water in their stems. You dive about 425
+> million years back, to a lagoon in what is now Estonia.
 
 ## Sources
 
@@ -292,18 +293,54 @@ Quotations are word for word from the page named. Everything else in this brief 
   but no leaves or roots". Stem widths of 0.25 to 1.5 mm: Banks, "The early history of land plants" (scan at
   archive.org, biostor-165032).
 
-**Not checked yet** (from Claude's knowledge; check before the text ships, and put the source next to the entry):
+**Checked on 2026-12-28 and 2026-12-29** (steps 2 to 7 of the plan). This was the list "Not checked yet". What each page
+says word for word, and every figure a body was built from, is in `docs/research/silurian/<id>.md`:
 
-- The moment "about 425 million years ago". The sea scorpion beds, the fish bed, the coral bed of Katri and the
-  beds with Halysites are not the same age; the world puts them into one lagoon and one reef.
-- `eurypterus`: number of segments; how it swam.
-- `erettopterus`: where its eyes sit.
-- `tremataspis`: eyes on top, mouth below; first fish with jaws in the Silurian.
-- `phlebolepis`: scales all over, the shape of the tail (read Wilson and Märss 2012).
-- `halysites`: sizes and all facts of the card. `favosites`: width of a cell, the holes in the walls, "150 million
-  years". `stromatoporoid`: "100 million years". The extinction dates.
-- `crinoid`, `orthocone`: all sizes and facts; the limestone slabs.
-- `shore`: Cooksonia on this shore, its height, whether it was green, the first land animals.
+- **The moment.** Männik, Meidla and Hints 2026, "An updated correlation of the Silurian strata in Estonia"
+  (https://doi.org/10.3176/earth.2026.02): the fish bed of Himmiste is "of late Gorstian age". The Gorstian ended 425.0
+  million years ago, give or take 1.5 (International Chronostratigraphic Chart v2024/12). The common sea scorpion
+  (Rootsiküla beds) and the chain corals (Liiva, Wenlock) are older than that, the sea lilies of Kaugatuma younger. The
+  world puts them together; no card says that they lived at one moment.
+- `eurypterus`: twelve segments and "two broad paddle-like legs used for swimming" (Wikipedia, "Eurypterus"). It rowed:
+  Selden 1981 (abstract), on the species of Saaremaa, "by means of a rowing action of the posterior limb pair". Plotnick
+  1985 (abstract) has the other view, paddles as wings under water.
+- `erettopterus`: its eyes sit in the front margin of the carapace, large and oval (Wikipedia, "Erettopterus").
+- `tremataspis`: mouth on the underside, probably fed on what lay in the sediment (Wikipedia, "Osteostraci"); eyes on top
+  (Patten 1902, fig. 2); shield 35 to 40 mm (Robertson 1938, on the species of Himmiste). Fish with jaws: Zhu and others
+  2022 (https://www.nature.com/articles/s41586-022-05136-8, abstract), the oldest whole ones, early Silurian of China.
+- `phlebolepis`: Wilson and Märss 2012, read in full
+  (https://kirj.ee/public/Estonian_Journal_of_Earth_Sciences/2012/issue_4/earth-2012-4-261-276.pdf): about 7 cm, scales
+  all over, the tail as built.
+- `halysites`: Mõtus 2006 (https://kirj.ee/public/va_ge/geo-2006-1-2.pdf): four colonies of Halysites senior from Liiva on
+  Saaremaa, 6 to 10.5 cm wide and 2 to 6 cm high, tubes 1.8 to 2.2 mm long. The brief had 20 to 50 cm.
+- `favosites`: cells of 0.6 to 2.4 mm with four to seven sides and pores in the walls (Stel 1978); the genus lived for about
+  190 million years (Wikipedia, "Favosites"). The brief had "a few millimetres" and "tubes with six sides".
+- `crinoid`: the most common one of Estonia is Eucalyptocrinites, crowns of 22 to 60 mm
+  (https://www.app.pan.pl/archive/published/app57/app20100094.pdf). No whole stalk is known from here: the height is an
+  estimate, and the card says so.
+- `orthocone`: chambers with gas and a jet of water (Sam Noble Museum,
+  https://samnoblemuseum.ou.edu/common-fossils-of-oklahoma/invertebrate-fossils/cephalopods/); the longest straight shells of
+  the Silurian almost 2 m (Klug and others 2025, https://doi.org/10.1038/s41598-025-13940-1); ten arms, two of them long, on
+  a shell of the Ludlow of Bolivia (Mehl 1984, https://link.springer.com/article/10.1007/BF02986061, abstract). No measured
+  shell from Saaremaa was found: 20 to 60 cm is an estimate, and the card says so.
+- `shore` (for step 8): Cooksonia was "a few centimetres tall", from the Wenlock on, and holds the oldest plants known with
+  pipes for water in the stem (Wikipedia, "Cooksonia"). Whether its stems were green is open: Boyce 2008
+  (https://www.cambridge.org/core/journals/paleobiology/article/how-green-was-cooksonia-the-importance-of-size-in-understanding-the-early-evolution-of-physiology-in-the-vascular-plant-lineage/477AC4DD45CF71F21AEF21A6C8B2D2D0,
+  abstract) finds the thinnest too thin to feed themselves and only the thicker ones able to. The first animals on land:
+  a millipede of Scotland, 425 million years old
+  (https://www.jsg.utexas.edu/news/2020/05/worlds-oldest-bug-is-fossil-millipede-from-scotland/); two centipedes and a
+  spider-like trigonotarbid from Shropshire, a little younger (Jeram, Selden and Edwards 1990, Science 250, 658 to 661: seen
+  as a search result only). Nothing that was read names Cooksonia or any of these animals from Saaremaa.
+- The menu text: reef building "stopped nearly everywhere" at the end of the Ordovician, and in the middle of the Silurian
+  came "a remarkable reef expansion" (Copper 2017, "100 Million Years of Reef Prosperity and Collapse", abstract,
+  https://www.cambridge.org/core/journals/the-paleontological-society-papers/article/100-million-years-of-reef-prosperity-and-collapse-ordovician-to-devonian-interval/70029387785A50F94758C91DE4B13ED9);
+  so "the first great reefs" went out. Sea scorpions of over 2 m, fish with jaws and the first plants with pipes:
+  Wikipedia, "Pterygotidae", "Silurian" and "Cooksonia".
+
+**Left out of the cards,** because nothing that was read says it: when the chain corals died out; "for 100 million years the
+most important reef builders"; the comparison with stromatolites; the slabs of Silurian limestone with pale cones (the floor
+stone of the Baltic is Ordovician); "the giants of the Ordovician are gone"; that Tremataspis "could only suck up" its
+food, that the fish with jaws are its cousins, and "the first bite".
 
 ## Zoo reach to start with
 

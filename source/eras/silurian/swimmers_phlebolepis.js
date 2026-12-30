@@ -1,7 +1,7 @@
 // ============================================================================
 // silurian: Phlebolepis
 // ============================================================================
-// A thelodont: a small jawless fish, about 7 cm, covered all over in tiny scales, in shoals of 100 to 250. Its
+// A thelodont: a small jawless fish, about 7 cm, covered all over in tiny scales, in shoals of 60 to 300. Its
 // mesh, its shaders and what it does at a time (phMove, in WGSL and again in JavaScript). world.js lists it as a
 // kind and gives it its instances. What it shares with the other animals of this era is in swimmers.js.
 //
@@ -237,6 +237,22 @@ const PH_TAB = (() => {
   return { T: f(T, 4), B: f(B, 4), W: f(W, 4), G: f(G, 2) };
 })();
 const phV3 = (v) => 'vec3f(' + v.map((x) => +x.toFixed(4)).join(',') + ')';
+// Where a shoal lets a small group go (phPart): the straight legs of each path of SEA_WAYS.phlebolepis on which it has
+// room to the sides, the two longest of 13 m and more: [the point where the first begins, its metres, how many points
+// later the second begins, its metres]; 0 metres: no such leg. PH_LEG: the same by the number a path has in SEA_P.
+// PH_SL: how many metres of its way a fish takes at the least for each metre to the side
+const PH_SL = 5.5, PH_LEG = [];
+const PH_LEGS = SEA_WAYS.phlebolepis.map((w) => {
+  const n = 4 * w.n, R = [];
+  const free = (k) => { SK[9] = (k % n) / 4; seaAt(w.o, w.n); const l = hypot(SK[3], SK[5]); return SK[10] > 0.62 && abs(SK[3] * SK[8] - SK[5] * SK[6]) < 0.05 * l * l * l; };
+  let k0 = 0; while (k0 < n && free(k0)) k0++;
+  for (let k = k0, s = -1; k <= k0 + n; k++) { const f = k < k0 + n && free(k); if (f && s < 0) s = k; if (!f && s >= 0) { if ((k - s) / 4 * w.h >= 13) R.push([s, k - s]); s = -1; } }
+  R.sort((a, b) => b[1] - a[1]); const [a, b] = [R[0] || [0, 0], R[1] || [0, 0]], [p, q] = b[1] && b[0] < a[0] ? [b, a] : [a, b];
+  // (to a hundredth, as the shader has them)
+  return PH_LEG[w.o] = [(p[0] % n) / 4, p[1] / 4 * w.h, q[1] ? (q[0] - p[0]) / 4 : 9999, q[1] / 4 * w.h].map((v) => round(v * 100) / 100);
+});
+SEA_WAYS.phlebolepis.forEach((w, k) => { if (!PH_LEGS[k][1]) PH_LEG[w.o] = 0; });
+const PH_LEGW = PH_LEGS.map((L, k) => (L[1] ? `if (o == ${SEA_WAYS.phlebolepis[k].o}) { return vec4f(${L.map((v) => v.toFixed(2)).join()}); }` : '')).join('');
 const S_PHLEB = /*wgsl*/`
 // Instance: a = the path of its shoal (where it begins in SEA_P, how many points it has, the metres from one to
 // the next) and the point of it at which the middle of the shoal is at time 0. b.x = seed of the fish, b.y = pace
@@ -255,14 +271,42 @@ fn phBody(s: f32) -> vec4f {
 // What the shoal with the seed gs and the pace v0 is like: x how fast it swerves to a side (m/s), y the seconds a
 // turn takes, z its swerves a second (one swerve: out to one side and back, in 12 to 18 s), w the metres a fish
 // swims a second in the mean (the swerves make its way longer than the path). phSize: half its length, its width
-// and its height in metres, from 100 fish (1.2, 0.40, 0.28) to 250 (1.9, 0.55, 0.36): world.js takes the number
+// and its height in metres, from 60 fish (1.0, 0.34, 0.24) to 300 (2.1, 0.60, 0.40): world.js takes the number
 // of its fish from the same seed
 fn phSchool(gs: f32, v0: f32) -> vec4f {
   let w = v0 * (.24 + .07 * seaH(gs, 8.3)); let tq = .9 + .3 * seaH(gs, 4.7);
   let kz = (228. + floor(seaH(gs, 13.7) * 114.)) / 4096.;
   return vec4f(w, tq, kz, v0 + .5 * w * w / v0 * (1. - .8658 * tq * kz));
 }
-fn phSize(gs: f32) -> vec3f { let q = seaH(gs, 21.3); return vec3f(1.2 + .7 * q, .40 + .15 * q, .28 + .08 * q); }
+fn phSize(gs: f32) -> vec3f { let q = seaH(gs, 21.3); return vec3f(1. + 1.1 * q, .34 + .26 * q, .24 + .16 * q); }
+// The small groups (step 7b of docs/briefs/silurian-plan.md): on the straight legs of a path, where it has room, ten
+// to thirty fish that swim side by side leave the shoal, swim 0.9 to 1.2 m beside it and join it again. They do it by
+// the way and not by the clock, so none of them sets out where the shoal is about to turn or to go into a channel.
+// phLeg: the one or two such legs of a path (PH_LEGS below): the point where the first begins, its metres, how many
+// points later the second begins, its metres. Which fish: a slice of the shoal round xk, half as thick as hw (as shares
+// of half its length); four slices take turns, so that it can be counted how often a fish has gone along (phPartOf in
+// JavaScript). u, rn: where the fish is on its path and in which round. x: how far to the side it is, in metres, y: how
+// fast that changes, to a metre of its way; z: how many more beats of its tail that has taken (counted as b2 in phMove
+// is; a whole number on a leg, so that nothing jumps where the leg ends). kv: the turns of b2 to a metre of its way
+fn phLeg(o: i32) -> vec4f {
+${PH_LEGW}
+  return vec4f(0.);
+}
+fn phPart(gs: f32, o: i32, pn: f32, h: f32, u: vec2f, xi: f32, s: f32, kv: f32) -> vec3f {
+  let L = phLeg(o); if (L.y == 0.) { return vec3f(0.); }
+  let q0 = u.x - L.x; let bk = step(q0, -.00001); let q = q0 + bk * pn; let j = step(L.z, q);
+  let e0 = u.y - bk + 2. * j; let e = e0 - 4. * floor(e0 / 4.); let len = mix(L.y, L.w, j);
+  let xk = 1.6 * fract(seaH(gs, 51.7) + .618034 * e) - .8;
+  let hw = min((10. + 20. * fract(seaH(gs, 63.3) + .38 * e)) / (60. + 240. * seaH(gs, 21.3)), .3);
+  if (abs(xi - xk) > hw) { return vec3f(0.); }
+  let Lt = .5 * len - 1.25; let A = min(.5 + 1.2 * phSize(gs).y, Lt / ${PH_SL.toFixed(1)});
+  let x = (q - j * L.z) * h - .3 * seaH(s, 37.7); let u1 = x / Lt; let u2 = (x + .3 - len) / Lt + 1.;
+  let sg = select(-1., 1., fract(seaH(gs, 71.9) + .29 * e) > .5);
+  return vec3f(sg * A * (seaQ(u1) - seaQ(u2)), sg * A * (seaQ1(u1) - seaQ1(u2)) / Lt, .5 * round(1.428571 * A * A / Lt * kv) * (phW(u1) + phW(u2)));
+}
+// (how much of the longer way of a swerve to the side lies behind it, x of the time through it: the integral of
+// seaQ1 squared)
+fn phW(x0: f32) -> f32 { let x = sat(x0); let x4 = x * x * x * x; return 630. * x4 * x * (.2 + x * (x * (.8571429 + x * (x * .1111111 - .5)) - .6666667)); }
 // What one fish is doing at the time t: phMove here, and again in JavaScript below (change one, change the
 // other). It is kentMove of the Devonian as it is now (its swimmers_kentuckia.js), for a smaller fish in a
 // smaller and denser shoal, and with the room of the path. All numbers are estimates: nothing of how a thelodont
@@ -274,7 +318,8 @@ fn phSize(gs: f32) -> vec3f { let q = seaH(gs, 21.3); return vec3f(1.2 + .7 * q,
 // from one time to the next. The fish in front turns first and the last one 0.3 to 0.6 s later, so the turn runs
 // through the shoal as a wave. Each fish keeps a place in the shoal and wanders about it on three clocks of its
 // own, a fish at the edge three times as far as one in the middle. Every 7 to 15 s, in about every second cycle,
-// a fish darts ahead by 0.14 to 0.24 m and falls back. A fish that is ahead of its place is that much earlier on
+// a fish darts ahead by 0.14 to 0.24 m and falls back. On a straight leg of the path a small group leaves the shoal
+// and joins it again (phPart). A fish that is ahead of its place is that much earlier on
 // the course of the shoal.
 // The room of the path (the fourth number of its points, 1 in open water, down to 0.38 in a channel) draws all
 // of that together to the sides and up and down: the shoal narrows where the reef does, and a fish swims inwards
@@ -314,6 +359,9 @@ fn phMove(a: vec4f, b: vec4f, t: f32) -> PhMove {
   let brake = dOn * ss(.5, .8, tau) * (1. - ss(1.4, 2.4, tau));
   // ---- its own time on the course of the shoal: ahd, the metres it is ahead of its place, make it that much
   // earlier (dl seconds), and tr is how fast its time runs against the clock (below 1 while it falls back)
+  // (kh, half its beats a second in the mean, a whole number of 64ths: so it is the same number here and in the
+  // zoo, and seaTurns keeps it exact)
+  let kh = max(round(vm * 64. / (1.4 * sz)), 1.) / 64.;
   let ahd = wa + dd * xo; let dl = ahd / v0; let tr = 1. + (TAU * ka * .04 * E * cos(qa) + dd * xv) / v0;
   // ---- the pace of the shoal: sw how much faster than v0 (as a part of it), D the metres that has put it
   // ahead, st how much longer than in the mean it is
@@ -342,21 +390,18 @@ fn phMove(a: vec4f, b: vec4f, t: f32) -> PhMove {
   let pt = seaPathG(o, pn, a.z, v0, dr, a.w, D + xi * La + ahd, t);
   let Tp = normalize(pt.d) * dr; let N = normalize(cross(vec3f(0., 1., 0.), Tp)); let U = cross(Tp, N);
   let sd0 = Y + Lw * tp * rd * cos(az) + wps + ws + dj * xo; let up0 = Lv * tp * rd * sin(az) + wpv + wu;
-  let rm = pt.r.x;
-  m.p = pt.p + N * (rm * sd0) + U * (rm * up0);
+  let rm = pt.r.x; let pa = phPart(gs, o, pn, a.z, pt.u, xi, s, kh / vm);
+  m.p = pt.p + N * (rm * sd0 + pa.x) + U * (rm * up0);
   // ---- the way it heads: the way it moves (the course of the shoal at its own time, to the side and up and down
   // with its own wandering and its dart, and inwards or outwards as the room changes: rt, a second). It bends its
   // body into a turn of the course and leans into it
   let va0 = v0 * (1. + sw); let vs0 = rm * w * gq; let c2 = va0 * va0 + vs0 * vs0;
   let va = va0 * tr; let rt = pt.r.y * dr * va / a.z;
-  let vs = vs0 * tr + rm * (TAU * kd * .07 * E * cos(qs) + dj * xv) + rt * sd0; let vu = rm * TAU * kv * .06 * E * cos(qv) + rt * up0;
+  let vs = vs0 * tr + rm * (TAU * kd * .07 * E * cos(qs) + dj * xv) + rt * sd0 + pa.y * va; let vu = rm * TAU * kv * .06 * E * cos(qv) + rt * up0;
   m.T = normalize(Tp * va + N * vs + U * vu);
   m.kl = rm * w * gd * va0 / c2 * sz / sqrt(c2); m.rb = clamp(.5 * m.kl, -.3, .3); m.vr = sqrt(va * va + vs * vs) / v0;
-  // ---- the tail: kh, half its beats a second in the mean (a whole number of 64ths: so it is the same number
-  // here and in the zoo, and seaTurns keeps it exact). b2 counts two beats as one turn, for the flaps that move
-  // at half the beat
-  let kh = max(round(vm * 64. / (1.4 * sz)), 1.) / 64.;
-  let b2 = fract(seaTurns(t, kh, 64.) + (D + xi * (La - Z.x) + ahd * vm / v0 + .5 * w * w / v0 * dev - tp * rd * (Z.y * cos(az) * pt.w.x + Z.z * sin(az) * pt.w.y)) * kh / vm + seaH(s, 50.3));
+  // ---- the tail. b2 counts two beats as one turn, for the flaps that move at half the beat
+  let b2 = fract(seaTurns(t, kh, 64.) + (D + xi * (La - Z.x) + ahd * vm / v0 + .5 * w * w / v0 * dev - tp * rd * (Z.y * cos(az) * pt.w.x + Z.z * sin(az) * pt.w.y)) * kh / vm + pa.z + seaH(s, 50.3));
   m.bp = TAU * fract(2. * b2); m.amp = 1. + 1.2 * sprint; m.mo = 0.;
   m.fin = vec2f(.10 * sin(TAU * b2 + 3. * s) * (1. - sprint) - .30 * sprint + .35 * brake,
     sign(dj) * .35 * dOn * ss(0., .08, tau) * (1. - ss(.15, .40, tau)));
@@ -491,7 +536,33 @@ fn phMove(a: vec4f, b: vec4f, t: f32) -> PhMove {
 const phSchool = (gs, v0) => {
   const w = v0 * (0.24 + 0.07 * seaH(gs, 8.3)), tq = 0.9 + 0.3 * seaH(gs, 4.7), kz = (228 + seaHN(gs, 13.7, 114)) / 4096, q = seaH(gs, 21.3);
   GK[48] = w; GK[49] = tq; GK[50] = kz; GK[51] = v0 + 0.5 * w * w / v0 * (1 - 0.8658 * tq * kz);
-  GK[58] = 1.2 + 0.7 * q; GK[59] = 0.40 + 0.15 * q; GK[61] = 0.28 + 0.08 * q;
+  GK[58] = 1 + 1.1 * q; GK[59] = 0.34 + 0.26 * q; GK[61] = 0.24 + 0.16 * q;
+};
+const phW = (x) => { x = clamp(x, 0, 1); return 630 * x ** 5 * (0.2 + x * (x * (0.8571429 + x * (x * 0.1111111 - 0.5)) - 0.6666667)); };
+// phPart: the small group that a shoal lets go on the leg of its path it is on. a, i: one of its fish, u: a point of the
+// path (as seaAtG gives it). Into PB: 0 the slice's middle, 1 half its thickness, 2 its side, 3 how far it goes, 4 the
+// metres that takes, 5 the length of the leg, 6 the metres since its beginning, 7 the round, 8 which leg; 14 the clock of
+// the legs. phPartOf: a fish of it, on the leg found last: 9 how far to the side it is, 10 how fast that changes (to a
+// metre of its way), 11 its beats for that, 12 the same with all the legs before
+const PB = new Float64Array(16);
+const phSlice = (gs, e) => { const h = seaH(gs, 51.7) + 0.618034 * e, g = seaH(gs, 63.3) + 0.38 * e, w = (10 + 20 * (g - floor(g))) / (60 + 240 * seaH(gs, 21.3)); PB[0] = 1.6 * (h - floor(h)) - 0.8; PB[1] = w < 0.3 ? w : 0.3; };
+const phAside = (gs, len) => min(0.5 + 1.2 * (0.34 + 0.26 * seaH(gs, 21.3)), (0.5 * len - 1.25) / PH_SL), phExtra = (gs, len, kv) => { const A = phAside(gs, len); return round(1.428571 * A * A / (0.5 * len - 1.25) * kv); };
+const phPart = (a, i, u) => {
+  const L = PH_LEG[a[i]], gs = a[i + 7], pn = a[i + 1], q = (u - L[0]) / pn, zr = floor(q), x = (q - zr) * pn, j = x >= L[2] ? 1 : 0, e0 = zr + 2 * j, e = e0 - 4 * floor(e0 / 4), g = seaH(gs, 71.9) + 0.29 * e;
+  phSlice(gs, e); PB[2] = g - floor(g) > 0.5 ? 1 : -1; PB[5] = j ? L[3] : L[1]; PB[3] = phAside(gs, PB[5]); PB[4] = 0.5 * PB[5] - 1.25; PB[6] = (x - j * L[2]) * a[i + 2]; PB[7] = zr; PB[8] = j; PB[14] = 2 * zr + j + min(PB[6] / PB[5], 0.999);
+};
+const phPartOf = (gs, xi, s, kv) => {
+  const x = PB[6] - 0.3 * seaH(s, 37.7), u1 = x / PB[4], u2 = (x + 0.3 - PB[5]) / PB[4] + 1, on = abs(xi - PB[0]) <= PB[1] ? 1 : 0, A = on * PB[2] * PB[3];
+  PB[9] = A * (seaQ(u1) - seaQ(u2)); PB[10] = A * (seaQ1(u1) - seaQ1(u2)) / PB[4]; PB[11] = on * 0.5 * phExtra(gs, PB[5], kv) * (phW(u1) + phW(u2));
+};
+// (the beats of all the legs before this one, for the checks alone: L the legs of its path)
+const phPartAll = (gs, xi, L, kv) => {
+  let all = 0; const m0 = PB[0], m1 = PB[1];
+  for (let l = 0; l < 2; l++) {
+    const n = PB[7] + (l < PB[8] ? 1 : 0), B = L[2 * l + 1] ? phExtra(gs, L[2 * l + 1], kv) : 0, c = floor(n / 4);
+    for (let r = 0; r < 4; r++) { phSlice(gs, (r + 2 * l) % 4); if (abs(xi - PB[0]) <= PB[1]) all += B * (c + (r < n - 4 * c ? 1 : 0)); }
+  }
+  PB[0] = m0; PB[1] = m1; PB[12] = PB[11] + all;
 };
 const phMove = (a, i, mid) => {
   const t = GK[60], s = a[i + 4], gs = a[i + 7], sz = a[i + 6], pn = a[i + 1], hp = a[i + 2], v0 = abs(a[i + 5]), dr = a[i + 5] < 0 ? -1 : 1;
@@ -506,7 +577,7 @@ const phMove = (a, i, mid) => {
   const gax = sstep(0, 0.5, tau), gay = seaS1(0, 0.5, tau), gbx = sstep(1.2, 6.9, tau), gby = seaS1(1.2, 6.9, tau);
   const xo = gax * (1 - gbx), xv = gay * (1 - gbx) - gax * gby;
   const sprint = dOn * sstep(0, 0.12, tau) * (1 - sstep(0.45, 0.9, tau)), brake = dOn * sstep(0.5, 0.8, tau) * (1 - sstep(1.4, 2.4, tau));
-  const ahd = wa + dd * xo, dl = ahd / v0, tr = 1 + (TAU * ka * 0.04 * E * cos(TAU * ca) + dd * xv) / v0;
+  const kh = max(round(vm * 64 / (1.4 * sz)), 1) / 64, ahd = wa + dd * xo, dl = ahd / v0, tr = 1 + (TAU * ka * 0.04 * E * cos(TAU * ca) + dd * xv) / v0;
   const c1 = (t + dl) * 68 / 4096 + seaH(gs, 5.3), c2 = (t + dl) * 42 / 4096 + seaH(gs, 9.7), p1 = TAU * c1, p2 = TAU * c2;
   const sw = 0.11 * sin(p1) + 0.05 * sin(p2), st = 0.11 * sin(p1) + 0.15 * sin(p2), D = -v0 * (0.11 * cos(p1) / (TAU * 68 / 4096) + 0.05 * cos(p2) / (TAU * 42 / 4096));
   const zc = t * kz + seaH(gs, 2.9) + (dl - (0.3 + 0.3 * seaH(gs, 6.1)) * 0.5 * (1 - xi)) * kz, zk = floor(zc), zx = zc - zk;
@@ -517,30 +588,30 @@ const phMove = (a, i, mid) => {
   const La = Z0 * (1 + st), Lw = Z1 * (1 - 0.6 * st - 0.08 * bn), Lv = Z2 * (1 - 0.4 * st - 0.08 * bn);
   const e1 = t * 46 / 4096 + seaH(gs, 7.9), e2 = t * 74 / 4096 + seaH(gs, 3.1), e3 = t * 31 / 4096 + seaH(gs, 1.7);
   const wps = mid ? 0 : 0.17 * sin(2.1 * xi + TAU * e1) + 0.11 * sin(3.7 * xi - TAU * e2), wpv = mid ? 0 : 0.12 * sin(2.9 * xi + TAU * e3);
-  const pts = seaAtG(a, i, D + xi * La + ahd), rm = SK[10];
+  const pts = seaAtG(a, i, D + xi * La + ahd), rm = SK[10], Lg = PH_LEG[a[i]];
+  if (!mid && Lg) { phPart(a, i, pts); phPartOf(gs, xi, s, kh / vm); phPartAll(gs, xi, Lg, kh / vm); } else PB.fill(0);
   // (Tp along the path, N level and to its side, U up from the two)
   const tl = dr / sqrt(SK[3] * SK[3] + SK[4] * SK[4] + SK[5] * SK[5]), tx = SK[3] * tl, ty = SK[4] * tl, tz = SK[5] * tl, nl = sqrt(tx * tx + tz * tz), nx = tz / nl, nz = -tx / nl;   // (not hypot: it allocates)
   const ux = ty * nz, uy = tz * nx - tx * nz, uz = -ty * nx;
-  const sd0 = Y + Lw * tp * rd * cos(az) + wps + ws + dj * xo, up0 = Lv * tp * rd * sin(az) + wpv + wu, side = rm * sd0, up = rm * up0;
+  const sd0 = Y + Lw * tp * rd * cos(az) + wps + ws + dj * xo, up0 = Lv * tp * rd * sin(az) + wpv + wu, side = rm * sd0 + PB[9], up = rm * up0;
   GK[0] = SK[0] + nx * side + ux * up; GK[1] = SK[1] + uy * up; GK[2] = SK[2] + nz * side + uz * up;
   const va0 = v0 * (1 + sw), vs0 = rm * w * gq, q2 = va0 * va0 + vs0 * vs0;
   const va = va0 * tr, rt = SK[11] * dr * va / hp;
-  const vs = vs0 * tr + rm * (TAU * kd * 0.07 * E * cos(TAU * cs) + dj * xv) + rt * sd0, vu = rm * TAU * kv * 0.06 * E * cos(TAU * cv) + rt * up0;
+  const vs = vs0 * tr + rm * (TAU * kd * 0.07 * E * cos(TAU * cs) + dj * xv) + rt * sd0 + PB[10] * va, vu = rm * TAU * kv * 0.06 * E * cos(TAU * cv) + rt * up0;
   const hx = tx * va + nx * vs + ux * vu, hy = ty * va + uy * vu, hz = tz * va + nz * vs + uz * vu, hl = sqrt(hx * hx + hy * hy + hz * hz);
   GK[3] = hx / hl; GK[4] = hy / hl; GK[5] = hz / hl;
   GK[6] = rm * w * gd * va0 / q2 * sz / sqrt(q2); GK[13] = clamp(0.5 * GK[6], -0.3, 0.3); GK[7] = sqrt(va * va + vs * vs) / v0;
-  const kh = max(round(vm * 64 / (1.4 * sz)), 1) / 64;
-  const bc = t * kh + (D + xi * (La - Z0) + ahd * vm / v0 + 0.5 * w * w / v0 * dev - tp * rd * (Z1 * cos(az) * SK[12] + Z2 * sin(az) * SK[13])) * kh / vm + seaH(s, 50.3);
+  const bc = t * kh + (D + xi * (La - Z0) + ahd * vm / v0 + 0.5 * w * w / v0 * dev - tp * rd * (Z1 * cos(az) * SK[12] + Z2 * sin(az) * SK[13])) * kh / vm + PB[11] + seaH(s, 50.3);
   GK[8] = TAU * seaFr(2 * bc); GK[9] = 1 + 1.2 * sprint; GK[10] = 0;
   GK[11] = 0.10 * sin(TAU * bc + 3 * s) * (1 - sprint) - 0.30 * sprint + 0.35 * brake;
   GK[12] = (dj > 0 ? 1 : dj < 0 ? -1 : 0) * 0.35 * dOn * sstep(0, 0.08, tau) * (1 - sstep(0.15, 0.40, tau));
-  GK[14] = bc * vm / kh;
+  GK[14] = (bc + PB[12] - PB[11]) * vm / kh;
   GK[44] = tx; GK[45] = ty; GK[46] = tz; GK[47] = La; GK[52] = dOn && tau < 6.9 ? 1 : 0; GK[53] = (x1 > -1.8 && x1 < tq + 2.2) || (x2 > -1.8 && x2 < tq + 2.2) ? 1 : 0;
   GK[54] = Y; GK[55] = D; GK[56] = Lw; GK[57] = Lv;
   GK[16] = zc; GK[17] = (x1 >= -1.8) + (u1 >= 0) + (u1 >= 1) + (x1 >= tq + 2.2) + (x2 >= -1.8) + (u2 >= 0) + (u2 >= 1) + (x2 >= tq + 2.2);
   GK[18] = dc; GK[19] = (tau >= 0.08) + (tau >= 0.12) + (tau >= 0.15) + (tau >= 0.4) + (tau >= 0.45) + (tau >= 0.5) + (tau >= 0.8) + (tau >= 0.9) + (tau >= 1.2) + (tau >= 1.4) + (tau >= 2.4) + (tau >= 6.9);
   GK[20] = 2 * bc; GK[21] = bc; GK[22] = pts; GK[23] = pts / pn; GK[24] = t; GK[25] = ca; GK[26] = cs; GK[27] = cv;
-  GK[28] = c1; GK[29] = c2; GK[30] = e1; GK[31] = e2; GK[32] = e3;
+  GK[28] = c1; GK[29] = c2; GK[30] = e1; GK[31] = e2; GK[32] = e3; GK[33] = PB[14];
 };
 // Where the fish of a shoal begin in the kind's list (PH_AT, one number a shoal), and where each fish has its
 // place in its shoal (PH_PL: xi, and how far to the side and up, as a share of the shoal's width and height).
@@ -551,28 +622,30 @@ let PH_PL = null;
 // place in the shoal as the shoal is at this moment, without its own wandering and its dart, which move it by
 // less than half a metre. The shoal is worked out once a frame (the fish of a shoal follow each other in the
 // list), a fish costs one point of the path. Runs for every fish in every frame: allocates nothing
-const PW = new Float64Array(8);
+const PW = new Float64Array(16);
 const phWhere = (d, o) => {
   const t = F[TIME];
-  if (PW[0] !== d[o + 7] || PW[1] !== t) { GK[60] = t; phMove(d, o, 1); PW[0] = d[o + 7]; PW[1] = t; PW[2] = GK[54]; PW[3] = GK[55]; PW[4] = GK[47]; PW[5] = GK[56]; PW[6] = GK[57]; }
+  if (PW[0] !== d[o + 7] || PW[1] !== t) { GK[60] = t; phMove(d, o, 1); PW[0] = d[o + 7]; PW[1] = t; PW[2] = GK[54]; PW[3] = GK[55]; PW[4] = GK[47]; PW[5] = GK[56]; PW[6] = GK[57];
+    // (the small group that is beside the shoal: of the leg its middle is on, or comes to within 3 m)
+    PW[7] = 0; if (PH_LEG[d[o]]) { phPart(d, o, GK[22] + 3 / d[o + 2]); PW[7] = 1; PW[8] = GK[22] - (PB[6] - 3) / d[o + 2]; for (let q = 0; q < 6; q++) PW[9 + q] = PB[q]; } }
   const j = (o >> 3) * 3, pn = d[o + 1], h = d[o + 2], dr = d[o + 5] < 0 ? -1 : 1;
   const u = dr * (t * round(abs(d[o + 5]) / h * 4096) / 4096 + (PW[3] + PH_PL[j] * PW[4]) / h) + d[o + 3];
   SK[9] = u - pn * floor(u / pn); seaAt(d[o] | 0, pn | 0);
-  const tl = dr / sqrt(SK[3] * SK[3] + SK[5] * SK[5]), sd = SK[10] * (PW[2] + PW[5] * PH_PL[j + 1]);
+  const tl = dr / sqrt(SK[3] * SK[3] + SK[5] * SK[5]), sd = SK[10] * (PW[2] + PW[5] * PH_PL[j + 1]) + (PW[7] && abs(PH_PL[j] - PW[9]) <= PW[10] ? PW[11] * PW[12] * (seaQ((u - PW[8]) * h / PW[13]) - seaQ(((u - PW[8]) * h - PW[14]) / PW[13] + 1)) : 0);
   ZP[0] = SK[0] + SK[5] * tl * sd; ZP[1] = SK[1] + SK[10] * PW[6] * PH_PL[j + 2]; ZP[2] = SK[2] - SK[3] * tl * sd;
 };
 // For the checks. tools/motion.mjs (see there for what each part means): the fish it follows (every 41st), the
 // twin above, what the path and the beat are, what the pose is worth, and what the plan asks its paths to keep
 const phQa = {
   fn: 'phMove', list: () => seaPick(PHLEB.data, PHLEB.data.length / 8, 41), js: seaQaJs(phMove),
-  clocks: ['the cycle of the swerve ends', 'a swerve: its two turns begin and end, and the shoal bunches and opens', 'the cycle of the dart ends', 'a dart: its stages', 'a tail beat ends', 'two tail beats end (the flaps)', 'the next point of the path', 'a round of the path ends', 'a second of the scene time ends', 'a turn of its wandering ahead and back ends', 'a turn of its wandering to the sides ends', 'a turn of its wandering up and down ends', 'a turn of the slower swell of the pace ends', 'a turn of the quicker swell ends', 'a turn of the first wave in the outline ends', 'a turn of the second wave ends', 'a turn of the third wave ends'],
+  clocks: ['the cycle of the swerve ends', 'a swerve: its two turns begin and end, and the shoal bunches and opens', 'the cycle of the dart ends', 'a dart: its stages', 'a tail beat ends', 'two tail beats end (the flaps)', 'the next point of the path', 'a round of the path ends', 'a second of the scene time ends', 'a turn of its wandering ahead and back ends', 'a turn of its wandering to the sides ends', 'a turn of its wandering up and down ends', 'a turn of the slower swell of the pace ends', 'a turn of the quicker swell ends', 'a turn of the first wave in the outline ends', 'a turn of the second wave ends', 'a turn of the third wave ends', 'a leg of the small groups begins'],
   // (is it doing nothing but cruise at the time of the last call of js: no dart)
   plain: () => GK[52] === 0,
   len: (a, i) => a[i + 1] * a[i + 2], round: (a, i) => a[i + 1] * a[i + 2] / abs(a[i + 5]), cruise: (a, i) => abs(a[i + 5]),
   stride: (a, i) => { phSchool(a[i + 7], abs(a[i + 5])); return 32 * GK[51] / max(round(GK[51] * 64 / (1.4 * a[i + 6])), 1); },
   // the tail tip swings 0.089 body lengths to a side and turns by 33 degrees; no jaw; a pectoral flap is 0.055 wide
   tail: 0.089, tailDeg: 33, jaw: 0, jawDeg: 0, fin: 0.055,
-  keep: { length: [50, 90], depth: [0.3, 9], far: 60, beat: 0.15 },
+  keep: { length: [40, 90], depth: [0.3, 11], far: 60, beat: 0.15 },
 };
 // tools/turntable.mjs --qa: the scene time, at or after t, from which the first fish of the shoal at i of the
 // zoo's list does nothing but cruise for 2 s (no dart, no turn of the shoal)

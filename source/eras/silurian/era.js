@@ -85,18 +85,19 @@ const ERA = {
   // what the loading bar says while the rock is made, its mesh, the scattering, the meshes and the first picture
   load: ['Raising the reef…', 'Letting the lime mud settle…', 'Breaking off reef stone…', 'Stirring the lagoon…', 'Letting the evening sun in…'],
   // the soundscape (engine/audio.js): quiet. A little rumble, the wash of the surface as lapping and surf (wash()
-  // below), a low drone. No bubbles, no chimes, no calls
-  sound: { vol: 0.72, rumble: 0.12, wash: 0.16, drone: [61.74, 92.5, 138.59, 185], bubbles: 0, chimes: 0, calls: 0 },
+  // below), a low drone of two notes that leaves the water room to be heard. No bubbles, no chimes, no calls
+  sound: { vol: 0.72, rumble: 0.08, wash: 0.36, drone: [61.74, 92.5], bubbles: 0, chimes: 0, calls: 0 },
   // How loud the wash is at this moment (the engine's audio.js asks ten times a second). In the lagoon small waves
-  // lap, one every three seconds. Towards the reef the surf takes over: it comes in with each wave of the swell
-  // that carries the water to and fro there (the clock of surfJ in water.js), loudest over the crest and in the
-  // channels, a murmur at the shore
+  // lap, one about every three seconds, each a swell of its own with quiet between; deep down one hears none of
+  // them. Towards the reef the surf takes over: it comes in with each wave of the swell that carries the water to
+  // and fro there (the clock of surfJ in water.js), loudest over the crest and in the channels, a murmur further
+  // off, nothing at the shore
   wash() {
     const z = F[CZ], t = F[TIME], q = F[CX] - sgReefX(z);
-    const near = sstep(-30, -2, q) * sstep(40, 8, q);
+    const near = sstep(-24, -2, q) * sstep(40, 8, q);
     const wave = 0.5 + 0.5 * sin(t * 0.9 - z * 0.12 + 0.5 * sin(t * 0.13 + 1.3));
     const lap = 0.5 + 0.5 * sin(t * 2.1 + 0.8 * sin(t * 0.37));
-    return 0.35 + 0.35 * lap * (1 - near) + near * (0.6 + 1.4 * wave * (0.75 + 0.25 * sin(t * 0.11 + z * 0.05)));
+    return 0.07 + lap * lap * lap * (0.85 + 0.25 * sin(t * 0.23)) * (1 - 0.75 * near) * sstep(-14, -3, F[CY]) + near * (0.1 + 1.05 * wave * wave * (0.75 + 0.25 * sin(t * 0.11 + z * 0.05)));
   },
   // Once per frame, before the picture is drawn: the era's own numbers in the uniform buffer UB. The share of
   // lagoon water at the camera (the second water of water.js): all of it 5 m inside the middle of the reef ridge,

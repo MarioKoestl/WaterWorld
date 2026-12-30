@@ -50,14 +50,22 @@ and along the reef front): its motion passes too, its look has failed the critic
 reworked (armour uneven at three sizes, compound eyes flush in the shield, limbs of pieces with joints) and the
 ripple marks of the mud are broken up: the one critic round of that step failed too. Since step 5 a fourth kind
 lives on the mud (`eurypterus` in `walkers_eurypterus.js`, 400 of them, 1,500 since step 6: each walks a small round, stops to feed, and
-one in four now and then swims a few metres and lands; their shed skins lie among them), and both sea scorpions
+one in seven now and then swims a few metres and lands; their shed skins lie among them), and both sea scorpions
 have one compound eye (`seaEye...` in `swimmers.js`): its motion passes, its look has failed the critic twice. Since
-step 6 the sea scorpions of the mud stand in loose gatherings of 10 to 40 with single ones between, the first test
-pose looks at one (on a patch kept bare of stones: `BARE` in `world.js`), and a fifth kind lives among them
-(`tremataspis` in `swimmers_tremataspis.js`, about 800 armoured fish: each swims a small closed loop just over the
-mud and rests on it, one in five digs itself in and shakes itself free): its motion passes, its look has failed
-the critic twice. The
-files of `today`, in `source/eras/today/`:
+step 6 the sea scorpions of the mud stand in loose gatherings of 10 to 40 with single ones between, the first two
+test poses look at one each (on patches kept bare of stones: `BARE` and `GATH` in `world.js`), and a fifth kind
+lives among them (`tremataspis` in `swimmers_tremataspis.js`, about 800 armoured fish: each swims a small closed
+loop just over the mud and rests on it, one in five digs itself in and shakes itself free): its motion passes, its
+look has failed the critic twice. Since step 7 that fish is reworked (its trunk grows out of the shield as rows of
+single scutes, one that is dug in lies in a heap of mud: `TREMA_MOUND`, `TREMA_HEAP`) and has failed the critic
+twice again, loose discs of dead sea lilies lie on the fore reef, shoals and orthocones swim close past the test
+poses, the zoo texts are checked against their sources, and the page loads in 8 s in place of 29. Since step 7b more
+swims in it: 20 shoals, from whose straight ways small groups break off (`phPart`), 200 orthocones, 7 hunters, and
+a third of the 1,500 sea scorpions of the mud are in the water at any moment, in groups that fly together from one
+gathering place to another (`EUG` in `walkers_eurypterus.js`). Their shed skins have a mesh and a shader of their own
+(`walkers_eurypterus_husk.js`), and nothing on the mud lies in or on another: every animal and every skin has a room
+(`rooms()`, `euRoom()`), measured in 16 directions. No critic has seen that step. The head above the water and the
+green shore (step 8) come at the very end, when all eras are built (Mario, 2026-12-30). The files of `today`, in `source/eras/today/`:
 
 | File | What's inside |
 |---|---|
@@ -101,12 +109,16 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
 - **WGSL is minified by a regex** (in `build.mjs`), not by a parser. Inside `/*wgsl*/` strings: `//` always starts a
   comment up to the end of the line, and spaces around operators are removed. Never write `a - -b` or `a + +b`
   (they turn into `--` and `++`). Every `/*wgsl*/` string is minified on its own, so a piece that an era hands to
-  the engine has to begin and end at a whole statement. Always test the minified build too.
+  the engine has to begin and end at a whole statement. No backtick inside a `${...}` of such a string: the search
+  ends at it, and the rest of the string stays as it is, comments and all (28 kB more in the Silurian once). Always
+  test the minified build too.
 - **What an era draws is its list of kinds** (`kind()` in `tools.js`), drawn in the order they are declared. The
   engine builds the meshes, buffers and pipelines from that list and walks it in `render()`. Nothing is drawn by name.
   A solid kind that stands in the tens of thousands can ask for finer cells to be culled by (`cells: 8`: 3 m in
-  place of 24 m, so only what is near is handed to the card); a kind can carry the `id` of its exhibit, which only
-  the tools read (`tools/map.mjs`).
+  place of 24 m, so only what is near is handed to the card). An animal of which there are hundreds can say how far
+  a part of it is from its place at the most (`wide`): then those outside the picture are not handed to the card,
+  which without it works out every one of them, also behind the camera (2 of 14 ms in the Silurian). A kind can
+  carry the `id` of its exhibit, which only the tools read (`tools/map.mjs`).
 - **The world is deterministic.** Each generator system starts with `rseed(n)`. An extra `rnd()` call inside a
   system changes everything after it in that system. Give a new system its own `rseed`.
 - **No allocation per frame.** `frame()`, `render()`, `zoo()` and the era's `ERA.tick()` reuse preallocated arrays.
@@ -121,9 +133,14 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
   `T.lo`, `T.hi`, made as `buildTerrain` makes them). The Silurian's reef does (`reef_body.js`): it cuts the
   triangles of the reef into 64 and moves them into the rock, never out of it, because the player is kept away
   from the surface of the density field and not from the triangles. The fourth number of a vertex of the ground
-  (1 in the engine's mesh) reaches the era's ground material as `i.ao`. `W.hitDrawn` goes through every
-  triangle of a culling cell: with a fine ground it is slow, so set things down on the engine's ground first, or
-  keep bins of your own (`G.yAt` there).
+  (1 in the engine's mesh) reaches the era's ground material as `i.ao`. `W.hitDrawn` keeps the
+  drawn triangles by squares of 0.75 m and asks only the few a ray can meet, so it is quick on a fine ground too. It
+  makes that list for its first ray, and again for the first one after `T.ib` was replaced: put the finer mesh in
+  place first.
+- **What makes a page slow to load** is what `makeWorld` asks some hundred thousand times (the Silurian took 29 s,
+  then 8 s with the same world, and 10 s since step 7b). Ask a grid or a list by squares, not all things and not the floor's formula each time:
+  `discs()` and `squares()` in the Silurian's `walkers_eurypterus.js` are there to copy. `main.js` asks for all render
+  pipelines at once (`PIPES`, `PIPEK`) and waits for them after the world is built: a new pipeline belongs there.
 - **The height of the ground at load time:** `W.gy(x, z)` is that of the nearest column of the density grid (0.75 m),
   so on a slope it is a few centimetres off. For anything small that stands on the ground or keeps just above it
   use `W.gyExact(x, z)`, which finds the surface in the density field between the grid points: on smooth mud that
@@ -187,8 +204,9 @@ The plesiosaur of `today` is the worked example. Search for `lesio` in `source/e
 5. **Zoo** (only if the player should be able to read about it): one entry in the era's `ZOO`, with its `size`, a function that
    repeats the path of the vertex shader in JavaScript (`zooPlesio`), and one `zooMove(...)` call at the end of
    `makeWorld` (with hundreds of animals that each stay near one place, its last argument, `stray`, lets the zoo
-   ask only those near the camera: the Cambrian's walkers). Something that does not move needs only the `ZOO`
-   entry and a `place(...)` call in `makeWorld`.
+   ask only those near the camera: the Cambrian's walkers. Where they go far it can be a function that says roughly
+   where one is, `euPlace` in the Silurian). Something that does not move needs only the `ZOO` entry and a
+   `place(...)` call in `makeWorld`.
    Something as large as a wall is a `backdrop(...)`: it is named only where nothing else is looked at.
 
 Something that stands and only sways (the tulip animal of `cambrian`) needs no shaders of its own: it is a solid

@@ -439,7 +439,8 @@ pores per square millimetre, each 10 to 13 micrometres wide; *T. mammillata* 13 
 millimetre, each 30 to 50 micrometres. Robertson: *T. schmidti* "Pores of exoskeleton fine and close set."
 [img]; *T. mammillata* "Pores of surface slightly larger, more widely spaced than in other species." [img].
 To a diver the pores are invisible (at most a fine stipple from 5 cm in *T. mammillata*): the look is that
-of polished horn or enamel.
+of polished horn or enamel. The model is matte all the same, with a faint broad sheen: under water nothing
+shines (rule L4 of the brief).
 
 **The name.** No source read prints what it means. From the Greek words (my own knowledge, not from a
 source): trema, "hole", and aspis, "shield".
@@ -635,26 +636,28 @@ Lengths in body lengths (TL = 1) unless a unit is given. "Estimate" marks what n
 |---|---|---|
 | Species | *T. mammillata* | the species of the Himmiste Beds, with *Phlebolepis elegans* |
 | Length of an animal | 8.6 to 10 cm | the brief's "about 10 cm"; shield of 35 to 40 mm at 0.41 TL |
-| Shield | 0.41 long, 0.30 wide, widest 0.22 from the snout, cut off at the rear at 0.48 of its width | this note, "What a model can take" |
+| Shield | 0.41 long, 0.30 wide, widest 0.22 from the snout, cut off at the rear at 0.52 of its width | this note, "What a model can take"; Denison 1951, fig. 29 A (0.51) |
 | Height of the shield | 0.165, highest 0.28 from the snout | **estimate** (Janvier's side view: 0.17) |
 | Rim | half way up: back and belly equally deep | **estimate**: both are arched, no source says which is deeper. First built with the rim at 38 % of the height; the critic read that as a turtle shell |
-| Crest | 0.0095 high on the rear 0.15 of the shield, the back's own surface rising into it, five small knobs along it | diagnosis of *T. mammillata*; its height is an **estimate** |
+| Forms of the back | a long low swelling along each side, a hollow between it and the middle, deepest beside the eyes, two ridges that run back from the eyes and meet in the crest (up to 0.3 mm on a fish of 9 cm) | Gaskell 1908, fig. 111, after Rohon; how high they stand is an **estimate** |
+| Worn bone | along the edge and on the crest, in patches: paler, with open pits of 0.1 to 0.2 mm, 0.6 mm apart | the photograph of the specimen in Tübingen shows such pits along both sides; that a living one was worn there is an **estimate** |
+| Crest | 0.0125 high on the rear 0.15 of the shield, the back's own surface rising into it, six small knobs along it | diagnosis of *T. mammillata*; its height is an **estimate** |
 | Knobs of the back | eleven behind the eyes, 0.6 to 1.2 mm across on a fish of 9 cm, in loose pairs; three tiny ones before the nose pit | diagnosis ("Numerous dorsal tubercles, often asymmetrical", "Antorbital elevation with small tubercles"); number and places are an **estimate** |
-| Eyes | 0.075 from the snout, 0.038 apart, socket 0.021 across, a bony ball in it with an oval opening 0.0045 by 0.009 | Robertson 1938, text-fig. 1 and 3 |
+| Eyes | 0.075 from the snout, 0.038 apart, socket 0.021 across, a bony ball in it with an oval opening 0.0045 by 0.009 | Robertson 1938, text-fig. 1 and 3. That soft skin closes the socket and lies over the ball up to its opening is an **estimate**, after living fish that lie dug in |
 | Nose pit | 0.05 from the snout, an oval ridge 0.016 by 0.010 | diagnosis; Patten 1902 fig. 2 |
 | Fields of small plates | one behind the eyes, two on each side, as drawn in the shader | this note; the number of plates in each is an **estimate** |
 | Under side | window of the front third with small plates, ten gill openings a side, a mouth at the very front | Robertson 1938 part II; Patten (Gaskell fig. 143). Shape and place of the mouth are an **estimate** |
-| Rim scallops | none built | the sources show a faintly scalloped margin; a row of beads was tried and read as rivets |
-| Trunk | a triangle with round corners, 0.13 high at the shield, tapering | height after Janvier's side view; width and section are an **estimate** |
-| Scutes | 28 from the shield to the fin, three rows on each flank, a row of scales along the ridge | 25 and 32 on two drawings: an **estimate** between them |
-| Keel behind the shield | three scales that grow and one long sloping one, 0.51 to 0.67 from the snout, 0.024 high | Janvier's "df"; Robertson: "high anteriorly and sloping posteriorly" |
+| Rim scallops | low and blunt, no two alike, from the widest part of the shield back | Robertson 1938, p. 182 ("slight, blunt denticulations"); Patten 1902, fig. 2 |
+| Trunk | it fills the opening of the shield and has its shape there, a lens; over the first 0.09 behind it that turns into a triangle with round corners, 0.13 high, tapering | Patten 1912, fig. 236 (the first scutes lie right under the rim); height after Janvier's side view; width and section are an **estimate** |
+| Scutes | 28 from the shield to the fin, three rows on each flank, a row of scales along the ridge; no two of one width, height or slant; a stipple of small pits on their faces | 25 and 32 on two drawings: an **estimate** between them; the stipple: Patten 1913, fig. 5 |
+| Keel behind the shield | seven scales, the last of them growing, and one long sloping one, 0.51 to 0.67 from the snout, 0.024 high | Janvier's "df"; Robertson: "high anteriorly and sloping posteriorly" |
 | Tail fin | on the last 0.17, low, the web mostly below and behind the axis | the sources disagree; an **estimate** between them |
 | Colour | dark to middle brown bone, paler and greyer scutes, grey fin, dark eyes; no pattern | the fossils' range ("from very dark brown to light tan"); **the colour in life is not known** |
 | Speed | 0.16 to 0.24 m/s, 1.7 to 2.6 lengths a second | **estimate**: no source gives one |
 | Tail beat | one beat carries it 0.45 lengths; 3.6 to 6 beats a second | **estimate** after tadpoles |
 | Height over the mud | 1.4 to 3.2 cm while it swims, on the mud at rest | the plan: "just over the mud" |
 | Rest | 3 to 14 s at three to six places of a closed loop of 2 to 6 m | **estimate** |
-| Digging in | one in five; 2.6 s to dig in with quick shakes (5.5 a second), 50 to 150 s dug in with the top 0.06 of the shield and the eyes showing, 1.5 s to shake free | "It is thought that Tremataspis used its rounder shield to burrow"; how it did is an **estimate** after stargazers |
+| Digging in | one in five; 2.6 s to dig in with quick shakes (5.5 a second), 50 to 150 s dug in with the top 0.06 of the shield and the eyes showing, 1.5 s to shake free. Mud lies heaped against it and over part of its edge, breaks into crumbs and runs out on the ground; when it has gone, a hollow in its shape is left, which slumps within seconds | "It is thought that Tremataspis used its rounder shield to burrow"; how it did, and the heap, are an **estimate** after stargazers |
 
-The card of the zoo is the brief's and stays: "about 10 cm" and "about 3.5 cm". As a pair the two belong to no
-one animal (see "Size" above): the model's shield is 0.41 of its length.
+The card of the zoo says "about 10 cm" and, since step 7, "3.5 to 4 cm" for the shield, the measure Robertson gives for
+this species (the brief had "about 3.5 cm", which is that of *T. schmidti*). The model's shield is 0.41 of its length.

@@ -42,7 +42,8 @@ function nautiloidSoft(m, D, o, sd, A, ov = 0, lo = 0, P = {}) {
   // lo: the simpler build for a far mesh (stage C5): fewer stations and sides in the arms and the body, no eyes.
   // P, all measures in D: hood 1 or 0; arms (an even count stands in mirrored pairs, the left the mirror of the
   // right in place, length and thickness, the pose each side's own; an odd count stands free round the ring);
-  // armLen [min, max]; armThick [at the root: min, max]; armTip (thickness at the tip); ring (the circle of the
+  // armLen [min, max]; longPair, longLen (one pair that is longer than the others: which, counted from the top, and
+  // how long); armThick [at the root: min, max]; armTip (thickness at the tip); ring (the circle of the
   // roots, across); headW (the head at its widest); collar (the fleshy collar of the roots, across); eye (the
   // mound, across); eyeHole (the dark hole in it)
   const Q = { hood: 1, arms: 35, armLen: [1, 2.5], armThick: [0.08, 0.10], armTip: 0.02, ring: 0.7, headW: 1.0, collar: 0.68, eye: 0.25, eyeHole: 0.06, fit: 0.44, fold: 0.02, root: 0.32, rootLen: 0.32, rootIn: 0.06, ...P };
@@ -108,7 +109,7 @@ function nautiloidSoft(m, D, o, sd, A, ov = 0, lo = 0, P = {}) {
     // mirrored pairs (stage E): place, length and thickness shared, the angles a little uneven, the pose each
     // side's own. The jitter stays small so neighbouring roots never pass through each other
     const aR = PI / 2 - (pr + 0.5) * TAU / Q.arms + (hn(pr * 7.13 + 0.5) - 0.5) * 0.1;
-    const ln = mix(Q.armLen[0], Q.armLen[1], hn(pr * 11.3 + 3.7)), tk = mix(Q.armThick[0], Q.armThick[1], hn(pr * 5.17 + 2.3));
+    const ln = pr === Q.longPair ? Q.longLen : mix(Q.armLen[0], Q.armLen[1], hn(pr * 11.3 + 3.7)), tk = mix(Q.armThick[0], Q.armThick[1], hn(pr * 5.17 + 2.3));
     AD.push([aR, ln, tk, pr * 2], [PI - aR, ln, tk, pr * 2 + 1]);
   }
   // --- the front: the fleshy collar the arms grow out of. It swells round each root and dips into a hollow
@@ -270,22 +271,25 @@ const seaTurn = (x, z, dx, dz, R, n, f) => Array.from({ length: n }, (_, k) => {
   const p = (k + 1) / n * PI / 2, s = R * sin(p), c = R * (1 - cos(p));
   return f(x + dx * s - dz * c, z + dz * s + dx * c, (k + 1) / n);
 });
-// A round of a shoal through two channels: out to the sea through the channel i, north along the reef front at
-// the depth y, back in through the channel j and south along the lagoon to the first, with a quarter turn of the
-// radius R at each of its four corners. The channels are swum between the x of xa and that of xb, v metres over
-// their beds and with their room; the lagoon 1.4 m over the mud
-const seaLoop = (i, j, xa, xb, R, v, room, y) => {
-  const out = seaCh(i, xa, xb, v, room), back = seaCh(j, xb, xa, v, room), a = out[out.length - 1], b = back[0], c = back[back.length - 1], d = out[0];
+// A round through two channels: out to the sea through the channel i, north along the reef front at the depth y,
+// back in through the channel j and south along the lagoon to the first, with a quarter turn of the radius R at
+// each of its four corners. The channels are swum between the x of xa and that of xb, v metres over their beds
+// and with their room, li and lj metres to the north of the middle of the bed; the lagoon lag metres over the mud
+const seaLoop = (i, j, xa, xb, R, v, room, y, li = 0, lj = 0, lag = 1.4) => {
+  const lane = (P, l) => P.map((p) => [p[0], p[1] + l, p[2], p[3]]), out = lane(seaCh(i, xa, xb, v, room), li), back = lane(seaCh(j, xb, xa, v, room), lj), a = out[out.length - 1], b = back[0], c = back[back.length - 1], d = out[0];
   const ya = sgFloor(a[0], a[1]) + v, yb = sgFloor(b[0], b[1]) + v, leg = (x, z0, z1, f) => { const n = max(round(abs(z1 - z0) / 3), 1), o = []; for (let k = 1; k < n; k++) o.push(f(x, z0 + (z1 - z0) * k / n)); return o; };
   return [...out,
     ...seaTurn(a[0], a[1], 1, 0, R, 6, (x, z, q) => [x, z, ya + (y - ya) * sstep(0, 1, q), room + (0.5 - room) * q, 1]),
     ...leg(xb + R, a[1] + R, b[1] - R, (x, z) => [x, z, y, 0.9, 1]),
     ...seaTurn(xb + R, b[1] - R, 0, 1, R, 6, (x, z, q) => [x, z, y + (yb - y) * sstep(0, 1, q), 0.5 + (room - 0.5) * q, 1]).slice(0, 5),
     ...back,
-    ...seaTurn(c[0], c[1], -1, 0, R, 6, (x, z, q) => [x, z, v + (1.4 - v) * q, room + (0.5 - room) * q]),
-    ...leg(xa - R, c[1] - R, d[1] + R, (x, z) => [x, z, 1.4, 1]),
-    ...seaTurn(xa - R, d[1] + R, 0, -1, R, 6, (x, z, q) => [x, z, 1.4 + (v - 1.4) * q, 0.5 + (room - 0.5) * q]).slice(0, 5)];
+    ...seaTurn(c[0], c[1], -1, 0, R, 6, (x, z, q) => [x, z, v + (lag - v) * q, room + (0.5 - room) * q]),
+    ...leg(xa - R, c[1] - R, d[1] + R, (x, z) => [x, z, lag, 1]),
+    ...seaTurn(xa - R, d[1] + R, 0, -1, R, 6, (x, z, q) => [x, z, lag + (v - lag) * q, 0.5 + (room - 0.5) * q]).slice(0, 5)];
 };
+// how high a shoal swims over the mud of the lagoon at x: 1 m over the shallow mud of the shore side, 1.9 m before
+// the reef and 2.3 m close to it, over the orthocones and over the shoals that come in through a channel there
+const seaUp = (x) => 1.05 + 0.85 * sstep(-20, -9, x) + 0.4 * sstep(-9, -6, x);
 // a waypoint outside the reef: q metres seaward of the middle of the ridge, at the height y
 const seaFore = (q, z, y, room) => [sgReefX(z) + q, z, y, room, 1];
 // A round of a hunter through two channels (step 4 of the plan), low over the ground all the way: out through
@@ -321,46 +325,62 @@ const seaHunt = (i, li, j, lj) => {
 // The paths (every number an estimate: how these animals moved is in no fossil). No bend of a path is tighter
 // than about 5 m, and a group draws together in a bend (its room): an animal beside its path is faster on the
 // outside of a bend than its beat says, and rule 6 of motion-plan.md allows 15 %.
-// phlebolepis: the shoals keep to the lagoon and to the channels, with their middle 1 to 1.5 m over the mud (a
-// single fish 0.3 to 3 m). Two rounds in the lagoon, north and south of its middle (seaStad), on which a shoal
-// draws together where it turns and under the shallow water of the shore side; and two that go out through one
-// channel, round in a wide arc before the front of the reef, 3 to 6 m over its slope and up to 8 m deep, and
-// back in through the next (seaLoop; Wilson and Märss 2012 have the fish "on both sides of the reef belt").
-// orthocone: about a metre over the beds of the channels (an animal that hangs head down between its jets
-// reaches half a metre under its path) and outside the reef. One round in through the southern channel, along
-// the foot of the reef in the lagoon, out through the wide channel and back along the reef front: it passes
-// under the test pose in the wide channel and under the flight path there (tools/ways.mjs: 1.0 m and 0.4 m).
-// One through the two northern channels. And two long rounds outside the reef (seaStad): an upper one in open
-// water over the fore reef, 5 to 11 m deep and 2.5 m clear of the flight path, and a lower one over the deep
-// floor beyond the foot of the slope, part of it beyond the edge the player is held by. No path leads through
-// the narrow channel in the middle (z = 8.5), which the flight path takes.
-// erettopterus (step 4): five hunters, each alone on a round of its own; together they pass through every channel
-// of the sea and along the whole reef, inside and outside. Four rounds through two channels each (seaHunt): 4 and
-// 0, 0 and 1, 2 and 3, 3 and 5 (the first and the last reach beyond the edge the player is held by, into the
-// haze). A hunter keeps low: half a metre over the beds of the channels and over the mud of the lagoon, under the
-// orthocones (0.95 m) and under the middle of the shoals (1.05 to 1.5 m), and 1.8 m over the slope of the fore
-// reef, where the others swim 3 m and more above it. Where two rounds share a channel, the one that goes out
-// keeps to the north of its bed and the one that comes in to the south, so no two of them cross there; in the
-// wide channel (1) it comes in on the north side, 2.5 m from the test pose that looks out through it. Its paths
-// do cross those of the shoals and of the orthocones in the mouths and in the lagoon, lower than these: the fish
-// do not give way to it, so once in a while a hunter swims under a shoal that is passing. The fifth round is a
-// long one in open water before the fore reef, 14.5 to 18.5 m deep, over the flight path and between the upper
-// and the lower round of the orthocones. (The flight path leads through the channels 1 and 2 as well:
-// tools/ways.mjs says how near a hunter can come to it.)
+// phlebolepis: the shoals keep to the lagoon and to the channels, with their middle 1 to 2.3 m over the mud (a
+// single fish 0.3 to 3 m), and since step 7b before the reef too. Two rounds in the lagoon, north and south of its
+// middle (seaStad), on which a shoal draws together where it turns and under the shallow water of the shore side.
+// They are laid so that the shoals come near the test poses (step 7: the lagoon looked empty from them): the northern
+// one leads round the first, 4 m before it, and past the second, the southern one passes 4 m beside the sixth. And
+// two rounds that go out through one channel, round in a wide arc before the front of the reef, 3 to 6 m over its
+// slope and up to 8 m deep, and back in through the next (seaLoop; Wilson and Märss 2012 have the fish "on both sides
+// of the reef belt"), in the lagoon half a metre lower than the first two, which they cross there. Step 7b, for the
+// test poses that had no fish before them: a round before the front of the reef (5 to 10 m deep, over the fore reef,
+// which the poses on the reef top and at the foot of the slope look at), and a third loop, out through the wide
+// channel and back in through the narrow one, past the pose in the wide channel.
+// orthocone: 1.2 to 1.5 m over the beds of the channels and a metre over the mud of the lagoon (an animal that
+// hangs head down between its jets reaches half a metre under its path), and outside the reef. One round in
+// through the southern channel, along the foot of the reef in the lagoon, out through the wide channel and back
+// along the reef front: it passes close by the test pose in the wide channel, and under the flight path there
+// (tools/ways.mjs says how near). One round the block of the reef between the wide channel and the narrow one in the
+// middle (step 7): in through the narrow one, out of its mouth before the first test pose, along the foot of the reef
+// under the shoals, and out through the wide one, a metre to the north of the first round and 0.3 m higher; before
+// the front of the reef it rises to 3 m under the surface, where the test pose on the reef top sees it. In the narrow
+// channel it keeps to the south of the middle, beside and under the flight path, which takes that channel too. And
+// two long rounds outside the reef (seaStad): an upper one in open water over the fore reef, 5 to 11 m deep and 2.5 m
+// clear of the flight path, and a lower one over the deep floor beyond the foot of the slope, part of it beyond the
+// edge the player is held by. Step 7b: two rounds over the lagoon along the foot of the reef, north and south, 0.95
+// to 1.1 m over the mud (lower where the lagoon is shallow), and one round the block between the narrow channel and the next one to the north of it.
+// erettopterus (step 4; seven since step 7b): hunters, each alone on a round of its own; together they pass through
+// every channel of the sea and along the whole reef, inside and outside. Four rounds through two channels each
+// (seaHunt): 4 and 0, 0 and 1, 2 and 3, 3 and 5 (the first and the last reach beyond the edge the player is held by,
+// into the haze). A hunter keeps low: half a metre over the beds of the channels and over the mud of the lagoon,
+// under the orthocones (0.95 to 1.5 m) and the middle of the shoals (1.05 to 2.3 m), and 1.8 m over the slope of the
+// fore reef, where the others swim 3 m and more above it. Where two rounds share a channel, the one that goes out
+// keeps to the north of its bed and the one that comes in to the south, so no two of them cross there; in the wide
+// channel (1) it comes in on the north side, 2.5 m from the test pose that looks out through it. Its paths do cross
+// those of the shoals and of the orthocones in the mouths and in the lagoon, lower than these: the fish do not give
+// way to it, so once in a while a hunter swims under a shoal that is passing. The fifth round is a long one in open
+// water before the fore reef, 14.5 to 18.5 m deep, over the flight path and between the upper and the lower round of
+// the orthocones. (The flight path leads through the channels 1 and 2 as well: tools/ways.mjs says how near a hunter
+// can come to it.) Step 7b: a sixth keeps to the lagoon, half a metre over the mud on the shore side, and a seventh
+// hunts through the channels 1 and 2, beside the ways of the second and the third.
 const SEA_WAYS = {
   phlebolepis: [
-    seaRoute(seaStad(5.6, 6, 2.4).map(([a, b, e]) => [a - 14.2, b + 21.5, 1.05 + 0.45 * sstep(-19, -10, a - 14.2), e ? 0.5 : a > 0 ? 1 : 0.7]), 1.5),
-    seaRoute(seaStad(5.6, 6, 2.4).map(([a, b, e]) => [a - 14.4, b - 21.5, 1.05 + 0.45 * sstep(-19, -10, a - 14.4), e ? 0.5 : a > 0 ? 1 : 0.7]), 1.5),
-    seaRoute(seaLoop(3, 5, -4, 9, 8, 1.35, 0.42, -8), 1.5),
-    seaRoute(seaLoop(4, 0, -4, 9, 8, 1.35, 0.42, -8), 1.5),
+    seaRoute(seaStad(6.5, 9.85, 2.4).map(([a, b, e]) => [a - 15.1, b + 16.75, seaUp(a - 15.1), e ? 0.5 : a > 0 ? 1 : 0.7]), 1.5),
+    seaRoute(seaStad(6.5, 7.6, 2.4).map(([a, b, e]) => [a - 12.6, b - 20.2, seaUp(a - 12.6), e ? 0.5 : a > 0 ? 1 : 0.7]), 1.5),
+    seaRoute(seaLoop(3, 5, -4, 9, 8, 1.35, 0.42, -8, 0, 0, 1.15), 1.5),
+    seaRoute(seaLoop(4, 0, -4, 9, 8, 1.7, 0.42, -8, 0, -0.8, 1.15), 1.5),
+    seaRoute(seaStad(6, 11, 3).map(([a, b, e]) => seaFore(16 + a, b + 2, -7.7 - a * 0.45, e ? 0.5 : 1)), 1.5),
+    seaRoute(seaLoop(1, 2, -4, 9, 7, 1.95, 0.42, -2.6, 0.2, 0.3, 1.15), 1.5),
   ],
   orthocone: [
-    seaRoute([[11, -25.6, -5.65, .6, 1], ...seaCh(0, 8.5, -3, 0.95, .5), [-6, -24.3, 1.0, .8], [-8.3, -20, 1.0, 1], [-8.6, -14.5, 1.0, 1], [-7, -9.5, 1.0, 1],
-      [-4.5, -7, 1.0, .8], ...seaCh(1, -2, 9, 0.95, .6), [12, -9.3, -5.35, .8, 1], seaFore(11, -13, -5.4, 1), seaFore(11.5, -18, -5.4, 1), seaFore(11, -22.5, -5.6, 1)], 1.5),
-    seaRoute([[10.5, 44.4, -5.9, .6, 1], [13.5, 41.5, -6.0, .8, 1], seaFore(11.5, 35, -5.9, 1), [13.5, 28.5, -5.9, .8, 1], [10.5, 26.2, -5.85, .6, 1],
-      ...seaCh(3, 8, -4, 0.95, .55), [-7.5, 27, 1.0, .8], [-10, 33, 1.0, 1], [-11, 39, 1.0, 1], [-8, 44.5, 1.0, .8], ...seaCh(5, -4, 8, 0.95, .5)], 1.5),
+    seaRoute([[11, -25.6, -5.2, .5, 1], ...seaCh(0, 8.5, -3, 1.25, .5), [-6, -24.3, 1.1, .7], [-8.3, -20, 1.0, .9], [-8.6, -14.5, 1.0, 1], [-7, -9.5, 1.0, .85],
+      [-4.5, -7, 1.1, .6], ...seaCh(1, -2, 9, 1.2, .5), [12, -9.3, -4.7, .55, 1], seaFore(11, -13, -4.9, .9), seaFore(11.5, -18, -5.0, .9), seaFore(11, -22.5, -5.1, .7)], 1.5),
+    seaRoute(seaLoop(1, 2, -3, 8.5, 6.2, 1.5, 0.5, -3.1, 1.1, -0.55, 0.95), 1.5),
     seaRoute(seaStad(5, 26, 4).map(([a, b, e]) => seaFore(18.5 + a, b, -5 - (a + 5) * 0.6, e ? 0.5 : 1)), 1.5),
     seaRoute(seaStad(4, 24.5, 4).map(([a, b, e]) => seaFore(33 + a, b, -23.2 - (a + 4) * 0.175, e ? 0.45 : 1)), 1.5),
+    seaRoute(seaStad(4.5, 11, 3).map(([a, b, e]) => [a - 9.9, b + 25.5, 1.02 + a * 0.017, e ? 0.5 : 1]), 1.5),
+    seaRoute(seaStad(4.5, 9, 3).map(([a, b, e]) => [a - 10.4, b - 37.5, 1.02 + a * 0.017, e ? 0.5 : 1]), 1.5),
+    seaRoute(seaLoop(2, 3, -3, 8.5, 6.2, 1.9, 0.5, -3.1, 0.6, 0.6, 1.1), 1.5),
   ],
   erettopterus: [
     seaRoute(seaHunt(4, 0, 0, -0.7), 2.5),
@@ -368,6 +388,8 @@ const SEA_WAYS = {
     seaRoute(seaHunt(2, 0.3, 3, -0.75), 2.5),
     seaRoute(seaHunt(3, 0.75, 5, -0.8), 2.5),
     seaRoute(seaStad(4, 26, 4).map(([a, b]) => seaFore(26 + a, b, -16.5 - a * 0.5, 1)), 2.5),
+    seaRoute(seaStad(4.5, 13.4, 3).map(([a, b]) => [a - 17.8, b + 7, 0.5, 1]), 2.5),
+    seaRoute(seaHunt(1, -1.0, 2, -0.5), 2.5),
   ],
 };
 const SEA_P = new Float32Array(Object.values(SEA_WAYS).flat().flatMap((w) => w.P));
@@ -436,7 +458,7 @@ const seaQaJs = (move) => (a, i, t, o) => {
   GK[60] = t; move(a, i, 0);
   for (let q = 0; q < 6; q++) o[q] = GK[q];
   o[6] = GK[13]; o[7] = GK[8] / TAU; o[8] = GK[9]; o[9] = GK[10]; o[10] = GK[11]; o[11] = GK[12]; o[12] = GK[6]; o[13] = GK[14];
-  for (let q = 0; q < 17; q++) o[14 + q] = GK[16 + q];
+  for (let q = 0; q < 18; q++) o[14 + q] = GK[16 + q];
 };
 // seaPathG of the shaders: the path of the group at i of the list a, at the scene time GK[60], al metres ahead of
 // its middle, into SK. Gives how many points along it that is, counted from the scene time 0
@@ -504,10 +526,11 @@ const S_SEA = /*wgsl*/`
 // where the swimmers swim: the points of seaRoute (see there), one path after the other. w: the room there
 const SEA_P = array<vec4f, ${SEA_P.length / 4}>(${Array.from({ length: SEA_P.length / 4 }, (_, k) => 'vec4f(' + Array.from(SEA_P.subarray(k * 4, k * 4 + 4), (v) => +v.toFixed(2)).join(',') + ')').join(',')});
 // a path at a point: its place p, the way it goes there d (by points) and how it bends c (twice by points), and
-// in r the room there and how it changes (by points), in w how far the path has turned to its left and upwards, weighed with the room
-// (SEA_Q, see there), counted from the time 0
+// in r the room there and how it changes (by points), in w how far the path has turned to its left and upwards,
+// weighed with the room (SEA_Q, see there), counted from the time 0, and in u at which point of the path it is (0 to
+// pn) and in which round
 const SEA_Q = array<f32, ${SEA_Q.length}>(${Array.from(SEA_Q, (v) => +v.toFixed(3)).join(',')});
-struct SeaAt { p: vec3f, d: vec3f, c: vec3f, r: vec2f, w: vec2f }
+struct SeaAt { p: vec3f, d: vec3f, c: vec3f, r: vec2f, w: vec2f, u: vec2f }
 // The path of one of a group, counted in points, not in rounds: so its place stays exact to a hundredth of a
 // millimetre however long it has swum. o, pn: where the path begins in SEA_P and how many points it has; h: the
 // metres from one point to the next; v0, dr: its pace and its way round; at: the point at which its group is at
@@ -521,6 +544,7 @@ fn seaPathG(o: i32, pn: f32, h: f32, v0: f32, dr: f32, at: f32, al: f32, t: f32)
   var r = seaPathF(j, x - kx);
   let e = (o + i32(pn)) * 2;
   r.w = mix(vec2f(SEA_Q[j * 2], SEA_Q[j * 2 + 1]), vec2f(SEA_Q[j * 2 + 2], SEA_Q[j * 2 + 3]), x - kx) + rn * vec2f(SEA_Q[e], SEA_Q[e + 1]);
+  r.u = vec2f(k - pn * rn + x - kx, rn);
   return r;
 }
 // (the piece of the path that begins at the point j of SEA_P, at f of the way to the next point: a uniform cubic
@@ -576,7 +600,8 @@ fn skinRelief(n: vec3f, wp: vec3f, h: f32) -> vec3f {
 // with a gloss gl on the relief and a wet sheen on the smooth form)
 fn skinWet(alb: vec3f, n: vec3f, ns: vec3f, wp: vec3f, gl: f32, wet: f32) -> vec3f {
   let V = normalize(g.cam.xyz - wp); let z = zone(wp); let H = normalize(V + g.sun.xyz); let vv = vol(wp);
-  let E = sunE(wp.y, z) * shadow4(wp + n * .3);
+  // (the shadow is asked along the smooth form: along the relief its edge broke into blocks)
+  let E = sunE(wp.y, z) * shadow4(wp + ns * .3);
   let Ec = E * (.10 + mix(vec3f(.33), caus(wp, length(g.cam.xyz - wp)), ss(.1, .45, dot(ns, g.sun.xyz))) * 2.5);
   return alb * (Ec * sat(dot(n, g.sun.xyz)) + amb(wp, n, vv.g, z) + side(wp, n, sat((vv.r - .5) * 2.7), z))
     + E * (pow(sat(dot(n, H)), 40.) * gl + pow(sat(dot(ns, H)), 70.) * wet);

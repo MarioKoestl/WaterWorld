@@ -366,11 +366,29 @@ fn sgShaft(ro: vec3f, rd: vec3f, tm: f32, z: f32) -> vec3f {
 fn sgMirror(wp: vec3f, R: vec3f, z: f32) -> vec3f {
   let dn = max(0. - R.y, .02); let hl = length(R.xz);
   var t = 0.; var tp = 0.; var hit = 0.;
-  for (var i = 0; i < 14; i++) {
+  // (the walls of the channels are steeper than the steps allow for, and a step now and then goes right over the
+  // rim of the reef: the rim of its mirror image was a saw. Where the last three steps say that something high
+  // was passed closely, its highest place is looked for between them, by parabolas. t0, g0, t1, g1: how far the
+  // two steps before this one were, and how high over the ground)
+  var t0 = 0.; var t1 = 0.; var g0 = -1.; var g1 = -1.;
+  for (var i = 0; i < 16; i++) {
     let gap = 0. - dn * t - sgFloor(wp.xz + R.xz * t);
     if (gap < .01) { hit = 1.; break; }
+    if (g1 < g0 && g1 < gap && g1 < .8) {
+      var A = vec2f(t0, g0); var B = vec2f(t1, g1); var C = vec2f(t, gap);
+      for (var j = 0; j < 5; j++) {
+        let s1 = (B.y - A.y) / (B.x - A.x); let s2 = (C.y - B.y) / (C.x - B.x);
+        var m = (A.x + B.x) * .5 - s1 * (C.x - A.x) / (2. * (s2 - s1));
+        if (abs(m - B.x) < .02) { m = select(B.x - .3 * (B.x - A.x), B.x + .3 * (C.x - B.x), C.x - B.x > B.x - A.x); }
+        let M = vec2f(m, 0. - dn * m - sgFloor(wp.xz + R.xz * m));
+        if (M.y < .01) { hit = 1.; tp = A.x; t = m; break; }
+        if (m < B.x) { if (M.y < B.y) { C = B; B = M; } else { A = M; } } else if (M.y < B.y) { A = B; B = M; } else { C = M; }
+      }
+      if (hit > .5) { break; }
+    }
+    t0 = t1; g0 = g1; t1 = t; g1 = gap;
     tp = t;
-    t += clamp(gap / (dn + 1.2 * hl), .12, 9.);
+    t += clamp(gap / (dn + 1.2 * hl), .12 * exp2(.18 * f32(i)), 9.);
     if (t > 70.) { break; }
   }
   var c = vec3f(0.);
@@ -432,7 +450,9 @@ fn above(wp: vec3f, z: f32) -> vec3f {
     // (what is seen through the window is bent by the same ripples. The lagoon is nearly flat: at their full
     // slope the land in the window was warped out of all shape, so they bend it by two thirds of it)
     let rd = normalize(refract(V, normalize(vec3f(0. - s.x * .66, -1., 0. - s.y * .66)), 1.33) + vec3f(0., 1e-4, 0.));
-    let L = sgLand(wp, rd);
+    // (from the fore reef the land is a line thinner than a pixel at the rim of the window, and that was a row of
+    // black dots: it fades with the depth)
+    var L = sgLand(wp, rd); L.a *= ss(16., 9., d);
     // (Seen from deep in the clear water, a pixel of the window gathers many ripples, and the low sun in them is
     // one broad glow on its side of the window. It is given so much red that it is still gold after 20 m of water,
     // which takes four fifths of the red: without it the surface over the fore reef was the blue of noon)

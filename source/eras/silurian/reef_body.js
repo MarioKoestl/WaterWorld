@@ -185,8 +185,8 @@ function rbGrow(T, ampAt) {
   G.shadeAt = (x, y, z, r, amt) => {
     const R = r * 2 + 0.06, i0 = max(0, floor((x - R - x0) / VB)), i1 = min(vx - 1, floor((x + R - x0) / VB)), j0 = max(0, floor((z - R - z0) / VB)), j1 = min(vz - 1, floor((z + R - z0) / VB));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let n = vc[i + vx * j]; n < vc[i + vx * j + 1]; n++) {
-      const v = vl[n], d = hypot(G.wp[v * 3] - x, G.wp[v * 3 + 1] - y, G.wp[v * 3 + 2] - z);
-      if (d < R) G.ao[v] *= 1 - amt * sstep(R, r * 0.8, d);
+      const v = vl[n], dx = G.wp[v * 3] - x, dy = G.wp[v * 3 + 1] - y, dz = G.wp[v * 3 + 2] - z;
+      if (dx < R && dx > -R && dy < R && dy > -R && dz < R && dz > -R) { const d = hypot(dx, dy, dz); if (d < R) G.ao[v] *= 1 - amt * sstep(R, r * 0.8, d); }
     }
   };
   // --- in place of the engine's ground: the vertices as the graphics card gets them (16 bytes: the place, the

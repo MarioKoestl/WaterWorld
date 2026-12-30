@@ -144,3 +144,50 @@ function meshCrinoid(v, lo, stump) {
   }
   return m;
 }
+// What is left of a dead sea lily (rule L10): its stalk falls apart into its discs, and they lie strewn over the
+// ground. The slab of Kaugatuma on Saaremaa is paved with such remains (photograph by M. A. Wilson, named in the
+// research note): flat rings of many sizes round an open middle, some broken to a half, and short pieces of stalk on
+// their sides. As wide as the stalks above (4 to 6.6 mm) and 0.6 to 1.3 mm thick. One mesh is what lies in a patch
+// about 7 cm across; the ground is the plane y = 0, and everything is sunk in it a little.
+// v: 0 loose discs, 1 a piece of stalk and discs, 2 a longer piece, a stub and discs. lo: the far mesh.
+// aux as on a partition plate, -0.4 in the joints to -0.6 on the open faces; -0.9 the hole of a piece of stalk
+function meshCrinoidLitter(v, lo) {
+  rseed(790 + v);
+  const m = new Mesh(), put = [];
+  // (a place in the patch for something r wide that touches nothing that lies there already)
+  const spot = (r, wide) => { for (let k = 0; k < 60; k++) { const a = rr(0, TAU), q = wide * pow(rnd(), 0.75), x = cos(a) * q, z = sin(a) * q; if (put.every((p) => hypot(p[0] - x, p[1] - z) > p[2] + r + 0.0006)) { put.push([x, z, r]); return [x, z]; } } return null; };
+  // one disc: R its radius, h its thickness, q its open middle as a share of R, tl how far it tips and ta which way,
+  // span how much of the ring is left. Its section runs from the foot of the rim over the face to the middle
+  const disc = (R, h, q, tl, ta, span) => {
+    const at = spot(R, 0.034); if (!at) return;
+    // (gone: how far the mud has it, and how dull it is)
+    const n = lo ? 6 : 18, gone = rnd(), dull = 0.13 * gone, A = [sin(tl) * cos(ta), cos(tl), sin(tl) * sin(ta)], U = _nrm(_crs([0, 0, 1], A)), V = _crs(A, U), c = [at[0], R * sin(tl) * 0.7 - h * (0.15 + 0.6 * gone * gone), at[1]];
+    const S = lo ? [[1, 0, -0.45], [0.97, 1, -0.58], [q, 0.8, -0.5]] : [[0.94, 0, -0.42], [1, 0.3, -0.5], [1, 0.7, -0.54], [0.93, 1, -0.6], [q * 1.1, 0.97, -0.58], [q, 0.8, -0.5], [q * 0.95, 0, -0.4]];
+    const full = span >= 1, a0 = rr(0, TAU), ph = rr(0, TAU), cnt = full ? n : n + 1;
+    const P = (j, s) => { const an = a0 + s / n * TAU * span, r = R * S[j][0] * (1 + 0.05 * sin(2 * an + ph) + 0.03 * sin(5 * an + 3 * ph)); return _add(_add(_add(c, A, S[j][1] * h), U, r * cos(an)), V, r * sin(an)); };
+    const G = S.map((_, j) => Array.from({ length: cnt }, (_, s) => m.v(...P(j, s), S[j][2] + dull)));
+    for (let j = 0; j < S.length - 1; j++) for (let s = 0; s < n; s++) { const s2 = full ? (s + 1) % n : s + 1; m.quad(G[j][s], G[j][s2], G[j + 1][s2], G[j + 1][s]); }
+    // (the two broken ends of a half)
+    if (!full) for (const s of [0, n]) { const e = S.map((_, j) => m.v(...P(j, s), -0.5)); for (let j = 1; j < S.length - 1; j++) if (s) m.tri(e[0], e[j + 1], e[j]); else m.tri(e[0], e[j], e[j + 1]); }
+  };
+  // one piece of stalk on its side: k discs, alternately wider and narrower, drawn in where two meet, a little bent
+  const piece = (R, k, bend) => {
+    const dt = R * 0.3, L = k * dt, at = spot(L * 0.5, 0.034 - L * 0.3); if (!at) return;
+    const yaw = rr(0, TAU), rise = rr(-0.07, 0.07), n = lo ? 5 : 12, T0 = [cos(yaw), rise, sin(yaw)], N0 = [-sin(yaw), 0, cos(yaw)], rings = [];
+    const pos = (t) => { const a = (t - k / 2) * dt; return _add(_add([at[0], R * 0.42, at[1]], T0, a), N0, bend * a * a / L); };
+    const frame = (t) => { const T = _nrm(_add(pos(t + 0.1), pos(t - 0.1), -1)), Si = _nrm(_crs(T, [0, 1, 0])); return [T, Si, _crs(T, Si)]; };
+    const ring = (t, r, aux, push) => { const [T, Si, Uu] = frame(t), c = _add(pos(t), T, push || 0); return Array.from({ length: n }, (_, s) => { const an = s / n * TAU; return m.v(..._add(_add(c, Si, r * cos(an)), Uu, r * sin(an)), aux); }); };
+    if (lo) for (const t of [0, k]) rings.push(ring(t, R * 0.97, -0.52));
+    else for (let i = 0; i <= 2 * k; i++) rings.push(ring(i / 2, R * (i % 2 ? (i % 4 === 1 ? 1 : 0.94) : i === 0 || i === 2 * k ? 0.95 : 0.88), i % 2 ? -0.56 : i === 0 || i === 2 * k ? -0.55 : -0.36));
+    for (let i = 0; i < rings.length - 1; i++) for (let s = 0; s < n; s++) { const s2 = (s + 1) % n; m.quad(rings[i][s], rings[i][s2], rings[i + 1][s2], rings[i + 1][s]); }
+    // (its two ends: the face of a disc with the hole of the stalk in it)
+    for (const [t, sg] of [[0, -1], [k, 1]]) {
+      const R3 = lo ? [ring(t, R * 0.97, -0.6)] : [ring(t, R * 0.95, -0.6), ring(t, R * 0.34, -0.55), ring(t, R * 0.3, -0.9, -sg * R * 0.35)], [T] = frame(t), c = _add(pos(t), T, lo ? 0 : -sg * R * 0.35), e = m.v(...c, lo ? -0.55 : -0.9);
+      for (let i = 0; i < R3.length; i++) for (let s = 0; s < n; s++) { const s2 = (s + 1) % n, a = R3[i][sg > 0 ? s : s2], b = R3[i][sg > 0 ? s2 : s]; if (i < R3.length - 1) m.quad(a, b, R3[i + 1][sg > 0 ? s2 : s], R3[i + 1][sg > 0 ? s : s2]); else m.tri(a, b, e); }
+    }
+  };
+  if (v === 1) piece(rr(0.0026, 0.0031), 10, rr(-0.25, 0.25));
+  if (v === 2) { piece(rr(0.0024, 0.0028), 26, 0.35); piece(rr(0.0027, 0.0032), 4, 0); }
+  for (let k = 0, N = [12, 7, 5][v]; k < N; k++) { const R = 0.0017 + 0.0018 * pow(rnd(), 1.3); disc(R, R * rr(0.3, 0.42), rr(0.24, 0.52), k % 4 === 3 ? rr(0.25, 0.6) : rr(0, 0.16), rr(0, TAU), k % 5 === 1 ? rr(0.4, 0.65) : 1); }
+  return m;
+}

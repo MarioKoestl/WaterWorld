@@ -355,8 +355,12 @@ const LOOK = {
     let brk = ss(-.2, -.3, ao) * (1. - far);
     let mud = ss(.09, .085, ao) * step(0., ao);
     let dd = ss(.34, .3, ao) * ss(.09, .095, ao);
-    let cup = ss(.085, .09, ao) * mix(ss(.52, .5, ao), ss(.14, .135, ao), dd);
-    let rdg = mix(sat((ao - .55) / .4), sat((ao - .15) / .13), dd);
+    // (a tube is 2.3 mm wide: from a metre off that is two pixels and less, and furrows and backs ran across the
+    // walls as stripes that changed with every frame. There they fade into one tone, their mouths and the light on
+    // them too: tf)
+    let tf = ss(.5, 1.05, dist) * (1. - far) * (1. - brk);
+    let cup = ss(.085, .09, ao) * mix(ss(.52, .5, ao), ss(.14, .135, ao), dd) * (1. - .8 * tf);
+    let rdg = mix(mix(sat((ao - .55) / .4), sat((ao - .15) / .13), dd), .62, tf);
     let dpt = mix(sat((.5 - ao) / .1), sat((.135 - ao) / .035), dd) * cup;
     let hf = ss(.004, .022, lp.y) * (1. - dd);
     var tc = mix(vec3f(.3, .17, .16), vec3f(.26, .17, .2), fract(sd * 3.7));
@@ -390,6 +394,7 @@ const LOOK = {
     sgro += gl * .1 * (1. - cup) * (1. - mud) * (1. - far) * (1. - brk);
     hgt = mix(mix(.3 + .35 * rdg * (1. - cup) + .2 * cup * (1. - dpt), .3 + .3 * C.h, mud), .5, max(far, brk));
     bump = mix(.06, .25, max(mud, brk));
+    nprt += (vec3f(0., .7, 0.) - on * .85) * (tf * (1. - mud));
     vao = mix(mix(mix(.6, 1., rdg) * mix(.7, 1., ss(0., .02, lp.y)) * mix(1., .55, dpt), mix(.45, .85, ss(.03, .075, ao)), mud), .8, far);
     gloss = .03;
    } else if (mat == 5) {

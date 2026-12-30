@@ -4,8 +4,14 @@
 // Zoo texts: one entry per kind of exhibit. name, sub and text are shown as they are, facts are [label, value] rows.
 // size is the largest measure in metres, for the size picture of the card: the same number as the first fact row.
 // The sources of each entry stand above it. The texts are those of docs/briefs/era-silurian.md ("Texts"), changed
-// where a source says otherwise; what was changed and why is said there too. The exhibits come with the steps of
-// docs/briefs/silurian-plan.md: step 2 brought the four that stand on the reef, step 3 the two small swimmers.
+// where a source says otherwise; what was changed and why is said there too. The exhibits came with the steps 2 to
+// 6 of docs/briefs/silurian-plan.md; every fact of theirs was checked against a source by 2026-12-29 (step 7). The
+// green shore of the brief comes with step 8 and has no entry before that.
+// The moment, "about 425 million years" (about.txt): the fish bed of Himmiste, where the two fish come from, is "of
+// late Gorstian age" (Männik, Meidla and Hints 2026, "An updated correlation of the Silurian strata in Estonia",
+// Estonian Journal of Earth Sciences 75 (1), https://doi.org/10.3176/earth.2026.02), and the Gorstian ended 425.0
+// million years ago, give or take 1.5 (International Chronostratigraphic Chart v2024/12). The chain corals and the
+// common sea scorpion of Saaremaa are from older beds: the world puts them together, the cards do not say so
 const ZOO = {
   // Kershaw and Mõtus 2016, "Palaeoecology of corals and stromatoporoids in a late Silurian biostrome in Estonia",
   // Acta Palaeontologica Polonica 61 (1) (https://app.pan.pl/archive/published/app61/app000942014.pdf), the reef bed
@@ -59,8 +65,9 @@ const ZOO = {
   // read in full on 2026-12-28: "a small jawless vertebrate about 7 cm in length"; the species was named from
   // "isolated scales", "and it was only much later that articulated specimens were found", in 1929, as "a
   // mass-mortality deposit of articulated specimens"; "The Phlebolepis school or shoal perished in a lagoon".
-  // Low tide, the hollow and the lack of oxygen: Märss, Perens and Klaos 2003, as the brief has read it
-  // (docs/briefs/era-silurian.md, "Place"). The body: docs/research/silurian/phlebolepis.md
+  // Low tide, the hollow and the lack of oxygen: Märss, Perens and Klaos 2003, Proc. Estonian Acad. Sci. Geol. 52 (4)
+  // (https://kirj.ee/wp-content/plugins/kirj/pub/geol-3-2003-239-265_20211023231351.pdf), read in part on
+  // 2026-12-29: a shallow depression that "acted as a trap during low tide"; they "lived in shoals". The body: docs/research/silurian/phlebolepis.md
   phlebolepis: {
     name: 'Phlebolepis', sub: 'Phlebolepis elegans \xb7 a small fish without jaws', size: 0.07,
     // (for the checks: tools/motion.mjs and tools/turntable.mjs --qa, see there. qaOne: one fish of the shoal. No
@@ -73,19 +80,31 @@ const ZOO = {
   // Manda and Turek 2015, "Colour patterns on Silurian orthocerid and pseudorthocerid conchs from Gotland",
   // Estonian Journal of Earth Sciences 64 (1) (https://kirj.ee/public/Estonian_Journal_of_Earth_Sciences/2015/issue_1/earth-2015-1-74-79.pdf),
   // read on 2026-12-28: straight shells of the late Ludlow of Gotland; the "hyponomic sinus in adult stage
-  // indicates active pulse-jet propulsion". NOT checked yet, and for step 7 of the plan: the size (no measured
-  // shell from Saaremaa was found; 20 to 60 cm is the brief's range), the chambers of gas, and which species
-  // lived here (docs/research/silurian/orthocone.md). Changed from the brief's text: "The giants of the
+  // indicates active pulse-jet propulsion". Read on 2026-12-29: Sam Noble Museum, "Cephalopods"
+  // (https://samnoblemuseum.ou.edu/common-fossils-of-oklahoma/invertebrate-fossils/cephalopods/): "The interior of a
+  // cephalopod shell is walled off into chambers", "The animal lives in a large chamber (body chamber) at the front,
+  // and the rest of the chambers contain gas and fluid", and all shelled ones "swam using a form of jet propulsion
+  // by squirting water out of their shells". Klug and others 2025, "Cephalopod body size and macroecology through
+  // deep time", Scientific Reports 15, 30736 (https://doi.org/10.1038/s41598-025-13940-1), table 1: the longest
+  // straight shells of the Silurian are 1,911, 1,390 and 1,333 mm. That such shells lie with these animals:
+  // Robertson 1938 (p. 185, "Orthoceratid Cephalopods" with Tremataspis). An estimate, and the card says so: 20 to 60
+  // cm, the brief's range. No measured shell from Saaremaa was found, nor which species lived here
+  // (docs/research/silurian/orthocone.md). The arms: Mehl 1984, "Radula und Fangarme bei Michelinoceras sp. aus dem
+  // Silur von Bolivien", Paläontologische Zeitschrift 58 (https://link.springer.com/article/10.1007/BF02986061,
+  // abstract), on shells of the Ludlow: "The imprints of soft parts point that the orthocerates had 10 arms, two of
+  // them shaped to long tentacles". How rare that is: Klug and others 2019, Communications Biology 2, 280
+  // (https://pmc.ncbi.nlm.nih.gov/articles/PMC6668408/): "Soft part preservation in orthoconic cephalopods is
+  // exceedingly rare". Changed from the brief's text: "The giants of the
   // Ordovician are gone" and the polished slabs of Silurian limestone are left out, because what was read speaks
   // against both (shells of almost 2 m in the Ludlow of Gotland; the floor stone of the Baltic is Ordovician):
-  // the research note says where. The last sentence is new: no fossil of the soft parts is known
+  // the research note says where
   orthocone: {
     name: 'Straight-shelled cephalopods', sub: 'relatives of squid and nautilus', size: 0.6,
     // (for the checks: tools/motion.mjs, and where the right eye is for tools/turntable.mjs --qa: along the line
     // from the tip of the shell to the arm tips, to the side and up, and how large, as shares of that line)
     qaMotion: orQa, qaEye: [0.602, 0.065, 0.019, 0.042],
-    facts: [['Shell', '20 to 60 cm'], ['Moved by', 'squirting water'], ['Inside the shell', 'chambers of gas']],
-    text: 'A straight shell with a head and arms at its wide end: these are relatives of squid and nautilus. The shell is a row of gas chambers that carries the animal, and a jet of water drives it along, the tip of the shell first. No fossil shows the soft parts: head, eyes and arms are built here after living relatives.',
+    facts: [['Shell', '20 to 60 cm (an estimate)'], ['Longest of the Silurian', 'almost 2 m'], ['Moved by', 'squirting water']],
+    text: 'A straight shell with a head and arms at its wide end: these are relatives of squid and nautilus. The shell is a row of chambers whose gas carries the animal, and a jet of water drives it along, the tip first. Soft parts are almost never preserved. One find of this age shows ten arms, two of them longer.',
   },
   // Wikipedia, "Erettopterus", "Pterygotidae", "Pterygotus" and "Eurypterid" (read on 2026-12-28; the quotations,
   // word for word, are in docs/research/silurian/erettopterus.md). The length is counted without the arms; the
@@ -105,9 +124,15 @@ const ZOO = {
     facts: [['Length', 'about 90 cm'], ['Catches prey with', 'two long clawed arms'], ['Largest relatives', 'more than 2 m']],
     text: 'The large hunter of this lagoon. Its relatives are the largest arthropods that ever lived: some of them grew longer than a man. It caught its prey with a pair of long arms that end in toothed claws, and steered with a flat tail. Its large eyes sit at the front corners of its head.',
   },
-  // The sea scorpion of the mud (step 5 of the plan). The text is the brief's. Sources: Wikipedia, "Eurypterus"
-  // ("averaged at about 13 to 23 cm"; the share of all known sea scorpion fossils); the plates it was measured on
-  // and what is an estimate: docs/research/silurian/eurypterus.md.
+  // The sea scorpion of the mud (step 5 of the plan). The text is the brief's, with "probably" before the share,
+  // because the source has it. Sources: Wikipedia, "Eurypterus" (https://en.wikipedia.org/wiki/Eurypterus, read again
+  // on 2026-12-29): "averaged at about 13 to 23 cm"; "probably represent more than 95% of all known eurypterid
+  // specimens"; an abdomen "composed of 12 segments"; the last pair of legs "two broad paddle-like legs used for
+  // swimming". How it swam: Selden 1981, "Functional morphology of the prosoma of Baltoeurypterus tetragonophthalmus"
+  // (Transactions of the Royal Society of Edinburgh: Earth Sciences 72, abstract), on this species: "by means of a
+  // rowing action of the posterior limb pair". Another view, that the paddles "may have functioned as hydrofoils":
+  // Plotnick 1985 (the same journal 76, abstract). The plates it was measured on and what is an estimate:
+  // docs/research/silurian/eurypterus.md.
   // (for the checks: tools/motion.mjs with its foot test; for tools/turntable.mjs --qa: where an eye is, as
   // shares of the line from the tip of the tail spike to the front of the head shield; from when on an animal
   // walks straight on; and its flight, as eight pictures over 6.3 s)
@@ -115,13 +140,20 @@ const ZOO = {
     name: 'Sea scorpion', sub: 'Eurypterus tetragonophthalmus \xb7 the best known of all', size: 0.23,
     qaMotion: euQa, qaEye: [0.5 + EU.eye[2], EU.eye[0], EU.eye[1] - EU_Y, 0.05], qaCruise: euNextWalk,
     qaStrike: euNextFlight, qaStrikeOpen: 2.6, qaStrikeSpan: 6.3, qaStrikeName: 'fly', qaStrikeView: [1.8, 0],
-    facts: [['Length', '13 to 23 cm'], ['Swims with', 'two legs shaped like paddles'], ['Share of all sea scorpion fossils', 'more than 95 %']],
-    text: 'Not a scorpion, but a relative of scorpions, spiders and horseshoe crabs. It walked on the mud and rowed through the water with a pair of legs shaped like paddles. No sea scorpion is known better: more than 95 of every 100 sea scorpion fossils ever found belong to this one genus.',
+    facts: [['Length', '13 to 23 cm'], ['Swims with', 'two legs shaped like paddles'], ['Of all sea scorpion fossils', 'probably over 95 %']],
+    text: 'Not a scorpion, but a relative of scorpions, spiders and horseshoe crabs. It walked on the mud and rowed through the water with a pair of legs shaped like paddles. No sea scorpion is known better: probably more than 95 of every 100 sea scorpion fossils ever found belong to this one genus.',
   },
-  // Tremataspis mammillata, the armoured fish of the Himmiste Beds. Sources, every figure and what is an
-  // estimate: docs/research/silurian/tremataspis.md. The card is the brief's (era-silurian.md). Its two measures
-  // do not belong to one animal: a shield of 3.5 cm is that of T. schmidti ("Shield about 30-35 mm. long",
-  // Robertson 1938), whose whole length comes to about 8 cm; no whole animal has been measured.
+  // Tremataspis mammillata, the armoured fish of the Himmiste Beds. Every figure of the body and what is an
+  // estimate: docs/research/silurian/tremataspis.md. The card: Robertson 1938 (Journal of Paleontology 12), on this
+  // species: "Shield about 35-40 mm. long, 25-30 mm. broad". Wikipedia, read on 2026-12-29, "Tremataspis"
+  // (https://en.wikipedia.org/wiki/Tremataspis): "about 10 centimetres", and that its rounder shield may have helped
+  // it to burrow; "Osteostraci" (https://en.wikipedia.org/wiki/Osteostraci): "The mouth was located on the underside
+  // of the head", "suggested to have been deposit feeders, feeding on detritus in sediment". The eyes on top:
+  // Patten 1902, fig. 2. Fish with jaws: Zhu and others 2022, "The oldest complete jawed vertebrates from the early
+  // Silurian of China", Nature 609 (https://www.nature.com/articles/s41586-022-05136-8, abstract). Changed from the
+  // brief: the shield (it gave that of T. schmidti, 3 to 3.5 cm). Left out, because nothing read says it: that it
+  // "could only suck up" its food, that the jawed ones are its cousins, and the first fish with jaws "with the first
+  // bite" (they may be older than the Silurian: the abstract names the Late Ordovician)
   // (for the checks: tools/motion.mjs; for tools/turntable.mjs --qa: where an eye is, as shares of the line from
   // the end of the tail to the snout; from when on a fish swims straight on; and how one that is dug in shakes
   // itself free, as eight pictures over 3.2 s)
@@ -129,7 +161,7 @@ const ZOO = {
     name: 'Tremataspis', sub: 'Tremataspis \xb7 a fish in a shield of bone', size: 0.1,
     qaMotion: tmQa, qaEye: [0.5 + TM.ec[2], TM.ec[0], TM.ec[1] + TM.eb - 0.06, 0.04], qaCruise: tmNextSwim,
     qaStrike: tmNextFree, qaStrikeOpen: 0.7, qaStrikeSpan: 3.2, qaStrikeName: 'free', qaStrikeView: [1.6, 0],
-    facts: [['Length', 'about 10 cm'], ['Head shield', 'about 3.5 cm'], ['Jaws', 'none']],
-    text: 'A fish with its head in a box of bone, eyes on top, mouth below, and no jaws: it could only suck up what lay on the mud. Elsewhere in this sea, its cousins are trying something new. In the Silurian the first fish with jaws appear, and with them the first bite.',
+    facts: [['Length', 'about 10 cm'], ['Head shield', '3.5 to 4 cm'], ['Jaws', 'none']],
+    text: 'A fish with its head in a box of bone, eyes on top, mouth below, and no jaws. It probably fed on what lay in the mud, and it may have dug itself in. Elsewhere other fish already had jaws: the oldest of them found whole are from the Silurian.',
   },
 };

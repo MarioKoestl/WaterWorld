@@ -107,48 +107,48 @@ const ibAnim = { arrayStride: 32, stepMode: 'instance', attributes: [A(2, 0, 'fl
 const ibBub = { arrayStride: 32, stepMode: 'instance', attributes: [A(0, 0, 'float32x4'), A(1, 16, 'float32x4')] };
 const ibSnow = { arrayStride: 16, stepMode: 'instance', attributes: [A(0, 0, 'float32x4')] };
 
-const scenePipe = (m, vsE, fsE, buffers, o = {}) => device.createRenderPipeline({ layout: pl0,
+// (these three give promises: see PIPES below)
+const scenePipe = (m, vsE, fsE, buffers, o = {}) => device.createRenderPipelineAsync({ layout: pl0,
   vertex: { module: m, entryPoint: vsE, buffers, constants: o.constants },
   fragment: { module: m, entryPoint: fsE, targets: [{ format: HDR, blend: o.blend }] },
   primitive: { topology: o.strip ? 'triangle-strip' : 'triangle-list', cullMode: o.cull || 'none' },
   depthStencil: { format: DEPTH, depthWriteEnabled: !o.blend, depthCompare: 'greater' }, multisample: { count: AA } });
-const shadowPipe = (m, vsE, buffers, o = {}) => device.createRenderPipeline({ layout: pl0,
+const shadowPipe = (m, vsE, buffers, o = {}) => device.createRenderPipelineAsync({ layout: pl0,
   vertex: { module: m, entryPoint: vsE, buffers, constants: o.constants },
   primitive: { topology: o.strip ? 'triangle-strip' : 'triangle-list', cullMode: o.cull || 'none' },
   depthStencil: { format: DEPTH, depthWriteEnabled: true, depthCompare: 'less', depthBias: 2, depthBiasSlopeScale: 1.5 } });
+const fullPipe = (module, format) => device.createRenderPipelineAsync({ layout: 'auto', vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'fs', targets: [{ format }] } });
 
 await say('Compiling shaders…', 0.05, 300);
 const mSolid = mod(W_SOLID), mLeaf = mod(W_LEAF), mAnim = mod(W_ANIM), mSurf = mod(W_SURF), mSpr = mod(W_SPR);
-const pTerrain = scenePipe(mSolid, 'vs', 'fs', [vbSolid, ibSolid], { cull: 'back' });
-const pSolid = scenePipe(mSolid, 'vs', 'fs', [vbSolid, ibSolid]);
-const pLeaf = scenePipe(mLeaf, 'vs', 'fs', [ibLeaf], { strip: true, constants: { ROWS: 9 } });
-const pLeaf5 = scenePipe(mLeaf, 'vs', 'fs', [ibLeaf], { strip: true, constants: { ROWS: 5 } });
-const pLeafS = scenePipe(mLeaf, 'vs', 'fs', [ibLeaf], { strip: true, constants: { ROWS: 3, FAR: 70 } });
-const pLeafF = scenePipe(mLeaf, 'vs', 'fs', [ibLeaf], { strip: true, constants: { ROWS: 3 } });
+const OVER = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } };
+const ADD = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
+// PIPES: the pipelines of the frame, in the order of the names they get further down ("the pipelines are there").
+// They are all asked for at once and waited for there, after the world is built: the browser compiles them side by
+// side in the meantime. One after the other they took it 7 s on a first visit (it keeps them for the next one),
+// and everything the graphics card was given after them had to wait
+const PIPES = Promise.all([
+  scenePipe(mSolid, 'vs', 'fs', [vbSolid, ibSolid], { cull: 'back' }),
+  scenePipe(mSolid, 'vs', 'fs', [vbSolid, ibSolid]),
+  scenePipe(mLeaf, 'vs', 'fs', [ibLeaf], { strip: true, constants: { ROWS: 9 } }),
+  scenePipe(mLeaf, 'vs', 'fs', [ibLeaf], { strip: true, constants: { ROWS: 5 } }),
+  scenePipe(mLeaf, 'vs', 'fs', [ibLeaf], { strip: true, constants: { ROWS: 3, FAR: 70 } }),
+  scenePipe(mLeaf, 'vs', 'fs', [ibLeaf], { strip: true, constants: { ROWS: 3 } }),
+  scenePipe(mSurf, 'vs', 'fs', [], { strip: true }), scenePipe(mSurf, 'vsB', 'fsB', [], { strip: true }),
+  scenePipe(mSpr, 'vsBub', 'fsBub', [ibBub], { strip: true, blend: OVER }),
+  scenePipe(mSpr, 'vsSnow', 'fsSnow', [ibSnow], { strip: true, blend: ADD }),
+  scenePipe(mLeaf, 'vsGl', 'fsGl', [ibBub], { strip: true, blend: ADD, constants: { ROWS: 7 } }),
+  shadowPipe(mSolid, 'vs', [vbSolid, ibSolid]), shadowPipe(mSolid, 'vs', [vbSolid, ibSolid], { cull: 'front' }),
+  shadowPipe(mLeaf, 'vs', [ibLeaf], { strip: true, constants: { ROWS: 3 } }),
+  fullPipe(mod(W_WATER), HDR), fullPipe(mod(W_RBLUR), HDR), fullPipe(mod(W_RAYS), HDR), fullPipe(mod(W_POST), FMT)]);
 // what the era draws (KINDS in tools.js): solid things share one pipeline, each animal has its own shaders. A
 // see-through animal (glass) is laid over what is behind it and leaves the depth as it is: GLASS lists those
-const OVER = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } };
-for (const k of KINDS) k.pipe = k.solid ? pSolid : scenePipe(mAnim, k.vs, k.fs, [vbSolid, ibAnim], k.glass ? { blend: OVER } : {});
+const PIPEK = Promise.all(KINDS.map((k) => (k.solid ? 0 : scenePipe(mAnim, k.vs, k.fs, [vbSolid, ibAnim], k.glass ? { blend: OVER } : {}))));
 const GLASS = KINDS.filter((k) => k.glass);
-const pSurf = scenePipe(mSurf, 'vs', 'fs', [], { strip: true }), pBack = scenePipe(mSurf, 'vsB', 'fsB', [], { strip: true });
-const pBub = scenePipe(mSpr, 'vsBub', 'fsBub', [ibBub], { strip: true, blend: OVER });
-const ADD = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
-const pSnow = scenePipe(mSpr, 'vsSnow', 'fsSnow', [ibSnow], { strip: true, blend: ADD });
-const pGl = scenePipe(mLeaf, 'vsGl', 'fsGl', [ibBub], { strip: true, blend: ADD, constants: { ROWS: 7 } });
-const pSolidSh = shadowPipe(mSolid, 'vs', [vbSolid, ibSolid]), pTerrSh = shadowPipe(mSolid, 'vs', [vbSolid, ibSolid], { cull: 'front' });
-const pLeafSh = shadowPipe(mLeaf, 'vs', [ibLeaf], { strip: true, constants: { ROWS: 3 } });
 
-const mWater = mod(W_WATER);
-const pWater = device.createRenderPipeline({ layout: 'auto', vertex: { module: mWater, entryPoint: 'vs' }, fragment: { module: mWater, entryPoint: 'fs', targets: [{ format: HDR }] } });
-const bgWater = device.createBindGroup({ layout: pWater.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: uboW } }] });
 const waterViews = [0, 1, 2, 3, 4].map((m) => tWater.createView({ baseMipLevel: m, mipLevelCount: 1 }));
 const waterBG = waterViews.map((v) => blitBG(v));
 const waterPass = waterViews.map((v) => ({ colorAttachments: [colorAtt(v, true)] }));
-
-const mRays = mod(W_RAYS), mPost = mod(W_POST), mRB = mod(W_RBLUR);
-const pRB = device.createRenderPipeline({ layout: 'auto', vertex: { module: mRB, entryPoint: 'vs' }, fragment: { module: mRB, entryPoint: 'fs', targets: [{ format: HDR }] } });
-const pRays = device.createRenderPipeline({ layout: 'auto', vertex: { module: mRays, entryPoint: 'vs' }, fragment: { module: mRays, entryPoint: 'fs', targets: [{ format: HDR }] } });
-const pPost = device.createRenderPipeline({ layout: 'auto', vertex: { module: mPost, entryPoint: 'vs' }, fragment: { module: mPost, entryPoint: 'fs', targets: [{ format: FMT }] } });
 
 // ---------------------------------------------------------------- sun + shadow matrix
 const SUN = (() => { const v = ERA.sun, l = hypot(...v); return v.map((c) => c / l); })();
@@ -294,6 +294,11 @@ const ibGl = buf(Wd.glints, BU.VERTEX), nGl = Wd.glints.length / 8;
 const nBub = Wd.bubbles.length / 8, nSnow = Wd.snow.length / 4;
 Q.writeTexture({ texture: tVol }, Wd.volD, { bytesPerRow: NX, rowsPerImage: NY / 2 }, [NX / 2, NY / 2, NZ / 2]);
 Q.writeTexture({ texture: tMap }, Wd.gm, { bytesPerRow: 2048 }, [512, 512]);
+
+// ---------------------------------------------------------------- the pipelines are there (asked for in PIPES above)
+const [pTerrain, pSolid, pLeaf, pLeaf5, pLeafS, pLeafF, pSurf, pBack, pBub, pSnow, pGl, pSolidSh, pTerrSh, pLeafSh, pWater, pRB, pRays, pPost] = await PIPES;
+(await PIPEK).forEach((p, i) => { KINDS[i].pipe = p || pSolid; });
+const bgWater = device.createBindGroup({ layout: pWater.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: uboW } }] });
 
 // ---------------------------------------------------------------- one-time bakes: detail texture, shadow map
 {
@@ -470,13 +475,18 @@ function render() {
   }
   // animals with a simpler far mesh: near ones to the front of the buffer, far ones behind (ALOD above). A kind
   // with `far` leaves out what is further than that from the camera: its first three floats, widened by its
-  // fourth (how far one animal strays from them)
+  // fourth (how far one animal strays from them). One with `wide` leaves out what is outside the picture as well
+  const pw = TANH * asp, pa = sqrt(1 + pw * pw), pb = sqrt(1 + TANH * TANH);
   for (let i = 0; i < ALOD.length; i++) {
-    const k = ALOD[i], d = k.data, out = k.out, lf = k.lodFrom * k.lodFrom, fr = k.far || 0, n = k.n; if (!n) continue;
+    const k = ALOD[i], d = k.data, out = k.out, lf = k.lodFrom * k.lodFrom, fr = k.far || 0, wd = k.wide || 0, n = k.n; if (!n) continue;
     let a = 0, b = n * 8;
     for (let j = 0; j < n; j++) {
       const o = j * 8; let x = d[o] - cx, y = d[o + 1] - cy, z = d[o + 2] - cz;
       if (k.where) { k.where(d, o); x = ZP[0] - cx; y = ZP[1] - cy; z = ZP[2] - cz; }
+      if (wd) {
+        const R = wd + (fr ? d[o + 3] : 0), s = x * fx + y * fy + z * fz;
+        if (s < -R || abs(x * rx + z * rz) > s * pw + R * pa || abs(x * ux + y * uy + z * uz) > s * TANH + R * pb) continue;
+      }
       const dd = x * x + y * y + z * z;
       if (dd < lf) { for (let q = 0; q < 8; q++) out[a + q] = d[o + q]; a += 8; }
       else if (!fr || dd < (fr + d[o + 3]) * (fr + d[o + 3])) { b -= 8; for (let q = 0; q < 8; q++) out[b + q] = d[o + q]; }

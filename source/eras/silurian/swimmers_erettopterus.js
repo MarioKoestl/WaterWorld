@@ -254,9 +254,9 @@ function meshErettopterus(lo) {
 // ---------------------------------------------------------------- shaders
 const erF = (v) => (Number.isInteger(v) ? v + '.' : String(+v.toFixed(5)));
 const erV3 = (v) => `vec3f(${v.map(erF).join(',')})`;
-// how often an animal beats its paddles and how often it lunges, by its rank among the five (0 to 4): whole
+// how often an animal beats its paddles and how often it lunges, by its rank among the seven (0 to 6): whole
 // numbers of 4096ths a second, so that the shader counts them exactly for hours (seaTurns), and no two the same
-// (rule 5 of docs/briefs/motion-plan.md). A stroke takes 1.55 to 1.96 s, a lunge comes every 47 to 74 s
+// (rule 5 of docs/briefs/motion-plan.md). A stroke takes 1.41 to 1.96 s, a lunge comes every 40 to 74 s
 const erBeat = (r) => (2090 + 137 * r) / 4096, erSlot = (r) => (55 + 8 * r) / 4096;
 // a lunge lasts ER_TL seconds, at its fastest the animal is 1 + ER_LAM times as fast as it cruises, and within a
 // stroke its speed goes up and down by ER_SIG

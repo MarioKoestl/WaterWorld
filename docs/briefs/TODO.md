@@ -154,8 +154,23 @@ These change the engine. One Claude Code instance at a time, in this order.
   looks at a gathering; 795 `tremataspis` on closed loops just over the mud, one in five digs in and shakes
   itself free. Motion passes for all five kinds; the look of `tremataspis` failed the critic twice, and what
   was changed after the second verdict no critic has seen ("Step 6. As built").
+  Step 7 (a full sea) is handed over (2026-12-29), not yet looked at by Mario: the page loads in 7.4 s in place of
+  29 with the same world, the trunk of `tremataspis` grows out of its shield as rows of single scutes, one that is
+  dug in lies in a heap of mud, loose discs of dead sea lilies lie on the fore reef, shoals and orthocones swim
+  close past the test poses, sea scorpions stand right before the first two and along the shore; the card texts are
+  checked against their sources, and the sea has a sound and a menu text of its own. Neither `tremataspis` nor the
+  whole sea is through the visual critic: both failed both rounds (of the sea: the heads of the reef read as
+  pebbles in mortar, everything has one tone, no shade where a head meets the ground); what was corrected after the
+  last verdicts no critic has seen. The timing is still open (a game had the card); as far as it can be measured
+  past that load, a frame costs what it did in step 6 and about what `today` costs ("Step 7. As built").
+  Step 7b (the odd sea scorpion, more that swims) is handed over (2026-12-30), not yet looked at by Mario: the odd one
+  was a shed skin whose shader darkened half of it and tore its tail off in a straight line. The skins have a mesh and
+  a shader of their own now, the rows of dots are gone, and nothing on the mud lies in or on another. 20 shoals from
+  which small groups break off, 200 orthocones, 7 hunters, and a third of the 1,500 sea scorpions are in the water at
+  any moment. Every test pose has more than 90 swimming animals in view on the mean ("Step 7b. As built").
 - [ ] **14. The Carboniferous.** `era-carboniferous.md`, version 2 (2026-11-23): the same additions. The Tully monster
   has an upright tail fin. Five stages, a stop after each. Mario, 2026-11-23.
+  **Next era to be built (Mario, 2026-12-30).** `carboniferous-plan.md`: seven steps, one session each.
 - [ ] **15. The Permian.** `era-permian.md`, version 2 (2026-11-23): the same additions. Living ammonoids show no
   zigzag lines. Five stages, a stop after each. Mario, 2026-11-23.
 - [ ] **16. The Triassic.** `era-triassic.md`, version 2 (2026-11-23): the same additions, and rules for the skin of
@@ -183,3 +198,7 @@ These change the engine. One Claude Code instance at a time, in this order.
   with life spread evenly, in place of the gardens. In progress: step 6 (stage D, the walkers) was handed over on
   2026-12-26 (`cambrian-life.md`, D-2). Step 7 (stage E) was handed over on 2026-12-27 (`cambrian-life.md`, E-2: what was built, the checks, and what
   is open, first of all the GPU time with the card free). Mario has not looked at it yet.
+- [ ] **23. The head above the water.** The diver lifts the head out of the water near a shore: an engine change
+  for the whole game, with a design note first (`silurian-plan.md`, step 8). **At the very end, when all eras are
+  built** (Mario, 2026-12-30). It brings the shore of the Silurian with the first land plants, and whatever the
+  other eras want to show above the surface.

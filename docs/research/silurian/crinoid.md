@@ -218,6 +218,15 @@ with lime. Each animal has its own shade from its seed. Kind A is the redder, ki
 | "On the seaward side of the reef ... with open arms" | Seaward: checked (2015, no crinoids in lagoon rocks). Open arms into the current: from living sea lilies (Macurda and Meyer 1974) |
 | "animals, not flowers" | Checked. Kansas: "But crinoids are not plants." BGS: "Crinoids are marine animals." |
 
+## The dead between them (step 7, rule L10 of the brief)
+
+The fore reef carries loose discs and short pieces of stalk (`CRIN_LOOSE` in `world.js`, `meshCrinoidLitter` in
+`standing_crinoid.js`): one patch of 7 cm at the foot of each living sea lily and two at each stump. Their look is
+that of the bedding plane of the Äigu Beds at Kaugatuma, photographed by M. A. Wilson (CC0,
+`kaugatuma-bedding-plane-wilson.jpg`): rings with an open middle (built 3.4 to 7 mm across, as wide as the stalks), most of them lying flat, some
+broken to a half, short stacks of a few discs between them, all of different size and half sunk in lime mud.
+How many lay there on a living fore reef is an estimate: thinner than the living, as the plan asks.
+
 ## Not known / estimates
 
 - Every height, and the length of every stalk.

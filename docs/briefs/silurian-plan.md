@@ -46,7 +46,8 @@ Fable in Claude Code (VS Code), one new session per step. **Where the two files 
 | 5 | The sea scorpion of the mud | `eurypterus`, and its shed skins |
 | 6 | The armoured fish | `tremataspis` |
 | 7 | A full sea, the texts, the last checks | all kinds |
-| 8 | The head above the water, and the first green shore | the engine, `shore` |
+| 7b | The odd sea scorpion on the mud, and more that swims | `eurypterus`, the swimmers |
+| 8 | The head above the water, and the first green shore: at the very end, after all eras | the engine, `shore` |
 
 After each step Mario looks in the game and commits; the next step starts from his commit.
 
@@ -312,6 +313,18 @@ shakes itself free and swims on.
 
 ### Step 7: a full sea
 
+After step 6 (Claude's look, 2026-12-29): pose 1 now shows sea scorpions all over the mud, and the fish swim
+and dig in. Three things first:
+
+- **`tremataspis`: the shield sits on the tail like a cap on a tube** (`body.png`), with a hard cut edge
+  behind it. The scales of the trunk begin under the rear rim of the shield and the body passes into them
+  without a step. The smooth shield itself is right: the sources call it smooth.
+- **The page takes 29 s to load** in the test Chrome (about 20 s before the fish, 8 s after step 2c). Find
+  where the time goes and bring it under 12 s, without changing what the world looks like.
+- **One that is dug in** has a low collar of mud round the shield, so that it reads as dug in and not as cut
+  off by the ground.
+
+
 1. Bring every kind to the numbers above. A map from above of everything alive (`tools/map.mjs`). For each test
    pose: how many animals within 5 m, and one picture (`crowd-1..6.png`).
 2. The texts of `era-silurian.md` into the zoo file. Check every item of its list "Not checked yet" and put the
@@ -320,7 +333,45 @@ shakes itself free and swims on.
 4. `accept.mjs silurian`, `ways.mjs`, `motion.mjs`, and `bench.mjs` for `silurian` and `today` in the same hour.
    Say how loaded the graphics card was; if it was not free, say that the timing is still open.
 
+### Step 7b: what looks odd on the mud, and more that swims (Mario, 2026-12-30)
+
+Mario looked in the game. Two things.
+
+**1. An odd sea scorpion on the mud.** His picture, from above: a pale, almost white head shield with pale
+legs on a dark brown body that ends in a straight cut after about six plates, with no tail, and one dark
+jointed piece sticking out at the side. Rows of dots on the plates read as rivets. Find out what it is (a
+living `eurypterus`, one of the four shed skins, or two things lying on each other) and say so. Then:
+
+- A living animal is one armour from head to tail spike, in one tone family, and whole.
+- A shed skin is one pale tone all over, flat and empty, and reads as empty: collapsed, the legs limp. If
+  it is torn, the pieces have ragged edges and lie near each other; nothing ends in a straight cut.
+- Nothing living and nothing shed lies in or on another.
+- From above, at a diver's height, no row of dots reads as rivets: on `eurypterus` and on its skins.
+- Look at twenty of them from above, living and shed (`--pick`), not at one.
+
+**2. More that swims.** Most of this sea's life sits on the mud; the water above it is thin. All numbers
+are estimates, and the budget stays the GPU time of `today`:
+
+| Kind | Now | New |
+|---|---|---|
+| `phlebolepis` | 10 shoals, about 2,000 | 20 shoals of 60 to 300, about 4,000; small groups of 10 to 30 break off and join again |
+| `orthocone` | 60 | about 200: in the channels, outside the reef, and in loose groups over the lagoon near the reef |
+| `erettopterus` | 5 | 7 |
+| `eurypterus` | 1,500, most of them walking | the same number, but about a third are in the water at any moment: flights of 5 to 25 m, 0.2 to 1.5 m over the mud, some crossing the lagoon in loose groups |
+
+In each of the six test poses, over ten minutes: 20 or more swimming animals in view on the mean, and a
+shoal or a group in view at least half of the time. Poses 2 and 4 were named as empty by the critic.
+Print the table of step 7 ("Each test pose") again, before and after.
+
+**Check:** `motion.mjs`, `ways.mjs`, `accept.mjs silurian`; the cost as step 7 measured it (the smallest GPU
+time at 16 places of the flight, `silurian` and `today` in turns); the six `crowd` pictures. No critic
+round. Then stop: Mario looks.
+
 ### Step 8: the head above the water, and the first green shore
+
+**Moved to the very end (Mario, 2026-12-30): not before all eras are built.** It is then a step for the
+whole game and not for the Silurian alone (`TODO.md`). Until then the land stays the plain backdrop it is.
+
 
 An engine change that is more than small, so it starts with a proposal and not with code.
 
@@ -1435,3 +1486,274 @@ ones stay.
 - The last state of the fish's look by a critic; a fish dug in or freeing itself from a diver's height.
 - Two fish that swim can still pass through each other (0.07 lengths at the nearest in one run).
 - The recording of the fly-through (`flight.mjs`) was not made in this step.
+
+### Step 7. As built (Claude, 2026-12-29; handed over, not yet looked at by Mario)
+
+**The three things first.**
+
+- **`tremataspis`: shield and trunk are one body.** The trunk fills the opening of the shield and has its shape
+  there, a lens; over the first 8 mm behind it that turns into its own, a triangle with round corners. What is seen
+  of it are its scutes, three rows on each flank, each a plate of the mesh whose rear edge stands free and lies over
+  the next; the first come out from under the rim of the shield all the way round. The crest of the shield runs on
+  into the scales of the ridge. No two scutes are of one width, height or slant.
+- **The page loads in 7.4 s in place of 29** (test Chrome; with an empty shader cache 9.4 s). Where the time went,
+  and what was done, is below. The world is the same: before the fish was reworked, 165 of 165 checksums of the page
+  and 334 of 334 buffers of the generator were equal to those of step 6.
+- **One that is dug in lies in a heap of mud** (`TREMA_MOUND`, solid, against its flanks and over its rear;
+  `TREMA_HEAP`, laid over the ground, its skirt with loose crumbs). The heap grows while it digs, slumps when it has
+  gone, and leaves a hollow in the shape of its body for some seconds.
+
+**Where the 29 s went, and what was done.** `makeWorld` alone took 22.5 s (measured in Node on the real density
+field), 13.6 of them the search for places for the 800 fish. It takes 4.6 s now:
+
+- `W.hitDrawn` went through every triangle of a culling cell of 24 m, and the ground of the reef is cut 64 times as
+  fine as the engine's. It asks a list of the drawn triangles by squares of 0.75 m now: 22.5 to 15.2 s (`tools.js`,
+  for every era).
+- Is a place clear of stones, of other animals, of the flight path? Is it rock, or open mud? Such questions came some
+  hundred thousand times and went through long lists and the whole formula of the floor. They look into squares now
+  (`discs` and `squares` in `walkers_eurypterus.js`, `flyBy` in `world.js`): 15.2 to 6.5 s. Smaller things of the
+  same sort: 6.5 to 4.6 s.
+- On a first visit the page waited 7 to 8 s more for the pipelines of the graphics card, which were made one after
+  the other. They are asked for all at once now, and waited for when the world is there (`main.js`, for every era):
+  the first stage of the loading bar takes 1.5 s in place of 7.4 to 7.8.
+
+**What a frame costs.** The card was in use by a game the whole time, so `bench.mjs` says nothing (below). Measured
+another way: the smallest GPU time of 60 to 120 frames at each of 16 places of the flight, the pages in turns, which
+other load hardly moves. Step 6: 10.3 ms on the mean of the places. Step 7 as first built: 11.2, the most of it more
+where the flight looks out over the lagoon and its gatherings. The reason was old: every animal went to the card,
+also those behind the camera. A kind can say now how far a part of it is from its place at the most (`wide` in
+`tools.js`, five lines in `main.js`), and what is wholly outside the picture is left out. The seven kinds of animals
+here say so, no kind of another era does. The pictures are the same (six poses and 24 frames of the flight: five
+pixels differ, by 1 of 255). Now: 10.4 ms; `today`: 10.1 ms.
+
+**The numbers** (`map.mjs silurian`: `tools/out/qa/silurian/map.png`; the sea is a box of 63 m by 72 m with round
+corners, the rest stands on the 15 m beyond its edge):
+
+| Kind | In all | In the sea | The plan's number |
+|---|---|---|---|
+| `stromatoporoid` | 71,097 | 52,417 | the ridge covered edge to edge: thousands |
+| `favosites` | 34,009 | 27,294 | the same |
+| `halysites` | 16,878 | 13,307 | the same |
+| `crinoid` | 7,420 | 5,696 | 3 to 6 to a square metre on about a third of the fore reef: 38 % of its squares have three or more, 7 on the mean there |
+| `phlebolepis` | 2,027 in 10 shoals | 1,650 at 20 s | 10 shoals of 100 to 250 |
+| `orthocone` | 60 | 57 at 20 s | about 60 |
+| `erettopterus` | 5 | 4 at 20 s | 5 |
+| `eurypterus` | 1,500 | 855 | about 1,500 |
+| `tremataspis` | 800, of them 160 that dig in | 543 | about 800, a fifth dug in |
+| the dead (L10) | 539 shed skins, 1,866 dead heads of coral and sponge, 1,042 stumps and 4,300 patches of loose discs of sea lilies | 309 skins | thinner than the living |
+
+New are the loose discs (`CRIN_LOOSE`, `meshCrinoidLitter`): what a sea lily falls apart into, 3.4 to 7 mm across,
+and short pieces of stalk, a patch of 7 cm to nearly every second sea lily, on the fore reef among the living.
+
+**The ways of the shoals and of the orthocones are new** (`SEA_WAYS` in `swimmers.js`, with the reasons above the
+table). With every kind at its number the critic still found views 2 and 4 empty and every swimmer at the edge of
+sight: the numbers were there, but the ways led past the test poses at 6 to 30 m.
+
+- Shoals: the northern round of the lagoon leads round the first test pose, 4 m before it, and past the second. Four
+  shoals swim on it, one every 73 s. The southern round (three shoals) passes the sixth pose at 4 m. The other three
+  swim through the channels (before: four).
+- Orthocones: the round through the two northern channels, most of it beyond the edge of the sea, gave way to one
+  round the middle block of the reef: in through the narrow channel, out of its mouth before the first test pose, out
+  again through the wide one, and before the front of the reef 3 m under the surface, where the fourth pose sees it.
+  16, 16, 18 and 10 of them on the four rounds; 57 are in the sea now, not 40. Their groups are looser: 0.4 to 1.9 m
+  of water between two, more room to the sides, uneven distances between the groups (they had come by like a convoy).
+- Four gatherings of sea scorpions stand where they are looked at (`GATH` in `world.js`), with `tremataspis` round
+  them: before the first test pose, before the second, and two at the shore, where the flight passes 0.7 m over the
+  mud. Until now that strip was kept bare. What only walks may stand there; what swims up still keeps out.
+- No two meet. Where ways cross they are at different heights: hunters 0.5 m over the ground, orthocones 1 to 1.5 m,
+  shoals that come in through a channel 1.15 m in the lagoon, the shoals of the two rounds there 1.9 to 2.3 m. Every
+  half second of 20 minutes, nearest to each other: hunter and orthocone 0.27 m (before 0.11), fish and orthocone
+  0.72 m (before 0.06), fish and hunter 0.45 m, two orthocones 0.20 m, from axis to axis.
+
+**Each test pose** (one picture each, 20 s after the start: `tools/out/qa/silurian/crowd-1..6.png`). Within 5 m at
+that moment: `map.mjs`. In view: inside the picture, nearer than 14 m in the lagoon and 20 m outside, no rock in the
+way; the share of ten minutes. In brackets: before the new ways.
+
+| Pose | Within 5 m | Of them living and moving | A shoal in view | Orthocones in view | A hunter in view |
+|---|---|---|---|---|---|
+| 1 | 481 | 198 (74) | 60 % (3 %) | 100 % (0 %), 3 on the mean | 18 % |
+| 2 | 286 | 267 (46) | 73 % (32 %) | none | none |
+| 3 | 2,376 | 3 (5) | none | 100 % (100 %), 10 on the mean | 20 % |
+| 4 | 2,695 | 1 (0) | none | 100 % (15 %), 3 on the mean | none |
+| 5 | 539 | 0 (0) | none | 81 % (72 %), 3 on the mean | 18 % |
+| 6 | 3,976 | 111 (0) | 50 % (36 %) | 100 % (100 %), 4 on the mean | 23 % |
+
+Of them on the mud: 53 `eurypterus` and 28 `tremataspis` before pose 1, 68 and 7 before pose 2. Poses 4 to 6 stand on
+or behind the reef, where neither lives.
+
+**`tremataspis`, beside the trunk** (`swimmers_tremataspis.js`; sources and estimates:
+`docs/research/silurian/tremataspis.md`):
+
+- The back has forms between its outline and its pores: a low swelling along each side, a hollow beside the crest,
+  two ridges that run back from the eyes and meet in the crest (Gaskell 1908, after Rohon). Its edge is scalloped,
+  low and blunt (Robertson 1938). The bone is worn along the edge and on the crest, with open pits (the specimen in
+  Tübingen).
+- Matte (rule L4). Every opening has a lip and a wall; soft skin closes the eye up to its opening.
+- 37,564 triangles near (step 6: 11,744), 800 from 1.6 m on. What the fish does is as in step 6.
+
+**Texts and facts.** The texts of `era-silurian.md` are in `zoo.js`, each with its source above it. Its list "Not
+checked yet" is now "Checked on 2026-12-28 and 2026-12-29", with a paragraph on what was left out. Where the brief
+and a source disagreed the source won:
+
+- `halysites`: 6 to 10.5 cm, not 20 to 50. `favosites`: cells 1 to 2 mm, not "a few millimetres", and no fixed number
+  of sides. `tremataspis`: a shield of 3.5 to 4 cm, not 3.5.
+- `orthocone`: "ten arms, two of them longer" is a find of this age from Bolivia (Mehl 1984). The mesh follows: one
+  pair of its ten arms is 4.2 widths of the head long, the others 2 to 3.
+- The menu text: no "first great reefs" (there were reefs in the Ordovician), no green shore (whether the first stems
+  were green is open).
+- The heights of the sea lilies and the sizes of the orthocones are estimates, and their cards say so.
+
+**The sound.** Lapping, about one wave in three seconds, near the surface of the lagoon; surf at the reef, in step
+with the swell of the water there. The lapping fades with depth, the surf with the way from the reef. No bubbles, no
+chimes, no calls, and a drone of two notes in place of four. Rendered without a loudspeaker and measured: shore
+-24.3, lagoon -23.8, reef -24.2, outside -22.1 dBFS (`today`: -20.8). Nobody has listened to it.
+
+**The critic** (every verdict word for word in `tools/out/qa/silurian/verdicts.md`).
+
+- `tremataspis`: two rounds, both FAIL. The eight defects of the second were worked on; no critic has seen that.
+- The whole sea, six views and the fly-through: two rounds, both FAIL. After the first the ways were laid anew and
+  the second gathering was set. After the second, not judged again:
+  - Pose 2 and the shore: sea scorpions right before the diver (the two gatherings at the shore, above).
+  - Orthocones: the shell is matte (rule L4; it shone like brass before the lens), its growth lines no longer break
+    into black dots, its shadow no longer ends in blocks. Each holds its arms in its own way, and the shell stands up
+    by 17 to 60 degrees between two jets (before: 26 to 52).
+  - The rim of the mirrored reef over pose 4 is no saw any more (`sgMirror` in `water.js`: a step went right over the
+    steep walls; it looks for the highest place there now. Rim off by up to 69 pixels before, 6 now, for 6 % more
+    steps). The black dots at the rim of the window, seen from the deep, are gone.
+  - The walls of the chain coral no longer flicker in stripes from a metre on (`look.js`).
+- Open, and not from this step: the heads of the reef read as pebbles in mortar (the first defect of the last round);
+  heads, mud and animals share one tone; no shade where a head meets the rock or the mud; dead heads look like bowls
+  and balls; straight edges and spikes of the reef rock; a sea scorpion more than 4 m off is a dark scratch; the
+  light shafts are few and broad.
+- Not followed: a shoal over the top of the reef. The plan keeps the shoals to the lagoon and the channels.
+- Not possible: life in the left half of pose 2, right in front. The mud beside the headland is too uneven there.
+
+**Checks on the last build.**
+
+- `wgsl.mjs`, `nogpu.mjs`, `floor.mjs`: pass. `menu.mjs`: everything fits. No message in the console of Chrome while
+  the six poses and the flight were rendered.
+- `accept.mjs silurian` on the card: all passed. It had failed once: the row "Share of all sea scorpion fossils:
+  probably more than 95 %" pushed the card of `eurypterus` 7 pixels over the top of a window 460 pixels high. The row
+  is shorter now. `--mock`: 8 fail, the same ones as in step 6.
+- `motion.mjs silurian`: all passed for the five kinds. Rule 6: `phlebolepis` 12.2 %, `orthocone` 13.9 %,
+  `erettopterus` 7.5 %, `tremataspis` 5.1 %, `eurypterus` 6.6 % (15 % allowed); no foot slides (0.0014 lengths at
+  most).
+- `ways.mjs silurian --reach 3`: all passed. Nearest to rock: `phlebolepis` 79 cm, `orthocone` 29 cm, `erettopterus`
+  39 cm, `eurypterus` 10 cm; lowest over the drawn ground: `eurypterus` 1.6 mm, `tremataspis` 3.1 mm. An orthocone
+  and a shoal can come right in front of the lens of the flight.
+- `compare.mjs silurian-step6 silurian-step7`: 148 of 165 buffers of the graphics card are identical, the other 17
+  belong to the animals and the loose discs. Pixels that differ in poses 1 to 6: 20.4, 45.7, 4.3, 25.2, 4.4 and 22.0
+  %. Most of it is the mirror of the water, which is worked out anew.
+- Bundle: `silurian.html` 309.8 kB, 130.5 kB gzipped (step 6: 289.1 and 120.6).
+- `bench.mjs silurian`, the card at 85 % load from a game: frame 77.02 / 517.00 / 600.60 ms, GPU 74.49 / 529.99 /
+  596.84 ms (mean, 99th percentile, max). `today` right after it at 86 %: frame 57.01 / 216.80 / 467.00 ms, GPU 54.11
+  / 190.19 / 422.51 ms. **Not reliable: the timing is still open.** What can be said is under "What a frame costs".
+- Load time in the test Chrome: 7.4 s, with an empty shader cache 9.3 and 9.4 s (`today`: 8.3 s).
+- The other four eras, `poses.mjs` of this build against the last commit: every buffer of their worlds is the same,
+  and so are their pictures (in the worst one 53 pixels differ, by 1 of 255). `accept.mjs today`: all passed.
+- `motion.mjs`, `ways.mjs` and `bench.mjs` ran before the last two changes (that row of a card, and `wide`). Neither
+  touches a path, a shader or the ground.
+
+**Chosen, where the plan left a choice.** The ways of the shoals and orthocones (their numbers are the plan's); four
+gatherings at places that are looked at; the loose discs as the dead of the sea lilies; three small changes to the
+engine: `W.hitDrawn` and the pipelines asked for at once (load time), and `wide` (what is outside the picture is left
+out). The other four eras have the same shaders and the same worlds as before (`shaders.cjs`, `generator.cjs`).
+
+**Not verified.** The sound: nobody has listened to it. The look of what was changed after the last verdicts. How all
+these animals moved, and every colour: no fossil shows it. The card `shore` has its facts checked, but no place in
+the world yet: it comes with step 8.
+
+### Step 7b. As built (Claude, 2026-12-30; handed over, not yet looked at by Mario)
+
+**The odd sea scorpion** was one of the shed skins of `eurypterus` (the kind that lay whole), not a living animal and
+not two things on each other. Rebuilt from above it is Mario's picture. Three faults of one shader came together:
+
+- A skin was drawn with the mesh of the living animal, and what the shader took for its inside was darkened. The plates
+  of the trunk and one paddle are wound the other way round than the head and the legs: so a pale head and pale legs
+  on a dark brown body, and one dark jointed paddle at the side.
+- The holes of the skin came from a noise that also took away the hind body and the tail. What was left ended in a
+  straight line, and the shadow of the missing part still lay there.
+- The dots are the band of larger scales near the rear of each plate, all of one size and in a row. The living animals
+  had them too.
+
+**What changed on the mud:**
+
+- The skins have a mesh and a shader of their own (`walkers_eurypterus_husk.js`): five kinds and their mirror images,
+  two sheets that have sunk onto each other, in creases, open at the front, legs limp, one pale tone. Two of the five
+  are torn: ragged edges that fit each other, the pieces side by side. A shadow lies only under what is there.
+- The scales of the living animal are low and scattered over the rear two thirds of a plate, and gone from further off
+  than a hand's length.
+- Nothing lies in or on another. Every animal and every skin has a room (`euRoom`, `rooms()`): how far it reaches in 16
+  directions, through all of its round, at both ends of its flight. Counted at 40 moments of ten minutes: animal in
+  animal 0, animal on skin 0, skin on skin 0. In the water it is all but so: at those 40 moments together eleven pairs
+  of about 480 animals were up to 13 mm inside each other's outline.
+- Looked at from above: twenty living and twenty skins from 0.33 m, eight living from 0.2 m, six places from 1.7 m
+  (before the last change of their places; meshes and shaders are the same since).
+
+**More that swims:**
+
+| Kind | Before | Now |
+|---|---|---|
+| `phlebolepis` | 10 shoals, 2,027 fish | 20 shoals of 60 to 300, 3,745 fish; on the straight legs of three of the six paths a small group of 10 to 35 leaves the shoal, swims 0.9 to 1.2 m beside it and joins it again: 3 to 4 groups at any moment |
+| `orthocone` | 60 on four rounds | 200 on seven: two new ones over the lagoon along the foot of the reef, one through the channels 2 and 3 |
+| `erettopterus` | 5 | 7: one keeps to the lagoon, one hunts through the channels 1 and 2 |
+| `eurypterus` | 1,500, 7 in the water at a time | 1,500, 480 in the water on the mean (400 to 577): 950 of them fly in 102 groups of 5 to 20, over 5 to 25 m, 0.25 to 1.2 m over the mud, from one gathering place to another and back; one group in four across the lagoon, the others along the shore |
+
+**Each test pose, before and after.** Swimming animals in view: inside the picture, nearer than 14 m in the lagoon
+(poses 1, 2, 6) and 20 m outside, no rock in the way; every ten seconds of ten minutes. A shoal: 20 or more fish of
+one shoal in view. A group: 4 or more of one group of any kind.
+
+| Pose | In view, mean | Of them fish, orthocones, hunters, sea scorpions | 20 or more in view | A shoal or a group in view | Swimming within 5 m, mean |
+|---|---|---|---|---|---|
+| 1 | 128 → 251 | 125, 3, 0.2, 0.2 → 221, 14, 0.3, 15 | 78 % → 100 % | 83 % → 100 % | 121 → 191 |
+| 2 | 152 → 197 | 151, 0, 0, 0.6 → 154, 1, 0.3, 42 | 87 % → 100 % | 87 % → 88 % | 76 → 85 |
+| 3 | 11 → 271 | 0, 10, 0.2, 0 → 253, 18, 0.4, 0 | 0 % → 100 % | 97 % → 100 % | 5 → 64 |
+| 4 | 3 → 92 | 0, 3.1, 0, 0 → 84, 4.8, 0, 2.5 | 0 % → 62 % | 40 % → 88 % | 2 → 49 |
+| 5 | 3 → 252 | 0, 3.2, 0.2, 0 → 245, 7.2, 0.2, 0 | 0 % → 97 % | 45 % → 100 % | 0 → 0 |
+| 6 | 93 → 187 | 89, 4.4, 0.2, 0.1 → 164, 7.5, 0.3, 15 | 58 % → 97 % | 73 % → 98 % | 47 → 63 |
+
+The goal (20 on the mean, a shoal or a group half of the time) is met in all six. Pose 4 is the emptiest: more than a
+third of the time fewer than 20 are in view there.
+
+**What an animal does, in short.** A sea scorpion of the mud that flies has one clock: a round is one flight out, a
+walk of its feeding round there, the flight back and the walk at home. All of a group fly the same way at the same
+pace, each up to 14 s after the first, and rise 15 cm at once and then at a slope of 1 in 2.3 at the most. The small
+groups of the fish leave by the place on the path and not by the clock: so none sets out before a bend or a channel.
+
+**Checks on the last build.**
+
+- `motion.mjs silurian`: all passed for the five kinds. Rule 6: `phlebolepis` 14.3 %, `orthocone` 13.6 %,
+  `erettopterus` 7.5 %, `tremataspis` 5.2 %, `eurypterus` 13.1 % (15 % allowed); no foot slides (0.0014 lengths at
+  most); no two neighbours stop and go on together. (`phlebolepis` and `erettopterus` ran before
+  the last two changes, which touch neither.) It found two things on the way: one sea scorpion of 1,500 whose
+  clock lay exactly between two whole numbers, so that the picture and the zoo rounded it apart (`sure` in
+  `makeEurypterus` now keeps a seed away from such a place), and orthocones only 1.2 m deep on the shore side of their
+  new rounds (1.5 m now).
+- `ways.mjs silurian --reach 3`: all passed. Nearest to rock: `phlebolepis` 79 cm, `orthocone` 19 cm, `erettopterus`
+  39 cm, `eurypterus` 7 cm; lowest over the drawn ground: `eurypterus` 1.4 mm, `tremataspis` 3.3 mm.
+- `accept.mjs silurian` on the card: all passed; `--mock`: 8 fail, the same ones as in step 7. `accept.mjs today`: all
+  passed the second time; the first time a dive of half a second came 0.25 m far, under the load of the card.
+- **What a frame costs**, as step 7 measured it (the smallest GPU time at 16 places of the flight, in turns): this
+  step 10.4 ms on the mean, step 7 10.3 ms, `today` 11.9 ms. Two places of `today` were disturbed (25 ms); without
+  them it has 10.0 ms. Something else had 76 to 96 % of the card all the time: medians and `bench.mjs` say nothing
+  then, and `bench.mjs` was not run.
+- Load time: 9.7 and 10.2 s, step 7 in turns with it 7.6 s; with an empty shader cache 11.2 and 11.7 s (9.4 before). It
+  had been 13.3 s: the search for the places of the flying animals measured every try in full. Now a rough room and
+  the stones on the way come first (`rough` in `makeEurypterus`).
+- Bundle: `silurian.html` 329.9 kB, 140.4 kB gzipped (step 7: 309.8 and 130.5).
+- Within 5 m of the six poses at 20 s, everything / what lives and moves (`map.mjs`): 440/179, 239/239, 2,378/7,
+  2,702/8, 539/0, 3,945/80 (step 7: 481/198, 286/267, 2,376/3, 2,695/1, 539/0, 3,976/111).
+- The six pictures: `tools/out/qa/silurian/crowd-1..6.png`, those of step 7 beside them as `step7-crowd-1..6.png`.
+
+**Chosen, where the plan left a choice.** The new paths of all three swimmers (the reasons are above `SEA_WAYS` in
+`swimmers.js`). That fish swim before the reef front too, though the plan of step 7 kept them to the lagoon and the
+channels: without them poses 4 and 5 stay empty. The two new rounds of the orthocones over the lagoon are 0.95 to 1.1 m
+over the mud, lower where it is shallow. Their jets come every 2.0 to 9.3 s (before 2.4 to 9.5), so that no two of 200
+keep in step. Skins are pale as straw and close to the tone of the mud: from 1.7 m one
+finds them best in the shade. One small addition to the engine: the last argument of `zooMove` may be a function for
+the rough place of an animal; the other four eras have the same shaders and the same worlds (`shaders.cjs`,
+`generator.cjs`).
+
+**Not verified.** The look: the plan asks for no critic round, so nobody but the builder has seen it. The cost with a
+free card. That so many of these animals swam at once, that they flew in groups, that the fish swam before the reef:
+no source shows it, every number is an estimate (`docs/research/silurian/eurypterus.md`, "Step 7b").

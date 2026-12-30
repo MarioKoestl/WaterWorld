@@ -665,3 +665,18 @@ tail spine is carried just over the mud, the puff of mud, and the shed skins on 
   of this note shows it: an **estimate**.
 - **An animal that feeds in a gathering walks a round of 0.36 of the usual size,** so that 40 fit on a few
   square metres without walking through each other: an **estimate**.
+
+## Step 7b: skins and flights (Claude, 2026-12-30)
+
+- **The shed skins have a mesh of their own** (`walkers_eurypterus_husk.js`). Its outline is the animal's (the
+  measures above). That one lies flat and empty, in creases, open at the front, with limp legs, and how it tears: an
+  **estimate**. The front edge of the shield as the place where the animal left its skin is taken from living
+  horseshoe crabs; no source of this note says it for this animal.
+- **The larger scales near the rear of each plate are no longer a row.** Drawn as a row, all of one size, they read as
+  rivets (Mario, 2026-12-30). They are lower now, scattered over the rear two thirds of a plate, and fade out from
+  further off than a hand's length. Holm's plate shows them as a band: this is a choice for the look, not a find.
+- **About a third of the animals are in the water at any moment** (Mario, 2026-12-30), in loose groups of 5 to 20,
+  over 5 to 25 m, 0.25 to 1.2 m over the mud, at 0.45 to 0.60 m/s: two and a half to three body lengths a second ("Motion"
+  above has two and a half). The sources have it swimming from one feeding place to the next by rowing. How many swam, in
+  groups or not, how far and how high: every number is an **estimate**, and the sentence "It walked most of the time"
+  speaks for fewer.

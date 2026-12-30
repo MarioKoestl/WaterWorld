@@ -29,6 +29,10 @@
 //            distances are taken from there. It runs in every frame: it must not allocate
 //   far      with lod only: an animal whose first three floats, widened by its fourth (how far one animal strays
 //            from them), lie further than this from the camera is not drawn at all
+//   wide     with lod only: no part of an animal is ever further than this, in metres, from its first three floats
+//            or from the place `where` gives (with `far`: widened by the fourth float too). One that is wholly
+//            outside the picture is then not handed to the card. Without it all are, also those behind the camera:
+//            worth saying for a kind of which there are hundreds
 //   glass    1: it is see-through. It is drawn after everything solid and laid over it, far ones first: for that
 //            the first three floats of its instances have to say about where each one is
 //   makeWorld sets its instances: k.data, a Float32Array with eight floats each
@@ -143,26 +147,37 @@ function makeTools(D, T, flyPts, views) {
     for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; if (Dw(x, m, z) > 0) lo = m; else hi = m; }
     return (lo + hi) / 2;
   };
+  // The triangles of the drawn terrain by the squares of the density grid (0.75 m of the plan) that they reach into,
+  // so that a ray asks the few it can meet: rayAt: where the list of a square begins in rayTri. Made for the first
+  // ray, and again for the first one after an era has put a mesh of its own in the place of the terrain
+  let rayIb = null, rayAt, rayTri;
+  const binX = (x) => clamp(floor((x - OX) / VS), 0, NX - 1), binZ = (z) => clamp(floor((z - OZ) / VS), 0, NZ - 1);
+  const rayBins = () => {
+    const { wp, ib } = T, n = ib.length / 3, box = new Uint16Array(n * 4), at = new Uint32Array(NX * NZ + 1);
+    for (let t = 0; t < n; t++) {
+      const a = ib[t * 3] * 3, b = ib[t * 3 + 1] * 3, c = ib[t * 3 + 2] * 3, o = t * 4;
+      // (a hair wider than it is: a ray that runs along an edge between two squares must not fall between them)
+      const i0 = box[o] = binX(min(wp[a], wp[b], wp[c]) - 1e-6), i1 = box[o + 1] = binX(max(wp[a], wp[b], wp[c]) + 1e-6);
+      const j0 = box[o + 2] = binZ(min(wp[a + 2], wp[b + 2], wp[c + 2]) - 1e-6), j1 = box[o + 3] = binZ(max(wp[a + 2], wp[b + 2], wp[c + 2]) + 1e-6);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) at[i + NX * j + 1]++;
+    }
+    for (let k = 0; k < NX * NZ; k++) at[k + 1] += at[k];
+    const list = new Uint32Array(at[NX * NZ]), fill = at.slice();
+    for (let t = 0; t < n; t++) for (let o = t * 4, j = box[o + 2]; j <= box[o + 3]; j++) for (let i = box[o]; i <= box[o + 1]; i++) list[fill[i + NX * j]++] = t * 3;
+    rayIb = ib; rayAt = at; rayTri = list;
+  };
   // How far a ray from x, y, z along the unit vector d goes before it meets the terrain as it is drawn (its
   // triangles), up to len; -1 if it meets none. On rough rock the drawn surface and the one in the density field (Dw,
   // snap, gyExact) can be centimetres apart: for something small that has to sit on the rock the player sees
   const hitDrawn = (x, y, z, dx, dy, dz, len) => {
-    // (a triangle is kept in the culling cell of its quad's first corner: the cells a metre round the ray as well)
-    const { wp, ib, start } = T, ex = x + dx * len, ez = z + dz * len;
-    const cx0 = clamp(floor((min(x, ex) - 1 - OX) / CELLW), 0, CELLS - 1), cx1 = clamp(floor((max(x, ex) + 1 - OX) / CELLW), 0, CELLS - 1);
-    const cz0 = clamp(floor((min(z, ez) - 1 - OZ) / CELLW), 0, CELLS - 1), cz1 = clamp(floor((max(z, ez) + 1 - OZ) / CELLW), 0, CELLS - 1);
+    if (rayIb !== T.ib) rayBins();
+    const { wp, ib } = T, ex = x + dx * len, ez = z + dz * len;
+    const i0 = binX(min(x, ex)), i1 = binX(max(x, ex)), j0 = binZ(min(z, ez)), j1 = binZ(max(z, ez));
     let best = len + 1;
-    // (a triangle reaches less than two cells of the density grid from its first corner along each axis. One whose
-    // first corner is further than that from the ray cannot be met and is not worked out: that is nearly all of a
-    // cell of 24 m, and an era that asks for thousands of rays loads seconds sooner)
-    const ey = y + dy * len, far = 2 * VS + 0.1, lx = min(x, ex) - far, hx = max(x, ex) + far, ly = min(y, ey) - far, hy = max(y, ey) + far, lz = min(z, ez) - far, hz = max(z, ez) + far;
-    for (let cz = cz0; cz <= cz1; cz++) for (let cx = cx0; cx <= cx1; cx++) {
-      const c = cx + CELLS * cz;
-      for (let q = start[c] * 6; q < start[c + 1] * 6; q += 3) {
-        const a = ib[q] * 3;
-        if (wp[a] < lx || wp[a] > hx || wp[a + 2] < lz || wp[a + 2] > hz || wp[a + 1] < ly || wp[a + 1] > hy) continue;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      for (let n = rayAt[i + NX * j]; n < rayAt[i + NX * j + 1]; n++) {
         // (Moeller-Trumbore)
-        const b = ib[q + 1] * 3, e = ib[q + 2] * 3;
+        const q = rayTri[n], a = ib[q] * 3, b = ib[q + 1] * 3, e = ib[q + 2] * 3;
         const e1x = wp[b] - wp[a], e1y = wp[b + 1] - wp[a + 1], e1z = wp[b + 2] - wp[a + 2], e2x = wp[e] - wp[a], e2y = wp[e + 1] - wp[a + 1], e2z = wp[e + 2] - wp[a + 2];
         const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
         if (det > -1e-12 && det < 1e-12) continue;

@@ -52,6 +52,9 @@ const sgLobe = (z) => 1.3 * sin(z * 0.74 + 1.9 * sin(z * 0.17 + 1)) + 0.6 * sin(
 // half the width of the bed of a channel (C) at a place: half as wide again at its mouths, and its walls bulge in
 // and out along it by a sixth
 const sgHw = (C, x, aq) => C[1] * (1 + 0.5 * sstep(3, 9, aq)) * (1 + 0.16 * sin(x * 1.15 + C[3] * 3));
+// (JavaScript alone, which is asked a million times while the page loads: a place so far along the reef from a
+// channel that neither its bed nor its walls can reach there. It changes no answer)
+const sgFar = (C, z) => abs(z - C[0]) > C[2] + 1.75 * C[1] + 1.2;
 // the height of the ground at a place, in metres (0 is the surface of the water)
 const sgFloor = (x, z) => {
   let h = sgLagoon(x, z);
@@ -79,7 +82,8 @@ const sgFloor = (x, z) => {
     if (q < 12) {
       const cb = h - 2.4 * sstep(-8, 12, q), aq = abs(q);
       for (let i = 0; i < SG_CH.length; i++) {
-        const C = SG_CH[i], dz = abs(z - C[0] - C[2] * sin(0.22 * x + C[3])), hw = sgHw(C, x, aq);
+        const C = SG_CH[i]; if (sgFar(C, z)) continue;
+        const dz = abs(z - C[0] - C[2] * sin(0.22 * x + C[3])), hw = sgHw(C, x, aq);
         if (dz < hw + 1.2) r = mix(r, min(r, cb), sstep(hw + 1.2, hw, dz));
       }
     }
@@ -106,7 +110,8 @@ const sgRock = (x, z) => {
     if (q < 9) {
       const aq = abs(q), o = sstep(9, 5, q);
       for (let i = 0; i < SG_CH.length; i++) {
-        const C = SG_CH[i], dz = abs(z - C[0] - C[2] * sin(0.22 * x + C[3])), hw = sgHw(C, x, aq);
+        const C = SG_CH[i]; if (sgFar(C, z)) continue;
+        const dz = abs(z - C[0] - C[2] * sin(0.22 * x + C[3])), hw = sgHw(C, x, aq);
         r *= 1 - o * sstep(hw + 0.4, hw - 0.5, dz);
       }
     }
