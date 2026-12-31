@@ -46,6 +46,7 @@ group in view at least half of the time.
 | 5 | The two with jointed armour | `adelophthalmus`, `euproops` and its shed shields |
 | 6 | The Tully monster | `tullimonstrum` |
 | 7 | A full bay, the texts, the last checks | all kinds |
+| 8 | The paths in a buffer: the same picture, loaded faster (added 2026-12-31) | none |
 
 After each step Mario looks in the game and commits; the next step starts from his commit.
 
@@ -146,6 +147,37 @@ The animal people come to this world for. A session of its own, built in the mai
    the source next to the entry; what cannot be checked is left out of the card.
 3. Sound and the text of the menu.
 4. `accept.mjs carboniferous`, `ways.mjs`, `motion.mjs`, the cost and the load time as in step 1.
+
+### Step 8: the paths in a buffer
+
+Added 2026-12-31, after step 7 (Mario: a step of its own). No new animal and no new look: the same picture,
+loaded faster. No critic in this step.
+
+- Today the table of all paths (`SEA_P` in `swimmers.js`, 2,029 points of `vec4f`) stands as a constant in the
+  shader of every animal that follows a path. Step 6 measured that it is half and more of what the compiler
+  works on. Put it into one buffer that every such shader reads, filled once from the same `Float32Array` the
+  twins in JS use.
+- The engine gets one small optional piece for it, as in steps 1 to 3: an era that does not name it builds
+  the same shaders as before. Whether it is a uniform or a storage buffer is yours to choose; say why.
+- Nothing else changes: no path, no number, no instance, no motion. The limit of 2,048 points may fall, but
+  no point is added in this step.
+
+What has to be shown, before and after, in turns and in the same hour:
+
+1. The time the shaders of each animal take to compile, and the time until the menu is there, with a cold and
+   with a warm shader cache. If the menu is not there at least 2 s sooner with a cold cache (the 2 s are an
+   estimate of what is worth a piece in the engine), say so plainly, take the change out again and hand over
+   the numbers only.
+2. Every animal stands where it stood: `motion.mjs carboniferous` passes with the same numbers, and the sums
+   of the six test poses at the same moment are the same as before. If they are not, say how many pixels
+   differ and why.
+3. The cost as in step 7 (16 places of the flight, in turns with `today`): not dearer than before by more
+   than the measure wobbles.
+4. `wgsl`, `ways`, `wood`, `accept` and `nogpu`; the other five eras build the same shaders as in the last
+   commit.
+
+Not in this step: the same change for the Silurian. If it pays here, say in the hand-over what it would take
+there.
 
 ## Rules for every step
 
@@ -778,3 +810,53 @@ in the last commit.
 #### New files
 
 - `docs/research/carboniferous/forest.md`: the moment, coal, oxygen, insects, reptiles, upright trunks, gas; the menu text line by line.
+
+### Step 8. As built (2026-12-31): the paths are in a buffer
+
+**The menu is there 1.4 to 1.5 s sooner with a cold shader cache, not the 2 s the step asks for.** So the change was first taken out again, as the step says. Mario saw the numbers and
+decided on the same day to keep it: it costs nothing in the frame, the picture is the same, and the limit of 2,048 points is gone.
+
+**What was built.** A uniform buffer of 2,029 points (32 kB), filled once from `SEA_P`. In the engine three places of `main.js`: `ERA.table` (a `Float32Array`, optional) goes into a buffer, and
+that gets binding 9 in the one layout all shaders of the frame share, only if the era names it. In the era two places of `swimmers.js`: `ERA.table = SEA_P`, and the declaration in `S_SEA` in place of the constant. A
+storage buffer was measured beside it and does the same to within what the measure wobbles. The uniform one was the choice: no shader of the frame needs a storage buffer so far, and it holds
+4,096 points (64 kB), twice the table.
+
+**1. The time.** RTX 2080 SUPER, Ryzen 5 3600, old and new in turns within the same hour, nothing else rendering. Cold: every shader carries a number that neither the browser nor the driver has
+seen before. Warm: the same page loaded again directly after.
+
+| Menu there after | Constant (before) | Uniform buffer (now) | Sooner by |
+|---|---|---|---|
+| Cold, published page (4 loads each) | 10.4 s (10.3 to 10.6) | 9.0 s (8.9 to 9.0) | 1.4 s |
+| Cold, dev page (6 loads each) | 10.9 s (10.7 to 11.1) | 9.4 s (9.2 to 9.5) | 1.5 s |
+| Warm, published page (3 loads each) | 7.2 s (7.1 to 7.3) | 5.5 s (5.5 to 5.6) | 1.7 s |
+
+A storage buffer, cold, dev page: 9.2 s (9.1 to 9.3, 3 loads).
+
+| One shader pair compiled alone, cold (s, mean of 2) | Constant | Uniform buffer |
+|---|---|---|
+| `rhabdoderma` | 3.67 | 0.87 |
+| `belotelson`, its shade | 2.45, 2.46 | 1.15, 0.78 |
+| `tullimonstrum`, its shade | 2.21, 1.67 | 1.29, 0.70 |
+| `bandringa`, its shade | 1.82, 1.93 | 0.89, 0.63 |
+| `adelophthalmus`, its shade | 1.83, 1.59 | 0.92, 0.73 |
+| The 13 that follow no path, together | 10.6 | 8.9 |
+| All 22 | 30.2 | 16.9 |
+
+**Why 13 s less work for the compiler are only 1.5 s for the player:** the shaders are compiled side by side while the page builds the world. With the buffer they are ready when the world is, and then the
+world is what one waits for: the stage "Letting the tide in" (`makeWorld`) takes 5 to 6 s of a cold load and 3.7 s of a warm one, with or without the buffer. Taking the small tables of the kinds out of the
+shaders too (`TU_Q`, `BD_Q`, `AD_Q`) would bring at most 0.2 s more (measured with those tables cut to four points): 1.8 s, still not 2. A shorter load has to begin with `makeWorld`.
+
+**2. Every animal stands where it stood.** Both sets of shaders within one page, the six test poses at six moments over ten minutes: 36 of 132.7 million pixels differ, each by one step of 255. Two pictures with the same old shaders
+differ in 31. (All paths moved by 1 cm as a test of the test: 52,760 pixels in pose 1 alone.) Two loads of one and the same page do not give the same sums: something in the picture depends on the moment of loading, so sums from page to
+page say nothing here.
+`motion.mjs` runs the shaders with buffers of its own and now hands them this one too, if the era has one: all 84 checks pass, and its 1,013 lines of numbers are the same as after step 7, line for line.
+
+**3. The cost** (smallest GPU time, mean of 16 places of the flight, in turns): constant 7.96 ms, uniform 7.97, storage 7.98, `today` 8.68. At the dearest place 10.75, 10.75, 10.81 and 13.04.
+The benchmark of the flight at the end: GPU 8.47 ms on average, p99 12.45, max 12.98 (8.46, 12.45, 13.17 after step 7).
+
+**4. Checks.** All pass: `wgsl`, `floor`, `flow`, `ways` (6), `wood` (23), `motion` (84), `accept` on the card (98), and `nogpu` for the published pages of all six eras. The other five eras have the same shaders as
+in the last commit (15 of 15 modules each), and none of their files was touched. The world of the Carboniferous is the same too: `generator.cjs` finds one difference, the length of a shader text, which it counts among the settings of a
+kind.
+
+**For another era.** Two places in its files, as here, and nothing in the engine. The Silurian has 1,019 points in `SEA_P` and 2,038 numbers in `SEA_Q` as constants: together 1,529 points of one buffer (the numbers of `SEA_Q` four
+to a point, so the places that read it change as well). How much sooner it would load is not measured.

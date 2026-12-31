@@ -191,9 +191,11 @@ These change the engine. One Claude Code instance at a time, in this order.
   Step 7, the last (a full bay: 33 swarms, 28 groups of young sharks, 29 trunks that stand up through the surface, the flight, sound, texts, the cost
   on a free card) is handed over (2026-12-31), not yet looked at by Mario: the bay as a whole failed the visual critic twice, and the last
   corrections were seen by no critic ("Step 7. As built"). Its blocker is open: near wood without bark, roots in pose 4 first.
-  Next: the paths of all animals in a buffer in place of a table in every shader, a step of its own (Mario, 2026-12-31).
+  Step 8 (the paths of all animals in a buffer in place of a table in every shader) is handed over (2026-12-31): the menu is there 1.4 to 1.5 s
+  sooner with a cold shader cache. The plan asked for 2; Mario decided to keep it all the same ("Step 8. As built"). The world is as step 7 left it.
 - [ ] **15. The Permian.** `era-permian.md`, version 2 (2026-11-23): the same additions. Living ammonoids show no
   zigzag lines. Five stages, a stop after each. Mario, 2026-11-23.
+  **Next era to be built (Mario, 2026-12-31).** `permian-plan.md`: seven steps, one session each. Not started.
 - [ ] **16. The Triassic.** `era-triassic.md`, version 2 (2026-11-23): the same additions, and rules for the skin of
   large animals. Mixosaurus is the test animal: stop after it. Mario, 2026-11-23.
 - [ ] **17. The Jurassic.** `era-jurassic.md`, version 2 (2026-11-23): the same. Muraenosaurus (5.2 m) is the test

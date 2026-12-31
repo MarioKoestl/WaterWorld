@@ -100,8 +100,8 @@ later step is one more line in its list. Step 7 is in: the full bay. `belotelson
 which mirrors them (`cbMirror` in `water.js`); every test pose has 39 to 196 swimming animals in view on the mean of ten
 minutes. The bay as a whole has failed the critic twice; still open is first of all near wood without bark (the roots in
 the fourth test pose). The sixth test pose looks up at the window, where only the coelacanths swim. The page costs 8.0
-ms where `today` costs 8.7 (2560x1440, on a free card, 2026-12-31). Next is a step of its own: the paths of all animals
-in a buffer.
+ms where `today` costs 8.7 (2560x1440, on a free card, 2026-12-31). Since step 8 the paths
+of all animals are in a buffer (`ERA.table`): the menu is there about 1.5 s sooner on a cold load.
 
 The files of `today`, in `source/eras/today/`:
 
@@ -220,7 +220,7 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
    | Name | What |
    |---|---|
    | `about.txt` | The sentences for the title menu, 70 words at most |
-   | `ERA` | `views` (the six test poses: position and look-at, the height counted from the sea floor; the player starts at the first, see "Poses" under Verification), `fly` (the 60 s camera path), `sun`, `expo`, `rays`, `top`, `bottom` and `edge` (how high, how deep and how far from the middle the player swims; `edge` is one number, or four for a box with round corners anywhere in the world: x and z of its middle, half its width, half its length), `load` (five loading texts), `sound` (the mood; optional in it: `bubbleHz`, the lowest and highest note of the bubbles, `drips`, how loud drops falling on the water are, times `ERA.drips()` if the era has that function, and `dull`, everything above this many Hz is taken away), `tick()` (its numbers in the uniform buffer, every frame) |
+   | `ERA` | `views` (the six test poses: position and look-at, the height counted from the sea floor; the player starts at the first, see "Poses" under Verification), `fly` (the 60 s camera path), `sun`, `expo`, `rays`, `top`, `bottom` and `edge` (how high, how deep and how far from the middle the player swims; `edge` is one number, or four for a box with round corners anywhere in the world: x and z of its middle, half its width, half its length), `load` (five loading texts), `sound` (the mood; optional in it: `bubbleHz`, the lowest and highest note of the bubbles, `drips`, how loud drops falling on the water are, times `ERA.drips()` if the era has that function, and `dull`, everything above this many Hz is taken away), `tick()` (its numbers in the uniform buffer, every frame). Optional: `table`, a `Float32Array` with four numbers to a point that many shaders of the era read (the paths of its animals); a shader that reads it declares it at binding 9 (`SEA_P` in the Carboniferous) |
    | `AIR`, `LIGHT` | WGSL: the constants for the colours of water and light, the drift and the size of the particles (`DRIFT`, `SNOWZ`: no flake larger than the smallest animal) and how far the haze looks ahead for its skylight (`SKYD`, `SKYO`), and four functions: the flecks of sunlight (`caus`, `caus2`), what the plane over the world shows (`above`), what lies over things before the haze (`veil`). A fifth is optional: `snowLit`, how much of the sun a drifting particle gets at a place (for particles that light up in the shafts; without it they get all of it). Optional too: `snowThin` in `LIGHT` (how much of a particle there is at a place, for water that is thick with them in one part and clear in another; it takes the place of the engine's fading under the surface, so it has to say that as well) and `rayPat` in `AIR` (how much of the sun comes through the surface at a place, for the shafts of light; plain arithmetic, because `AIR` is part of shaders that have no textures. It is told how far from the eye the place is, and with it the march of the shafts takes short steps near the eye and longer ones further off: let the pattern grow broad with the distance, or beams a metre wide fall through the long steps and show as a comb of stripes). For particles there are two more optional pieces: `snowGo(t)` in `AIR`, how far the water has carried them by a time, in place of the even drift (a tide), and `snowLong(a, t)` in `LIGHT`, which way a particle is long and how long, in metres (fibres of plants). Optional as well: the constant `RAYPH` in `AIR`, two numbers for the shafts of light (how bright one is from the side, and what is added looking towards the sun; without it the engine's .2 and 2) |
    | `FLOOR` | `prims` and `counts` (the rock masses), `wgsl` (the density function `dens`) |
    | `LOOK` | WGSL: `mats` (materials of solid things), `pal` and `types` (leaves), and optionally `move` (`standSway()`: how the water moves what stands and sways; or `standSway3()`, which also gets where the vertex is over its foot and may move it in all three directions, so that a stalk can bend as an arc and keep its length) and `leaf` (`leafSway()`: how the water moves a leaf, in place of the engine's own swaying) |
@@ -326,9 +326,12 @@ What else an animal can be (the Cambrian has an example of each: one file per an
   stops they are all put down. One function says what a walker does at a time (`hlMove`, `trMove`, in WGSL and
   again in JavaScript). `motion.mjs` asks the shader about every foot (`feet` in its `qaMotion`): that is the test
   for "no foot slides".
-- **The table of paths has a limit.** A shader of these eras can hold 2,048 points of all paths together (`SEA_P`; 32,768 bytes). The
-  Carboniferous has 2,029: a new path there means larger steps in an old one. The table is a constant in
-  every animal's shader and is half of the time that shader takes to compile (measured on 2026-12-31).
+- **The table of paths belongs in a buffer.** As a constant (`SEA_P` in the Cambrian, the Silurian and the Devonian) it stands in
+  every animal's shader, is half of the time that shader takes to compile, and can hold 2,048 points of all paths together
+  at the most. The Carboniferous (2,029 points) hands it to the engine as `ERA.table`, and its shaders read it at binding 9:
+  4,096 points at the most, 1.5 s off a cold load, nothing in the frame (`docs/briefs/carboniferous-plan.md`, "Step 8. As
+  built"). A new era starts with it. The shaders are compiled while the world is built, so a load shorter still has to
+  begin with `makeWorld`.
 - **Shared code.** The shaders of all animals of an era are one module. What several of them share goes with the
   first kind (`S_SEA`).
 

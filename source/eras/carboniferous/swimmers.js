@@ -231,7 +231,7 @@ const SEA_WAYS = {
     // the north of it
     seaRoute([[18.78, -18.12, .3, .57], [18.47, -17.36, .3, .57], [18.01, -16.67, .3, .57], [17.46, -16.05, .3, .57], [16.86, -15.49, .3, .57], [16.21, -14.97, .3, .57], [15.54, -14.48, .3, .57], [14.85, -14.02, .3, .57], [14.14, -13.6, .3, .57], [13.41, -13.21, .3, .57], [12.66, -12.87, .3, .57], [11.88, -12.58, .3, .56], [11.08, -12.35, .3, .53], [10.27, -12.18, .3, .51], [9.45, -12.06, .3, .51], [8.63, -12.02, .3, .53], [7.8, -12.05, .31, .56], [6.98, -12.18, .34, .57], [6.19, -12.42, .43, .57], [5.44, -12.77, .53, .57], [4.74, -13.22, .59, .55], [4.11, -13.75, .6, .49], [3.53, -14.34, .6, .4], [2.98, -14.96, .59, .32], [2.43, -15.58, .55, .3], [1.87, -16.19, .54, .32], [1.29, -16.78, .55, .4], [.73, -17.39, .59, .47], [.23, -18.05, .6, .46], [-.17, -18.77, .59, .4], [-.42, -19.56, .53, .38], [-.46, -20.38, .43, .4], [-.25, -21.18, .34, .48], [.17, -21.89, .31, .55], [.74, -22.48, .3, .57], [1.43, -22.94, .31, .55], [2.18, -23.28, .34, .49], [2.97, -23.5, .43, .42], [3.79, -23.61, .53, .36], [4.62, -23.61, .59, .33], [5.45, -23.53, .6, .32], [6.26, -23.4, .6, .32], [7.08, -23.24, .6, .31], [7.89, -23.06, .59, .3], [8.69, -22.88, .54, .29], [9.5, -22.71, .45, .32], [10.32, -22.57, .36, .39], [11.14, -22.47, .31, .49], [11.97, -22.4, .3, .55], [12.79, -22.33, .3, .57], [13.62, -22.24, .3, .57], [14.44, -22.11, .3, .57], [15.24, -21.93, .3, .57], [16.03, -21.69, .3, .57], [16.8, -21.37, .3, .57], [17.51, -20.95, .3, .57], [18.13, -20.41, .3, .57], [18.6, -19.73, .3, .57], [18.83, -18.95, .3, .57]], 1.1),
   ],
-  // The Tully monster (step 6): 0.6 m from point to point (a shader takes 2,048 points in SEA_P and no more). The large ones go on the ways of the Belotelson too (swimmers_tullimonstrum.js)
+  // The Tully monster (step 6): 0.6 m from point to point (it was drawn up when SEA_P held 2,048 points at the most; in the buffer it is 4,096). The large ones go on the ways of the Belotelson too (swimmers_tullimonstrum.js)
   tullimonstrum: [
     // before the first test pose, over the fallen crown
     seaRoute([[1.25, -7.57, .79, .38], [1.27, -6.98, .76, .38], [1.05, -6.44, .75, .35], [.66, -5.99, .75, .3], [.17, -5.66, .74, .27], [-.38, -5.44, .7, .28], [-.95, -5.29, .66, .32], [-1.54, -5.19, .67, .4], [-2.13, -5.14, .75, .46], [-2.73, -5.15, .84, .43], [-3.32, -5.2, .89, .34], [-3.9, -5.3, .89, .27], [-4.46, -5.49, .86, .24], [-4.96, -5.82, .84, .25], [-5.21, -6.33, .86, .26], [-5.02, -6.88, .89, .29], [-4.61, -7.31, .89, .36], [-4.13, -7.65, .86, .43], [-3.6, -7.91, .84, .47], [-3.05, -8.14, .87, .52], [-2.48, -8.33, .94, .5], [-1.91, -8.47, 1, .43], [-1.32, -8.56, 1.04, .39], [-.73, -8.6, 1.05, .37], [-.14, -8.55, 1.04, .39], [.43, -8.38, .98, .4], [.92, -8.05, .88, .39]], .6),
@@ -264,6 +264,8 @@ const RH_GROUPS = [[13, 13, 13], [14, 11], [12, 10], [13, 12], [12, 10], [11, 9]
 // how many young sharks are in each group on each of their ways: 28 groups, 338 animals
 const BD_GROUPS = [[14, 8, 17], [9, 15], [12, 7, 16], [11, 6], [13, 9, 18], [8, 12], [10, 19], [15, 5, 11], [7, 8, 14], [17, 12], [9, 20, 16]];
 const SEA_P = new Float32Array(Object.values(SEA_WAYS).flat().flatMap((w) => w.P));
+// (the shaders read the same numbers from a buffer, which the engine fills with them once: see SEA_P in S_SEA below)
+ERA.table = SEA_P;
 // (of each path: o, where its points begin in SEA_P; n, how many they are; h, the metres from one to the next)
 { let o = 0; for (const w of Object.values(SEA_WAYS).flat()) { w.o = o; o += w.n + 3; } }
 // What the motion of the swimmers needs between calls (nothing in a frame allocates). 0 to 8: a path at a point, see
@@ -331,7 +333,9 @@ const qaPaths = () => ({
 // ---------------------------------------------------------------- shaders
 const S_SEA = /*wgsl*/`
 // where the swimmers swim: the points of seaRoute (see there), one path after the other: x, the height over the mud, z, room
-const SEA_P = array<vec4f, ${SEA_P.length / 4}>(${Array.from({ length: SEA_P.length / 4 }, (_, k) => 'vec4f(' + Array.from(SEA_P.subarray(k * 4, k * 4 + 4), (v) => +v.toFixed(2)).join(',') + ')').join(',')});
+// They are in a buffer and not a constant here: as a constant they stood in the shader of every kind that follows a path, and
+// the compiler worked on all of them each time (docs/briefs/carboniferous-plan.md, step 8)
+@group(0) @binding(9) var<uniform> SEA_P: array<vec4f, ${SEA_P.length / 4}>;
 struct SeaAt { p: vec3f, d: vec3f, r: vec2f }
 // (the piece of the path that begins at the point j of SEA_P, at f of the way to the next point: its place p, the way it
 // goes there d by points, in r the room there and how it changes. Counted from B, so that nothing of the place is lost)

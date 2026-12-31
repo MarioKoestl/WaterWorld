@@ -174,6 +174,11 @@ const page = async (O) => {
   // ---- the exhibits with qaMotion
   const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
   const next = (t, k) => { f32[0] = t; u32[0] += k; return f32[0]; };        // the float k places after t
+  // An era may have a table its shaders read from a buffer (ERA.table, see engine/main.js): these shaders get it too. Then the
+  // layout is written out, because an automatic one holds only what an entry point reads, and not every one reads the table
+  const withTable = !!ERA.table, qaTable = withTable ? [{ binding: 9, resource: { buffer: table } }] : [];
+  const qaLayout = withTable ? device.createPipelineLayout({ bindGroupLayouts: [device.createBindGroupLayout({ entries: [{ binding: 9, visibility: GPUShaderStage.COMPUTE, buffer: {} },
+    { binding: 40, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } }, { binding: 41, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } }] })] }) : 'auto';
   // what the shader says: 12 floats in for every sample (a, b, the time), 16 out
   const runner = async (fn) => {
     device.pushErrorScope('validation');
@@ -186,7 +191,7 @@ const page = async (O) => {
   qaO[4u * k] = vec4f(m.p, m.rb); qaO[4u * k + 1u] = vec4f(m.T, m.bp / TAU);
   qaO[4u * k + 2u] = vec4f(m.amp, m.mo, m.fin); qaO[4u * k + 3u] = vec4f(m.kl, m.bd, m.vr, 0.);
 }` });
-    const pipe = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'qaMain' } });
+    const pipe = await device.createComputePipelineAsync({ layout: qaLayout, compute: { module, entryPoint: 'qaMain' } });
     const err = await device.popErrorScope(); if (err) throw new Error('the shader of the check did not compile: ' + err.message);
     return async (inp) => {
       const n = inp.length / 12, out = new Float32Array(n * 14), CH = 262144;
@@ -196,7 +201,7 @@ const page = async (O) => {
         const bo = device.createBuffer({ size: cnt * 64, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
         const br = device.createBuffer({ size: cnt * 64, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
         device.queue.writeBuffer(bi, 0, inp, s * 12, cnt * 12);
-        const bg = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 40, resource: { buffer: bi } }, { binding: 41, resource: { buffer: bo } }] });
+        const bg = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 40, resource: { buffer: bi } }, { binding: 41, resource: { buffer: bo } }, ...qaTable] });
         const enc = device.createCommandEncoder(), ps = enc.beginComputePass();
         ps.setPipeline(pipe); ps.setBindGroup(0, bg); ps.dispatchWorkgroups(Math.ceil(cnt / 64)); ps.end();
         enc.copyBufferToBuffer(bo, 0, br, 0, cnt * 64); device.queue.submit([enc.finish()]);
@@ -282,11 +287,11 @@ const page = async (O) => {
   let k = id.x; if (k >= arrayLength(&qaI)) { return; }
   qaO[k] = vec4f(${qa.floorFn}(qaI[k].xy), 0., 0., 0.);
 }` });
-      const pipe = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'qaFloor' } });
+      const pipe = await device.createComputePipelineAsync({ layout: qaLayout, compute: { module, entryPoint: 'qaFloor' } });
       const err = await device.popErrorScope(); if (err) throw new Error('the shader of the floor check did not compile: ' + err.message);
       const bi = device.createBuffer({ size: cnt * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }), bo = device.createBuffer({ size: cnt * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC }), br = device.createBuffer({ size: cnt * 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
       device.queue.writeBuffer(bi, 0, inp);
-      const bg = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 40, resource: { buffer: bi } }, { binding: 41, resource: { buffer: bo } }] });
+      const bg = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 40, resource: { buffer: bi } }, { binding: 41, resource: { buffer: bo } }, ...qaTable] });
       const enc = device.createCommandEncoder(), ps = enc.beginComputePass();
       ps.setPipeline(pipe); ps.setBindGroup(0, bg); ps.dispatchWorkgroups(Math.ceil(cnt / 64)); ps.end();
       enc.copyBufferToBuffer(bo, 0, br, 0, cnt * 16); device.queue.submit([enc.finish()]);
@@ -405,7 +410,7 @@ fn qaAt(k: u32, f: u32, t: f32) -> vec3f { return ${Q.fn}(qaI[3u * k], qaI[3u * 
       device.pushErrorScope('validation');
       const module = device.createShaderModule({ code }), pipes = {}, bad = (await module.getCompilationInfo()).messages.find((m) => m.type === 'error');
       if (bad) throw new Error('the shader of the foot check: ' + bad.message + ' at ' + code.slice(Math.max(0, bad.offset - 60), bad.offset + 60));
-      for (const e of ['qaSlide', 'qaJump', 'qaLift']) pipes[e] = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: e } });
+      for (const e of ['qaSlide', 'qaJump', 'qaLift']) pipes[e] = await device.createComputePipelineAsync({ layout: qaLayout, compute: { module, entryPoint: e } });
       const err = await device.popErrorScope(); if (err) throw new Error('the shader of the foot check did not compile: ' + err.message);
       // jobs: [animal, time, foot]. In parts, so that no one of them keeps the card for long
       const ask = async (entry, jobs) => {
@@ -415,7 +420,7 @@ fn qaAt(k: u32, f: u32, t: f32) -> vec3f { return ${Q.fn}(qaI[3u * k], qaI[3u * 
           for (let k = 0; k < m; k++) { const [a, t, f] = jobs[s + k]; for (let q = 0; q < 8; q++) inp[k * 12 + q] = L[a * 8 + q]; inp[k * 12 + 8] = t; inp[k * 12 + 9] = f; }
           const bi = device.createBuffer({ size: m * 48, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }), bo = device.createBuffer({ size: m * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC }), br = device.createBuffer({ size: m * 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
           device.queue.writeBuffer(bi, 0, inp);
-          const bg = device.createBindGroup({ layout: pipes[entry].getBindGroupLayout(0), entries: [{ binding: 40, resource: { buffer: bi } }, { binding: 41, resource: { buffer: bo } }] });
+          const bg = device.createBindGroup({ layout: pipes[entry].getBindGroupLayout(0), entries: [{ binding: 40, resource: { buffer: bi } }, { binding: 41, resource: { buffer: bo } }, ...qaTable] });
           const enc = device.createCommandEncoder(), ps = enc.beginComputePass();
           ps.setPipeline(pipes[entry]); ps.setBindGroup(0, bg); ps.dispatchWorkgroups(Math.ceil(m / 64)); ps.end();
           enc.copyBufferToBuffer(bo, 0, br, 0, m * 16); device.queue.submit([enc.finish()]);
