@@ -180,7 +180,8 @@ for (const { id, name } of kinds) {
   ok(`${id}: Space closes it`, s.card === null && !s.cardShown && v === '["visible/1","hidden/0"]', v);
   const turned = await c.w(`__z.away(${JSON.stringify(id)})`); await frames(); s = await st();
   const gone = await c.w(`__z.leave(${JSON.stringify(id)})`); await frames();
-  ok(`${id}: the hint goes when looking away and when far away`, turned && s.kind !== id && gone && (await st()).kind !== id);
+  const s2 = await st();
+  ok(`${id}: the hint goes when looking away and when far away`, turned && s.kind !== id && gone && s2.kind !== id, `turned away: ${turned ? 'names ' + s.kind : 'still named in every direction'}, 60 m away: ${gone ? 'names ' + s2.kind : 'still named'}`);
 }
 if (seen.length) {
   // a left click does what Space does

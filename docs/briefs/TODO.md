@@ -171,6 +171,27 @@ These change the engine. One Claude Code instance at a time, in this order.
 - [ ] **14. The Carboniferous.** `era-carboniferous.md`, version 2 (2026-11-23): the same additions. The Tully monster
   has an upright tail fin. Five stages, a stop after each. Mario, 2026-11-23.
   **Next era to be built (Mario, 2026-12-30).** `carboniferous-plan.md`: seven steps, one session each.
+  Step 1 (the place: floor, brown water, light, tide, the forest in the window, test poses, flight) is handed over
+  (2026-12-30), not yet looked at by Mario ("Step 1. As built").
+  Step 2 (the drowned forest: the fallen scale tree, 62 stumps, the litter, leaves that sink and float, the trees of the
+  shore) is handed over (2026-12-30), not yet looked at by Mario: all three kinds failed the visual critic twice, and
+  the last corrections were seen by no critic ("Step 2. As built").
+  Step 3 (4,272 sea anemones in 14 beds that pull in as the diver comes, 25 swarms of Belotelson, and a cheaper surface and
+  litter) is handed over (2026-12-30), not yet looked at by Mario: both kinds failed the visual critic twice, and the
+  last corrections were seen by no critic ("Step 3. As built").
+  Step 4 (400 young coelacanths among the roots, 250 young sharks low over the mud) is handed over (2026-12-30), not yet
+  looked at by Mario: both kinds failed the visual critic twice, and the last corrections were seen by no critic
+  ("Step 4. As built").
+  Step 5 (60 sea scorpions that row through the bay, 600 small horseshoe crabs on the mud and the litter, 240 shed shields of theirs)
+  is handed over (2026-12-31), not yet looked at by Mario: both kinds failed the visual critic twice, and the last corrections
+  were seen by no critic ("Step 5. As built").
+  Step 6 (120 Tully monsters, 8 to 35 cm, large ones alone and small ones in loose groups, that swim, hang over the mud, feel over
+  the litter with the trunk and snap) is handed over (2026-12-31), not yet looked at by Mario: it failed the visual critic twice,
+  and the last corrections were seen by no critic ("Step 6. As built").
+  Step 7, the last (a full bay: 33 swarms, 28 groups of young sharks, 29 trunks that stand up through the surface, the flight, sound, texts, the cost
+  on a free card) is handed over (2026-12-31), not yet looked at by Mario: the bay as a whole failed the visual critic twice, and the last
+  corrections were seen by no critic ("Step 7. As built"). Its blocker is open: near wood without bark, roots in pose 4 first.
+  Next: the paths of all animals in a buffer in place of a table in every shader, a step of its own (Mario, 2026-12-31).
 - [ ] **15. The Permian.** `era-permian.md`, version 2 (2026-11-23): the same additions. Living ammonoids show no
   zigzag lines. Five stages, a stop after each. Mario, 2026-11-23.
 - [ ] **16. The Triassic.** `era-triassic.md`, version 2 (2026-11-23): the same additions, and rules for the skin of

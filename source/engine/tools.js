@@ -35,6 +35,8 @@
 //            worth saying for a kind of which there are hundreds
 //   glass    1: it is see-through. It is drawn after everything solid and laid over it, far ones first: for that
 //            the first three floats of its instances have to say about where each one is
+//   shadow   1: it is in the shadow map, for a thing with shaders of its own that stands still (a tree). The map is
+//            drawn once, before the first picture, with its vertex shader and the scene time 0
 //   makeWorld sets its instances: k.data, a Float32Array with eight floats each
 const KINDS = [];
 const kind = (k) => { KINDS.push(k); return k; };

@@ -5,13 +5,16 @@
 // themselves are asked what they do (a compute pass, nothing is drawn, so a loaded card only makes it slower).
 //
 // What the era has to have: gust() and gustS() in its AIR with their twins gustJ and gustSJ in JavaScript, FLOWJ and
-// DRIFTJ, DRIFT in its AIR, and what an era may have besides (snowDrift, SNOWW, standSway or standSway3).
+// DRIFTJ, DRIFT in its AIR, and what an era may have besides (snowDrift, SNOWW, standSway or standSway3). An era whose
+// water goes to and fro has tide() and tideS() as well, with their twins tideJ and tideSJ, and snowGo.
 //
 // What it prints:
 //   - the shader against its twin: the largest difference of gust() and gustJ, of gustS() and gustSJ, at 20,000
 //     places and times;
 //   - the gust at the first test pose (or at --at) over --minutes: smallest, largest, mean, and the seconds from one
 //     peak to the next; and how far the slope of the surge is from the gust's excess (it has to be its integral);
+//   - a tide, if the era has one: the shader against its twins, whether tideS() is the integral of tide(), when it
+//     turns, and how far it carries what drifts;
 //   - the surge: the largest anywhere, in seconds and in centimetres at the speed of the current;
 //   - the drifting specks, from the engine's own formula and the era's snowDrift: how fast they are on the mean, the
 //     slowest and the fastest found, in cm/s (4,000 specks, followed for --minutes). Not for an era whose snowDrift
@@ -77,6 +80,10 @@ const inpage = async (O) => {
       return r;
     };
   };
+  // an era whose current is a tide says tide() and tideS() in its AIR (twins tideJ, tideSJ): the strength of the
+  // stream at a time (1 the full current one way, -1 the other) and its integral, and carries its specks by
+  // snowGo(t) in place of t * DRIFT (see shaders.js)
+  const TIDE = typeof tideJ === 'function', GO = /fn\s+snowGo\s*\(/.test(AIR);
   let seed = 12345; const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
   // ---- the shader against its twin
   {
@@ -87,6 +94,19 @@ const inpage = async (O) => {
     const r = await run(inp); let dg = 0, ds = 0;
     for (let i = 0; i < n; i++) { dg = Math.max(dg, Math.abs(r[i * 4] - gustJ(inp[i * 4], inp[i * 4 + 1], inp[i * 4 + 2]))); ds = Math.max(ds, Math.abs(r[i * 4 + 1] - gustSJ(inp[i * 4], inp[i * 4 + 1], inp[i * 4 + 2]))); }
     res.twin = [dg, ds];
+  }
+  if (TIDE) {
+    const run = await runner(W_ANIM, 'let q = qaI[k]; qaO[k] = vec4f(tide(q.x), tideS(q.x), 0., 0.);', 1);
+    if (!run) return { err: 'tide() and tideS() of the era did not compile into a compute pass' };
+    const n = 20000, inp = new Float32Array(n * 4); for (let i = 0; i < n; i++) inp[i * 4] = i * 1800 / n;
+    const r = await run(inp); let dt = 0, ds = 0, slope = 0, lo = 9, hi = -9, sl = 1e9, sh = -1e9; const turns = [];
+    for (let i = 0; i < n; i++) {
+      const t = inp[i * 4], v = tideJ(t), s = tideSJ(t);
+      dt = Math.max(dt, Math.abs(r[i * 4] - v)); ds = Math.max(ds, Math.abs(r[i * 4 + 1] - s)); slope = Math.max(slope, Math.abs((tideSJ(t + 0.01) - tideSJ(t - 0.01)) / 0.02 - v));
+      lo = Math.min(lo, v); hi = Math.max(hi, v); sl = Math.min(sl, s); sh = Math.max(sh, s);
+      if (i && v * tideJ(inp[i * 4 - 4]) < 0) turns.push(t);
+    }
+    res.tide = { dt, ds, slope, lo, hi, way: sh - sl, turns };
   }
   // ---- the gust at one place, and the surge anywhere
   {
@@ -108,7 +128,7 @@ const inpage = async (O) => {
     const body = `let a = qaI[2u * k]; let t = qaI[2u * k + 1u].x; let dt = .05;
   let w0 = SNOWW * vec3f(sin(t * .3 + a.x * 60.), sin(t * .23 + a.y * 50.), cos(t * .27 + a.z * 70.));
   let t1 = t + dt; let w1 = SNOWW * vec3f(sin(t1 * .3 + a.x * 60.), sin(t1 * .23 + a.y * 50.), cos(t1 * .27 + a.z * 70.));
-  let p0 = qaI[2u * k + 1u].yzw + w0; let p1 = qaI[2u * k + 1u].yzw + dt * DRIFT + w1;
+  let p0 = qaI[2u * k + 1u].yzw + w0; let p1 = qaI[2u * k + 1u].yzw + ${GO ? '(snowGo(t1) - snowGo(t))' : 'dt * DRIFT'} + w1;
   let v = (p1 + snowDrift(a, p1, t1) - p0 - snowDrift(a, p0, t)) / dt;
   qaO[k] = vec4f(v, length(v));`;
     const run = await runner(W_SPR, body, 2);
@@ -182,6 +202,13 @@ else {
   const g = R.gust;
   console.log(`  the gust at ${f(g.x, 1)}, ${f(g.z, 1)} over ${O.minutes} minutes: ${f(g.lo)} to ${f(g.hi)}, mean ${f(g.mean)}; ${g.peaks} peaks above 1.2, ${f(g.gapLo, 1)} to ${f(g.gapHi, 1)} s apart (${f(g.gapMean, 1)} s on the mean)`);
   ok('the slope of the surge is the excess of the gust', g.slope < 0.08, 'largest difference ' + f(g.slope, 3));
+  if (R.tide) {
+    const q = R.tide;
+    ok('tide() of the shader is tideJ', q.dt < 2e-3, 'largest difference ' + q.dt.toExponential(1));
+    ok('tideS() of the shader is tideSJ', q.ds < 2e-2, 'largest difference ' + q.ds.toExponential(1) + ' s');
+    ok('the slope of tideS is the tide', q.slope < 1e-3, 'largest difference ' + q.slope.toExponential(1));
+    console.log(`  the tide: from ${f(q.lo)} to ${f(q.hi)} of the full current, it turns at ${q.turns.slice(0, 4).map((t) => f(t, 0)).join(', ')} s and carries what drifts ${f(q.way * g.drift, 1)} m to and fro (the current named below is that of the full tide)`);
+  }
   console.log(`  the mean current: ${f(g.drift * 100, 1)} cm/s; from ${f(g.drift * g.lo * 100, 1)} to ${f(g.drift * g.hi * 100, 1)} cm/s there. The largest surge anywhere: ${f(g.smax)} s, ${f(g.smax * g.drift * 100, 1)} cm`);
   if (R.snow) console.log(`  the specks (${R.snow.n} samples): ${f(R.snow.mean * 100, 1)} cm/s on the mean, the slowest ${f(R.snow.lo * 100, 1)}, the fastest ${f(R.snow.hi * 100, 1)} cm/s (sideways at most ${f(R.snow.hx * 100, 1)}; upwards at most ${f(R.snow.up * 100, 1)})`);
   else console.log('  the specks: not measured (the snowDrift of this era reads a texture)');

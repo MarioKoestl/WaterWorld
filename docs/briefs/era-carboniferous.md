@@ -94,13 +94,13 @@ close camera of `scale.md`.
 
 | Id | What | Size | Shape | Movement | Where and how many |
 |---|---|---|---|---|---|
-| `tullimonstrum` | the Tully monster | 0.08 to 0.35 | a soft torpedo with faint segments, a tail fin with an upper and a lower lobe, a long narrow fin on the back, a stiff bar across the back with an eye at each end, a long thin trunk ending in a small claw with teeth | swims with its tail fin; the trunk reaches and snaps | about 40 |
-| `essexella` | the sea anemone Essexella | 0.01 to 0.15 | a soft barrel, its lower part dug into the mud, a ring of short tentacles on top | tentacles move; pulls in when something comes near | several hundred, in the mud |
-| `bandringa` | young Bandringa sharks | 0.1 to 0.15 | a small shark with a very long, flat snout like a spoon, up to half of its whole length | swim close to the floor, snout sweeping | about 60, near the roots |
-| `belotelson` | the shrimp-like Belotelson | about 0.08 | like a sturdy shrimp: long feelers, a row of swimming legs, a tail fan | swarms, short darts | 8 swarms of about 100 |
-| `euproops` | the horseshoe crab Euproops | about 0.05 | a domed, horseshoe-shaped shield with spines along its rim, a tail spike | walks on the mud and among the leaves | about 80 |
-| `adelophthalmus` | the sea scorpion Adelophthalmus | about 0.2 | slim, with a rounded head shield, paddles and a tail spike | swims with its paddles | about 15 |
-| `rhabdoderma` | young coelacanths | 0.05 to 0.1 | a deep-bodied little fish whose fins sit on short fleshy stalks, with a tail in three lobes | hover among the roots, fins moving one by one | about 40 |
+| `tullimonstrum` | the Tully monster | 0.08 to 0.35 | a soft torpedo with faint segments, a tail fin with an upper and a lower lobe, a long narrow fin on the back, a stiff bar across the back with an eye at each end, a long thin trunk ending in a small claw with teeth | swims with slow waves of its tail fin and the fin on its back, hangs over the mud and feels over the litter with the trunk, snaps, now and then a quick dart (all estimates) | 120: large ones alone, small ones in loose groups of 5 to 8, all through the salty part of the bay, none at the river mouth |
+| `essexella` | the sea anemone Essexella | 0.035 to 0.13 | a soft barrel, its lower part dug into the mud, a ring of short tentacles on top | tentacles move; pulls in when something comes near | several hundred, in the mud |
+| `bandringa` | young Bandringa sharks | 0.1 to 0.15 | a small shark with a very long, flat snout, 0.41 of its whole length in the young, two round fins on the back, each behind a thin spine, one long low tail blade | swim close to the floor, snout sweeping (estimate) | 250 in 22 groups, near the roots and along the channels |
+| `belotelson` | the shrimp-like Belotelson | about 0.07 | like a sturdy shrimp: long feelers, a row of swimming legs, a tail fan | swarms, short darts | 8 swarms of about 100 |
+| `euproops` | the horseshoe crab Euproops | about 0.06, two fifths of it tail (corrected 2026-12-31) | a domed shield with a smooth brim and two long cheek spines, a stiff ribbed back with seven pairs of spines round it, a tail spike | walks on the mud and over the leaves, now and then swims a short way on its back (estimate) | 600, only at the shore side and the river mouth, and 240 shed shields |
+| `adelophthalmus` | the sea scorpion Adelophthalmus | about 0.12, a few over 0.2 (corrected 2026-12-31) | slim, with a rounded head shield, paddles, long spurs on the rear of its body and a thin tail spine | swims with its paddles | 60, most of them near the shore and the river |
+| `rhabdoderma` | young coelacanths | 0.03 to 0.08 (0.045 to 0.08 here) | a slim little fish (corrected 2026-12-30: not deep-bodied), six of its fins on short fleshy stalks, a tail of two lobes with a long thin thread between them | hover among the roots, fins moving one by one | 400 in 34 groups |
 | `scaletree` | the fallen scale tree | 30 long, trunk 1 thick at its foot | a straight trunk with bark in a pattern of diamonds, forking again and again at the top end, with forking roots | none | 1, and about 20 stumps of the same kind |
 | `leaves` | drifting leaves | fronds 0.1 to 0.5 | fern-like fronds and single leaflets, brown and dark green | sink slowly, turning; float on the surface | everywhere |
 | `forest` | the coal forest | no `size` | the wall of trunks and green at the shore | sways a little in the wind | the shore side, as a backdrop |
@@ -156,63 +156,76 @@ Photographs of most of these fossils: Field Museum, "Mazon Creek Fossil Inverteb
   "diamonds" (L2). The roots (Stigmaria) fork like the crown. 30 m long and 1 m thick is within the sources (30 to
   50 m, trunks often over 1 m).
 - **`leaves`, `forest`.** Which plants: not verified. Fern-like fronds only; nothing with flowers, no grass.
-- **`essexella`.** A sea anemone that burrowed, 1 to 15 cm. Soft, a little translucent, never glossy.
+- **`essexella`.** A sea anemone that burrowed, 3.5 to 13 cm (corrected 2026-12-30, `essexella.md`). Soft, a little translucent, never glossy.
 - **`belotelson`.** Belotelson magister, one of the most common animals of this biota. A sturdy shrimp shape with
   eight pairs of walking legs. Use the reconstruction in Schram 2006
-  (https://decapoda.nhm.org/pdfs/12047/12047.pdf). Its size: not verified.
-- **`rhabdoderma`**, **`adelophthalmus`**, **`euproops`**. Shapes, sizes, and whether each belongs to the salty part
-  of the bay: not verified. Euproops in particular may belong to the freshwater side (the Braidwood biota). Check
-  before modelling; if it does, it walks at the shore side and the river mouth only.
+  (https://decapoda.nhm.org/pdfs/12047/12047.pdf). Its size: about 7 cm, worked out from the mean carapace
+  (`docs/research/carboniferous/belotelson.md`); no source prints a total length.
+- **`rhabdoderma`.** Checked on 2026-12-30 (`docs/research/carboniferous/rhabdoderma.md`): the young of the bay are 3 to 7.5 cm long and
+  slim, and they are found in its salty part (Essex) too.
+- **`adelophthalmus`**, **`euproops`**. Checked on 2026-12-30 (`adelophthalmus.md` and `euproops.md` in
+  `docs/research/carboniferous/`). Both belong to the fresh side of the bay (the Braidwood biota): of 97 counted Euproops 94 come from
+  there, and no find of Adelophthalmus from the salty part was found in any source. So Euproops lives at the shore side and the
+  river mouth only, and most of the sea scorpions swim there. No tail spine of Adelophthalmus from this place is known: its form is
+  that of relatives.
 - **`bandringa`.** Young ones of 10 to 15 cm; adults reached about 3 m and lived in fresh water. A spoon-shaped snout
-  of up to half the whole length, needle-like spines on head and cheeks. Outline: the painting by John Megahan in
+  of up to half the whole length (0.41 in the one well-known young animal), needle-like spines on head and cheeks (of
+  the adult; whether the young had them is not known, so they are left out). Measures: `docs/research/carboniferous/bandringa.md`. Outline: the painting by John Megahan in
   the University of Michigan's press release (measure, do not copy) and Sallan and Coates 2014.
 - **`tullimonstrum`.** After McCoy and others 2016: a long segmented body; a jointed trunk ending in a claw with two
   rows of cone-shaped teeth; the eyes at the ends of a stiff bar that sticks out sideways; a tail fin with an upper
   and a lower lobe (upright, like a fish's, not flat like a squid's) and a long narrow fin on the back. What kind
-  of animal it is, is still open: the card says so. Soft, matte, the fins thin enough to let light through.
+  of animal it is, is still open: the card says so. Soft, matte, the fins thin enough to let light through. No gill openings,
+  no nostril and no rays in the fins: McCoy and others give them, later authors doubt them. The mouth is in the claw, so
+  prey is worked there. Measures: `docs/research/carboniferous/tullimonstrum.md`.
 
 ## Texts
 
 For the zoo file of this era. Put the source links next to each entry as comments once the facts are checked (see
 `era-common.md`, "Facts and sources").
 
+**Checked (step 7, 2026-12-31).** What the page shows is in `source/eras/carboniferous/zoo.js` and `about.txt`, each entry with its sources; the
+places and the quotations are in `docs/research/carboniferous/`. The block below is the draft of 2026-11-23 with the corrections of
+the steps; where the two differ, the zoo file is right (`scaletree`, `leaves`). The card `forest` is not in the page: it comes
+with the head above the water.
+
 ```js
 // Zoo texts of the Carboniferous. name, sub and text are shown as they are, facts are [label, value] rows.
 const ZOO = {
   tullimonstrum: {
-    name: 'Tully monster', sub: 'Tullimonstrum gregarium · nobody knows what it is', size: 0.35,
-    facts: [['Length', '8 to 35 cm'], ['Found', 'only here, in Illinois'], ['First found', '1955, by Francis Tully']],
-    text: 'A soft body like a torpedo, eyes on the ends of a bar across its back, and a long trunk that ends in a claw with tiny teeth. Whether it is a fish, a worm or a snail without a shell is still argued about. It has been found in this one bay and nowhere else on Earth.',
+    name: 'Tully monster', sub: 'Tullimonstrum gregarium · nobody knows for sure what it is', size: 0.35,
+    facts: [['Length', '8 to 35 cm, often about 15'], ['Found', 'only in Illinois'], ['First found', '1955, by Francis Tully']],
+    text: 'A soft body like a torpedo, an eye at each end of a stiff bar, and a long trunk that ends in a claw with tiny teeth. It was probably a slow swimmer that seized its prey with the claw. Was it a fish, a worm, a snail without a shell, or something else? Scientists still argue. Thousands have been found, all in Illinois and nowhere else on Earth.',
   },
   essexella: {
-    name: 'Essexella', sub: 'Essexella asherae · a sea anemone, long taken for a jellyfish', size: 0.15,
-    facts: [['Length', '1 to 15 cm'], ['Lived', 'dug into the mud'], ['Recognized as an anemone', '2023']],
-    text: 'The most common fossil of this bay is a blob. For more than forty years it was read as a jellyfish. In 2023 researchers looked at thousands of them again and found a sea anemone that lived dug into the mud. Soft animals like this almost never become fossils. Here they did, by the thousand.',
+    name: 'Essexella', sub: 'Essexella asherae · a sea anemone, long taken for a jellyfish', size: 0.13,
+    facts: [['Length', '3.5 to 13 cm'], ['Lived', 'dug into the mud'], ['Recognized as an anemone', '2023']],
+    text: 'The most common fossil of this bay is a blob. For more than forty years it was read as a jellyfish with a skirt around its tentacles. In 2023 researchers looked at thousands of them again and turned the animal upside down: the bell was the foot of a sea anemone. Soft animals like this almost never become fossils. Here they did, by the thousand.',
   },
   bandringa: {
     name: 'Bandringa', sub: 'Bandringa rayi · a young shark with a long snout', size: 0.15,
-    facts: [['Length here', '10 to 15 cm, all young'], ['Snout', 'up to half of its whole length'], ['This bay', 'one of the oldest shark nurseries known']],
-    text: 'This bay is a nursery. The little sharks with the long, flat snout are all young ones, and the egg cases they hatched from are found with them. The adults, several times larger, are found in other rocks, laid down in rivers and swamps. The young must have moved there once they had grown.',
+    facts: [['Length here', '10 to 15 cm, all young'], ['Snout', 'up to half of its whole length'], ['Known for', 'one of the oldest shark nurseries known']],
+    text: 'This bay seems to be a nursery. The little sharks with the long, flat snout are all young ones, and egg cases of sharks lie in the same rock. The adults, up to 3 m long, are found in other rocks, laid down in rivers and swamps. The young probably moved there once they had grown.',
   },
   belotelson: {
-    name: 'Belotelson', sub: 'Belotelson magister · a relative of shrimps', size: 0.08,
-    facts: [['Length', 'about 8 cm'], ['Role here', 'food for many others'], ['Build', 'feelers, swimming legs, tail fan']],
-    text: 'One of the most common animals of the bay, and food for many of the others. It looks much like a shrimp of today, with long feelers, a row of swimming legs and a tail fan. Animals of this build had been around for a long time already, and they have changed little since.',
+    name: 'Belotelson', sub: 'Belotelson magister · looks like a shrimp, but is none', size: 0.07,
+    facts: [['Length', 'about 7 cm'], ['Legs', 'eight pairs for walking, none with a claw'], ['Lived', 'on and just over the mud']],
+    text: 'The most common crustacean of the bay: thousands have been found, and many of the fossils are only its cast-off skins. With its feelers, its swimming legs and its tail it looks like a shrimp of today. But it walks on eight pairs of legs, and none of them has a claw. It takes small prey and what lies dead on the mud, and larger animals probably eat it. Its whole group died out before the end of this era.',
   },
   euproops: {
-    name: 'Horseshoe crab', sub: 'Euproops danae · small, spiny, built to last', size: 0.05,
-    facts: [['Length', 'about 5 cm'], ['Relatives', 'spiders and scorpions, not crabs'], ['Its family', 'still alive today']],
-    text: 'A small horseshoe crab with a spiny rim. Those of today are ten times larger and built the same way: a domed shield, a hinged back, a tail spike. Some researchers think that this one could leave the water and hide in the litter of the shore, where its spines looked like bits of plants.',
+    name: 'Horseshoe crab', sub: 'Euproops danae · small, with spines all round its back', size: 0.06,
+    facts: [['Length', 'about 6 cm, two fifths of it tail'], ['Relatives', 'spiders and scorpions, not crabs'], ['Lived', 'where the rivers met the bay']],
+    text: 'A small horseshoe crab with long spines on its cheeks and round its back. The largest of today are ten times as long but built the same way: a domed shield, a hinge, a stiff back, a tail spike. Its own family died out long ago. In 1979 a researcher proposed that it went on land and hid among plants, its spines looking like leaves. Those who studied it later doubt that.',
   },
   adelophthalmus: {
-    name: 'Sea scorpion', sub: 'Adelophthalmus · one of the last of its kind', size: 0.2,
-    facts: [['Length', 'about 20 cm'], ['Lives', 'where salt and fresh water meet'], ['Sea scorpions die out', 'at the end of the next era']],
-    text: 'The sea scorpions that ruled the lagoons of the Silurian are almost gone. This small swimmer, about as long as a hand, is one of the last. It lives in bays and swamps like this one. The whole group ends in the great dying at the close of the next era, the Permian.',
+    name: 'Sea scorpion', sub: 'Adelophthalmus · the last line that swims', size: 0.12,
+    facts: [['Length', 'about 12 cm, a few over 20'], ['Lives', 'in fresh and brackish water'], ['Sea scorpions die out', 'before the end of the next era']],
+    text: 'The sea scorpions that ruled the lagoons of the Silurian are almost gone. This one is shorter than your hand, with a tail spine as thin as a needle and long spurs along the rear of its body. Its fossils are rare, and all come from the side of the bay where the rivers ran in. It belongs to the last sea scorpions that swim. They die out early in the next era, the Permian, and the last of the walking kinds before its end.',
   },
   rhabdoderma: {
-    name: 'Coelacanth', sub: 'Rhabdoderma · a young lobe-finned fish', size: 0.1,
-    facts: [['Length here', '5 to 10 cm, all young'], ['Fins', 'on short fleshy stalks with bones inside'], ['Living relatives', 'two kinds, in the deep sea']],
-    text: 'A fish whose fins sit on fleshy stalks with bones inside, like short arms. From fish built this way the first four-legged animals arose, more than 50 million years before this bay. The young of this one grew up here. Its relatives were thought to be long dead, until a living one was caught in 1938.',
+    name: 'Coelacanth', sub: 'Rhabdoderma · a young lobe-finned fish', size: 0.08,
+    facts: [['Length here', '3 to 8 cm, all young'], ['Fins', 'six of them on short fleshy stalks'], ['Living relatives', 'two kinds, in deep water']],
+    text: 'Six of its fins sit on fleshy stalks, like short arms. Lobe-finned fish of another branch gave rise to the first four-legged animals, more than 50 million years before this bay. This one hatched and grew up here: some of the fossils still carry their yolk. Its relatives were thought to be long dead, until a living one was caught in 1938.',
   },
   scaletree: {
     name: 'Scale tree', sub: 'Lepidodendron · a giant club moss', size: 30,
@@ -226,18 +239,20 @@ const ZOO = {
   },
   forest: {
     name: 'The coal forest', sub: 'the swamp at the edge of the bay',
-    facts: [['Becomes', 'coal'], ['Oxygen in the air', 'more than at any other time'], ['Lives in it', 'giant insects, the first reptiles']],
-    text: 'Behind the shore stands a swamp forest. Its trees fall into wet ground where they do not rot, pile up for millions of years and turn into coal. The era is named after it: Carboniferous means coal-bearing. So much carbon is buried that the air holds more oxygen than ever before or since.',
+    facts: [['Becomes', 'coal'], ['Oxygen in the air', 'more than today'], ['Lives in it', 'giant insects, early reptiles']],
+    text: 'Behind the shore stands a swamp forest. What dies in it sinks into wet ground, where it hardly rots. It piles up as peat, is buried deep, and turns into coal over millions of years. The era is named after it: Carboniferous means coal-bearing. So much carbon stays in the ground, and the air holds more oxygen than today.',
   },
 };
 ```
 
 The sentences for the title menu:
 
-> **Carboniferous · 359 to 299 million years ago.** Swamp forests of giant club mosses and ferns cover the lowlands.
-> Their wood becomes coal, the air fills with oxygen, and insects grow huge. The first reptiles lay eggs on dry
-> ground. You dive about 308 million years back, into a muddy bay at the edge of such a forest, in what is now
-> Illinois. Most of its animals are smaller than your hand.
+> **Carboniferous · 359 to 299 million years ago.** Swamp forests of scale trees and tree ferns cover much of the
+> tropics. Their remains turn into coal, the air holds more oxygen than today, and some insects grow huge. The first
+> reptiles walk on dry land. You dive about 308 million years back, into a muddy bay at the edge of such a forest, in
+> what is now Illinois. Most of its animals are smaller than your hand.
+
+(Corrected on 2026-12-31: that the first reptiles laid eggs on dry ground is not known, `docs/research/carboniferous/forest.md`.)
 
 ## Sources
 
@@ -285,14 +300,16 @@ Quotations are word for word from the page named. Everything else in this brief 
   of 50 metres"; trunks often over 1 m thick; leaf cushions at most 8 cm long and 2 cm wide. Britannica,
   "Lepidodendron": up to 40 m high; the underground parts are called Stigmaria.
 
-**Not checked yet** (from Claude's knowledge; check before the text ships, and put the source next to the entry):
+**Checked in the steps of the plan** (nothing is left open; what could not be checked is in no card):
 
-- The moment "about 308 million years ago" is the middle of the range above (other pages say 305 or 310).
-- `essexella`: "thousands" of fossils restudied.
-- `belotelson`: its size. `euproops`, `adelophthalmus`, `rhabdoderma`: that each is known from the salty part of the
-  bay, and all sizes and facts on their cards.
-- `scaletree`: that its trunks reached the bay. `leaves`: which plants.
-- `forest`: how coal forms, the oxygen level (one popular source gives about 35 %), giant insects, first reptiles.
+- The moment "about 308 million years ago": 309 to 307 is the range of the rock (`forest.md`, 2026-12-31).
+- `essexella`, `belotelson`, `bandringa`, `rhabdoderma`, `adelophthalmus` and `euproops`: checked on 2026-12-30, card by card, in
+  `docs/research/carboniferous/`. `tullimonstrum`: checked there on 2026-12-31 (it is known from other places in Illinois than
+  this bay too, so "only here" was wrong).
+- `scaletree`: upright trees and stumps stand in the shale of the bay (`forest.md`); that a fallen trunk of 30 m lay in its open part is not
+  known, and the card does not say it. `leaves`: which plants, `leaves.md`.
+- `forest`: how coal forms, the oxygen, the insects, the first reptiles: `forest.md`. "More than ever before or since" and "35 %" could
+  not be held up and are out.
 
 ## Zoo reach to start with
 

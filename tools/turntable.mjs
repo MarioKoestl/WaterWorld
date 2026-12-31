@@ -51,7 +51,10 @@
 //         which has pictures of that name.
 // One of a group: where the list the zoo has for the exhibit holds groups, not animals (a school), qaOne of its ZOO
 //         entry (a function of the era: (list, i) writes the line of one animal of the group at i into ZP, for the
-//         scene time F[TIME], and gives its length) says which animal the pictures of qaCruise show.
+//         scene time F[TIME], and gives its length) says which animal the pictures of --qa show. body, head, diver
+//         and skin want it in full view: the groups are tried in the order of the list until one has its animal
+//         seen both from the side and from a diver's place (against the same picture without the animals, so wood
+//         or a stone in front of it counts too). --pick and --at name the group themselves.
 // A group: where the ZOO entry has qaGroup ({ name, next, at, every }: what the pictures are called, a function of the
 //         era for the scene time at which the group of an individual next does what is to be seen, one for the middle
 //         of the group at a scene time (into an array: its place, the way it swims, how many metres it spans), and the
@@ -147,6 +150,8 @@ const inpage = (id) => {
   // through it, but that patch would lie over the animal. So cam() leaves a patch out for those views (its count
   // k.n is 0 then) and gives it its count back for the others
   const chosen = (m) => { own.length = 0; if (m >= 0) for (const q of KINDS) if (q.data === ZA[m].list) own.push([q, q.n]); return own.length; };
+  // (the same for one of a group. The zoo's list holds groups, so the kinds are those with the name of the exhibit)
+  const chosenOne = () => { own.length = 0; for (const q of KINDS) if (q.id === id && q.n) own.push([q, q.n]); return own.length; };
   const patch = (q) => !!q.glass && own.some(([o]) => !o.glass);
   // The camera at p, looking at t, the player ps times a diver (its near plane with it). Straight up or down the
   // yaw is open: there yaw and pit say how it looks. hide: 1 a view from below, without the patch; 2 without the
@@ -211,7 +216,7 @@ const inpage = (id) => {
     at(o, i, T0);
     return [bt, hi - lo, lt, st0, ...l];
   };
-  return { k, ids: ZK, name: k < 0 ? '' : ZOO[id].name, qaEye: k < 0 ? null : ZOO[id].qaEye || null, qaStrike: k >= 0 && !!ZOO[id].qaStrike, qaStrikeAt: k < 0 ? null : [ZOO[id].qaStrikeOpen || 0.13, ZOO[id].qaStrikeSpan || 0.28], qaStrikeName: k < 0 ? '' : ZOO[id].qaStrikeName || 'strike', qaStrikeView: k < 0 ? null : ZOO[id].qaStrikeView || null, qaFins: k < 0 ? null : ZOO[id].qaFins || null, qaCruise: k >= 0 && !!ZOO[id].qaCruise, qaGroup: k >= 0 && ZOO[id].qaGroup ? { name: ZOO[id].qaGroup.name, every: ZOO[id].qaGroup.every, dist: ZOO[id].qaGroup.dist || 0, near: ZOO[id].qaGroup.near || 0, el: ZOO[id].qaGroup.el || 84 } : null, qaOne: k >= 0 && !!ZOO[id].qaOne, oneAt, atFar, strike, cruise, group, groupAt, tanh: TANH, near: NEAR, sun: ERA.sun, all, chosen, at: (m, i, T) => at(ZA[m], i, T), cam, rock, free, draw, drawNoDodge, bz: (m, i) => m >= 0 ? ZA[m].list[i * 8 + 6] : 0, headLen, peak };
+  return { k, ids: ZK, name: k < 0 ? '' : ZOO[id].name, qaEye: k < 0 ? null : ZOO[id].qaEye || null, qaStrike: k >= 0 && !!ZOO[id].qaStrike, qaStrikeAt: k < 0 ? null : [ZOO[id].qaStrikeOpen || 0.13, ZOO[id].qaStrikeSpan || 0.28], qaStrikeName: k < 0 ? '' : ZOO[id].qaStrikeName || 'strike', qaStrikeView: k < 0 ? null : ZOO[id].qaStrikeView || null, qaFins: k < 0 ? null : ZOO[id].qaFins || null, qaCruise: k >= 0 && !!ZOO[id].qaCruise, qaGroup: k >= 0 && ZOO[id].qaGroup ? { name: ZOO[id].qaGroup.name, every: ZOO[id].qaGroup.every, dist: ZOO[id].qaGroup.dist || 0, near: ZOO[id].qaGroup.near || 0, el: ZOO[id].qaGroup.el || 84 } : null, qaOne: k >= 0 && !!ZOO[id].qaOne, oneAt, atFar, strike, cruise, group, groupAt, tanh: TANH, near: NEAR, sun: ERA.sun, all, chosen, chosenOne, at: (m, i, T) => at(ZA[m], i, T), cam, rock, free, draw, drawNoDodge, bz: (m, i) => m >= 0 ? ZA[m].list[i * 8 + 6] : 0, headLen, peak };
 };
 
 await needCard();
@@ -241,7 +246,7 @@ const away = (l) => size(l) / (2 * I.tanh * fill), alone = (q) => q.gap > away(q
 const A = await tt(`all(${time}, ${js(near)}, ${js(pick)})`), L = A.list, animal = L.length > 0 && L[0].m >= 0;
 if (animal) L.sort((a, b) => b.moves - a.moves || alone(b) - alone(a) || size(b.l) - size(a.l));
 const flat = (e) => Math.hypot(mid(e.l)[0] - near[0], mid(e.l)[2] - near[1]);
-const e = pick !== null ? L.find((q) => q.n === pick) : near && animal ? L.reduce((a, b) => (flat(b) < flat(a) ? b : a), L[0]) : L[0];
+let e = pick !== null ? L.find((q) => q.n === pick) : near && animal ? L.reduce((a, b) => (flat(b) < flat(a) ? b : a), L[0]) : L[0];
 if (!e) await end(1, pick !== null ? `${id}: ${A.count} of it in this world, none has the number ${pick}` : `${id}: none of it in this world`);
 const m3 = (v) => v.map((x) => x.toFixed(3)).join(' '), cm = (m) => (m >= 0.995 ? m.toFixed(2) + ' m' : (m * 100).toFixed(1) + ' cm');
 console.log(`${id} (${I.name}): ${A.count} ${animal ? 'animals. Those that move first, of them those that stand free, the largest first' : 'places. The nearest first'} (--pick <number> takes another, --at <x,z> the nearest to a point):`);
@@ -249,7 +254,37 @@ console.log(`${id} (${I.name}): ${A.count} ${animal ? 'animals. Those that move 
 const list = args.includes('--list');
 for (const q of [...L.slice(0, list ? L.length : 10), ...(L.indexOf(e) > 9 && !list ? [e] : [])]) console.log(`  ${String(q.n).padStart(5)}  at ${m3(mid(q.l))}  ${cm(size(q.l)).padStart(8)}${!animal ? '' : (q.moves ? `  moves, now ${cm(len(q.way) * 10)}/s` : '  still') + (alone(q) ? ', stands free' : `, another animal ${cm(Math.max(q.gap, 0))} from it`)}${q === e ? '  <- this one' : ''}`);
 if (list) await end(0);
-if (animal && !alone(e)) console.log(`NOTE: another animal is ${cm(Math.max(e.gap, 0))} from it, nearer than the cameras: it may stand in front of it in a picture`);
+// One of a group (see the head of this file): which one, seen from which of its sides, from where by the diver
+const one = qa && I.qaOne && animal && !args.includes('--mock'); let side = 0, dv = null;
+if (one) {
+  const [pw, ph] = await c.ev('[innerWidth, innerHeight]'), D = Math.PI / 180, part = outFile('qa', era, id + '/part.png');
+  // (how much of a box in the middle of the picture changes when the animals are left out: w by h pixels of it)
+  const share = async (ps, p, t, w, h) => {
+    const px = [], clip = { x: (pw - w) >> 1, y: (ph - h) >> 1, width: w, height: h };
+    for (const hide of [0, 2]) { await tt(`cam(${ps}, ${js(p)}, ${js(t)}, null, 0, ${hide})`); await tt(`draw(${time})`); await sleep(120); await c.shot(part, clip); px.push(readPng(part)); }
+    let n = 0; const [a, b] = px; for (let i = 0; i < a.w * a.h; i++) if (Math.abs(a.px[i * a.ch] - b.px[i * b.ch]) + Math.abs(a.px[i * a.ch + 1] - b.px[i * b.ch + 1]) + Math.abs(a.px[i * a.ch + 2] - b.px[i * b.ch + 2]) > 18) n++;
+    return n / (a.w * a.h);
+  };
+  await tt('chosenOne()'); let best = -1, tried = 0;
+  for (const q of pick !== null || near ? [e] : L.slice(0, 24)) {
+    const l = await tt(`oneAt(${q.m}, ${q.i}, ${time})`), t = mid(l), z = l[7], h = unit(l.slice(3, 6)), hl = unit([h[0], 0, h[2]]), r = cross(hl, [0, 1, 0]), dB = z * ph / (pw * I.tanh) * 1.3, wB = pw / 2.6, wD = z * ph / (2 * I.tanh); tried++;
+    const sunny = Array.isArray(I.sun) && r[0] * I.sun[0] + r[2] * I.sun[2] < 0 ? -1 : 1, near2 = (d) => [1, 0.1, 0.01].find((k) => I.near * k <= d / 5) || 0.01;
+    const el = ((await tt(`rock(${js(t)})`)) > -0.5 ? 50 : 20) * D, from = (az) => add(t, [0, 1, 2].map((j) => (hl[j] * Math.cos(az * D) + r[j] * Math.sin(az * D)) * Math.cos(el) + (j === 1 ? Math.sin(el) : 0)));
+    for (const s of [sunny, -sunny]) {
+      const a = await share(near2(dB), add(t, r, dB * s), t, Math.round(wB * 0.55), Math.round(wB * 0.08)); if (a < 0.5 && a <= best) continue;
+      let b = -1, bp = null; for (const az of [40, 90, 0, 140, -40, -90]) { const p = from(az * s); if (!(await tt(`free(${js(p)}, ${js(t)}, 0.12)`))) continue; const k = await share(1, p, t, Math.max(8, Math.round(wD * 0.3)), Math.max(4, Math.round(wD * 0.06))); if (k > b) { b = k; bp = p; } if (k > 0.75) break; }
+      if (Math.min(a, b) > best) { best = Math.min(a, b); e = { ...q, l }; side = s; dv = bp; }
+      if (best > 0.75) break;
+    }
+    if (best > 0.75) break;
+  }
+  rmSync(part, { force: true });
+  await tt(`cam(1, ${js(near ? [near[0], -1, near[1]] : [0, -1, 0])}, [0, -1, 1], null, 0, 0)`);             // (the animals are drawn again)
+  if (e.l.length < 8) e = { ...e, l: await tt(`oneAt(${e.m}, ${e.i}, ${time})`) };
+  console.log(`one of a group: ${cm(e.l[7])} long, of group ${e.n}, ${Math.round(100 * best)} % of its middle in view from the side and from the diver's place (${tried} groups looked at)`);
+  if (best < 0.4) console.log('NOTE: something stands in front of it in body.png or diver.png, or it is hardly to be told from what is behind it. Try another --time');
+}
+if (animal && !one && !alone(e)) console.log(`NOTE: another animal is ${cm(Math.max(e.gap, 0))} from it, nearer than the cameras: it may stand in front of it in a picture`);
 
 // ---------------------------------------------------------------- its frame and the nine cameras
 // Its middle t is the middle of its line, its heading h the direction of that line (of a point: the way it goes, or
@@ -261,7 +296,7 @@ if (Math.hypot(h[0], h[2]) < 0.5) h = [0, 0, 1];
 if (args.includes('--flip')) h = h.map((q) => -q);
 const s = Math.asin(h[1]), hl = unit([h[0], 0, h[2]]), u = [-Math.sin(s) * hl[0], Math.cos(s), -Math.sin(s) * hl[2]], r = cross(h, u), yaw = Math.atan2(h[0], -h[2]);
 // the side that is seen from the side and from an angle: the one the sun of the era shines on (1 its right, -1 its left)
-const lit = Array.isArray(I.sun) && r[0] * I.sun[0] + r[1] * I.sun[1] + r[2] * I.sun[2] < 0 ? -1 : 1;
+const lit = side || (Array.isArray(I.sun) && r[0] * I.sun[0] + r[1] * I.sun[1] + r[2] * I.sun[2] < 0 ? -1 : 1);
 // the direction az round from the first of three axes towards the second and el up towards the third
 const turn = ([f, r, u], az, el) => f.map((_, i) => (f[i] * Math.cos(az * D) + r[i] * Math.sin(az * D)) * Math.cos(el * D) + u[i] * Math.sin(el * D));
 // The eight views: how far round from the front, and how far up. The camera is d from t and looks at t. From the top
@@ -274,7 +309,7 @@ const views = [['front', 0, 0], ['rear', 180, 0], ['side', 90, 0], ['top', 0, 90
 // (the last number: what the page leaves out, see cam() there. From below the patch under a walker, else nothing)
 const cam = (w, ps, hide = w.under ? 1 : 0) => tt(`cam(${ps}, ${js(w.p)}, ${js(t)}, ${js(w.yaw)}, ${w.pit}, ${hide})`);
 // how far the middle of the animal is from t at the scene time T, with the camera of the view w
-const gone = async (w, ps, T = time) => { if (!animal) return 0; await cam(w, ps); return len(add(mid(await tt(`at(${e.m}, ${e.i}, ${T})`)), t, -1)); };
+const gone = async (w, ps, T = time) => { if (!animal || one) return 0; await cam(w, ps); return len(add(mid(await tt(`at(${e.m}, ${e.i}, ${T})`)), t, -1)); };
 const kinds = await tt(`chosen(${e.m})`);
 // The player's size for them: the largest of the three for which the near plane is no more than a fifth of the way
 // to the animal (it must not cut it), and to which the animal does not give way (it does to a viewer that comes
@@ -307,7 +342,7 @@ const shot = async (w, f, T, clip, hide) => { await cam(w, w === diver ? 1 : ps,
 // kinds of its own, which the page can leave out. A stone in front of it, or a plant, is not noticed.)
 const [pw, ph] = await c.ev('[innerWidth, innerHeight]'), box = Math.min(ph, Math.round(1.2 * fill * ph)), clip = { x: (pw - box) >> 1, y: (ph - box) >> 1, width: box, height: box }, FEW = 0.005;
 if (qa) {
-  const bz = animal ? await tt(`bz(${e.m}, ${e.i})`) : S;
+  const bz = one ? e.l[7] : animal ? await tt(`bz(${e.m}, ${e.i})`) : S;
   if (bz <= 0) await end(1, 'QA: cannot read body size for a static exhibit; use the turntable instead');
   const qaF = (f) => outFile('qa', era, `${id}/${f}`);
   const qw = Math.min(pw, 1600), qh = Math.round(qw * ph / pw);
@@ -322,7 +357,7 @@ if (qa) {
   const dB = bz * ph / (pw * I.tanh) * 1.3;
   await qShot('body.png', qps(dB), add(t, r, dB * lit), t);
   console.log(`body from ${cm(dB)}`);
-  const hArr = animal ? await tt(`headLen(${e.m}, ${e.i})`) : [bz * 0.2, bz * 0.4];
+  const hArr = one ? [0.3 * bz, 0.37 * bz] : animal ? await tt(`headLen(${e.m}, ${e.i})`) : [bz * 0.2, bz * 0.4];
   const hSz = hArr[0], ht = add(t, h, hArr[1]);
   const dH = hSz * ph / (pw * I.tanh);
   // from the side a little above and ahead, so limbs round the head (a basket, a crown) do not fill the lens
@@ -338,8 +373,8 @@ if (qa) {
   console.log(`head from ${cm(dH)} (head region ${cm(hSz)})${animal && dH < bz ? ', dodge suppressed' : ''}`);
   const qLevel = [hl, cross(hl, [0, 1, 0]), [0, 1, 0]];
   const qEl = (await tt(`rock(${js(t)})`)) > -0.5 ? 50 : 20;
-  let dp = null;
-  for (const az of [40, -40, 90, -90, 0, 180]) { const p = add(t, turn(qLevel, az * lit, qEl), 1); if (await tt(`free(${js(p)}, ${js(t)})`)) { dp = p; break; } }
+  let dp = dv;
+  if (!dp) for (const az of [40, -40, 90, -90, 0, 180]) { const p = add(t, turn(qLevel, az * lit, qEl), 1); if (await tt(`free(${js(p)}, ${js(t)})`)) { dp = p; break; } }
   if (!dp) dp = add(t, turn(qLevel, 40 * lit, qEl), 1);
   await qShot('diver.png', 1, dp, t);
   console.log('diver from 1 m');

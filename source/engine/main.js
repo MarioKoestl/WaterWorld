@@ -144,6 +144,8 @@ const PIPES = Promise.all([
 // what the era draws (KINDS in tools.js): solid things share one pipeline, each animal has its own shaders. A
 // see-through animal (glass) is laid over what is behind it and leaves the depth as it is: GLASS lists those
 const PIPEK = Promise.all(KINDS.map((k) => (k.solid ? 0 : scenePipe(mAnim, k.vs, k.fs, [vbSolid, ibAnim], k.glass ? { blend: OVER } : {}))));
+// (and for those of them that stand still and cast a shadow, the one that draws them into the shadow map)
+const PIPESH = Promise.all(KINDS.map((k) => (k.solid || !k.shadow ? 0 : shadowPipe(mAnim, k.vs, [vbSolid, ibAnim]))));
 const GLASS = KINDS.filter((k) => k.glass);
 
 const waterViews = [0, 1, 2, 3, 4].map((m) => tWater.createView({ baseMipLevel: m, mipLevelCount: 1 }));
@@ -155,7 +157,9 @@ const SUN = (() => { const v = ERA.sun, l = hypot(...v); return v.map((c) => c /
 {
   const L = SUN, lr = [L[1], -L[0], 0], ll = hypot(...lr); lr[0] /= ll; lr[1] /= ll;
   const lu = [L[1] * lr[2] - L[2] * lr[1], L[2] * lr[0] - L[0] * lr[2], L[0] * lr[1] - L[1] * lr[0]];
-  const R = 225, d0 = -175, d1 = 125, m = UBS;
+  // the shadow map covers the world 225 m to each side of its middle. An era that is a small sea may say how far is
+  // enough for it (ERA.shadow, in metres): its shadows are that much finer
+  const R = ERA.shadow || 225, d0 = -175 * R / 225, d1 = 125 * R / 225, m = UBS;
   m[0] = lr[0] / R; m[4] = lr[1] / R; m[8] = lr[2] / R; m[12] = 0;
   m[1] = lu[0] / R; m[5] = lu[1] / R; m[9] = lu[2] / R; m[13] = 0;
   m[2] = -L[0] / (d1 - d0); m[6] = -L[1] / (d1 - d0); m[10] = -L[2] / (d1 - d0); m[14] = d1 / (d1 - d0);
@@ -298,6 +302,7 @@ Q.writeTexture({ texture: tMap }, Wd.gm, { bytesPerRow: 2048 }, [512, 512]);
 // ---------------------------------------------------------------- the pipelines are there (asked for in PIPES above)
 const [pTerrain, pSolid, pLeaf, pLeaf5, pLeafS, pLeafF, pSurf, pBack, pBub, pSnow, pGl, pSolidSh, pTerrSh, pLeafSh, pWater, pRB, pRays, pPost] = await PIPES;
 (await PIPEK).forEach((p, i) => { KINDS[i].pipe = p || pSolid; });
+(await PIPESH).forEach((p, i) => { KINDS[i].sh = p; });
 const bgWater = device.createBindGroup({ layout: pWater.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: uboW } }] });
 
 // ---------------------------------------------------------------- one-time bakes: detail texture, shadow map
@@ -318,6 +323,7 @@ const bgWater = device.createBindGroup({ layout: pWater.getBindGroupLayout(0), e
   r.setPipeline(pSolidSh); r.setVertexBuffer(0, vbMesh); r.setIndexBuffer(ibMesh, 'uint32');
   // the solid kinds that cast a shadow (see kind() in tools.js)
   for (const k of KINDS) if (k.solid && k.n && k.shadow) { r.setVertexBuffer(1, k.buf); r.drawIndexed(k.m.ib.length, k.n, k.m.i0, k.m.v0, 0); }
+  for (const k of KINDS) if (k.sh && k.n) { r.setPipeline(k.sh); r.setVertexBuffer(1, k.buf); r.drawIndexed(k.m.ib.length, k.n, k.m.i0, k.m.v0, 0); }
   if (Wd.big.n) { r.setPipeline(pLeafSh); r.setVertexBuffer(0, ibBig); r.draw(6, Wd.big.n); }
   r.end();
   Q.submit([e.finish()]);
@@ -446,6 +452,10 @@ function drawFine(r, k, mesh, minD, maxD) {
     if (run >= 0) r.drawIndexed(mesh.ib.length, start[end] - start[run], mesh.i0, mesh.v0, start[run]);
   }
 }
+function drawGround(r) {
+  r.setPipeline(pTerrain); r.setVertexBuffer(0, vbTerrain); r.setVertexBuffer(1, ibOne); r.setIndexBuffer(ibTerrain, 'uint32');
+  drawCells(r, T.start, T.lo, T.hi, 1.5, 1, 0, 0, 240);
+}
 function render() {
   // camera basis (right vector is horizontal)
   const cx = F[CX], cy = F[CY], cz = F[CZ], pitch = F[PIT], yaw = F[YAW];
@@ -507,8 +517,9 @@ function render() {
   // scene
   r = e.beginRenderPass(passScene);
   r.setBindGroup(0, bg0);
-  r.setPipeline(pTerrain); r.setVertexBuffer(0, vbTerrain); r.setVertexBuffer(1, ibOne); r.setIndexBuffer(ibTerrain, 'uint32');
-  drawCells(r, T.start, T.lo, T.hi, 1.5, 1, 0, 0, 240);
+  // (an era whose kinds hide much of the ground, large ones near the eye, may have the ground drawn after them:
+  // ERA.groundLast. What lies behind them is not worked out then)
+  if (!ERA.groundLast) drawGround(r);
   // What the era draws, in its order (KINDS in tools.js). A kind is all drawn at once, or by culling cell up to its
   // distance, with its simpler mesh from lodFrom on. Nothing here knows what the kinds are, and nothing is allocated
   r.setVertexBuffer(0, vbMesh); r.setIndexBuffer(ibMesh, 'uint32');
@@ -524,6 +535,7 @@ function render() {
     else if (k.lod) { drawCells(r, k.start, k.lo, k.hi, 3, k.m, 0, 0, k.lodFrom); drawCells(r, k.start, k.lo, k.hi, 3, k.lm, 0, k.lodFrom, k.far); }
     else drawCells(r, k.start, k.lo, k.hi, 3, k.m, 0, 0, k.far);
   }
+  if (ERA.groundLast) { drawGround(r); r.setIndexBuffer(ibMesh, 'uint32'); }
   // leaves: 9-row blades up close, 5 rows mid-range, a decimated set far away
   r.setPipeline(pLeaf); r.setVertexBuffer(0, ibBig); drawCells(r, Wd.big.start, Wd.big.lo, Wd.big.hi, 5, false, 18, 0, 24);
   r.setPipeline(pLeaf5); drawCells(r, Wd.big.start, Wd.big.lo, Wd.big.hi, 5, false, 10, 24, 58);

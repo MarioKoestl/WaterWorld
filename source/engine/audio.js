@@ -3,7 +3,9 @@
 // ============================================================================
 // A fixed Web Audio graph, built on the first click / key / touch and driven by a 10 Hz timer, not the frame loop.
 // Layers: rumble, surface wash, water rush (follows camera speed), drone, bubbles, chimes and distant calls. How loud
-// they are and which of them are heard is the mood of the era: ERA.sound.
+// they are and which of them are heard is the mood of the era: ERA.sound. Three things there are optional: drips (how loud
+// drops falling on the water from above are, times ERA.drips() if the era has that function), bubbleHz (the lowest and the highest
+// note of the bubbles) and dull (everything above this many Hz is taken away: thick water).
 let AC, OUT, muted = false;
 const SND = ERA.sound, VOL = SND.vol; // master level: 0.78 is about -18.5 LUFS, peaks near -5.5 dBFS
 function mkSound(ac) {
@@ -20,7 +22,7 @@ function mkSound(ac) {
   const ir = noise(5, (d, n) => { for (let i = 0, b = 0; i < n; i++) { const t = i / sr; b += (rnd() * 2 - 1 - b) * (0.04 + 0.5 * exp(-t * 2)); d[i] = b * (1 - exp(-t * 30)) * exp(-t * 1.5) * (1 - i / n); } });
 
   const lim = N(DynamicsCompressorNode, { threshold: -6, knee: 6, ratio: 20, attack: 0.003, release: 0.3 }, ac.destination);
-  const out = OUT = G(0, lim), wet = N(ConvolverNode, { buffer: ir }, out);
+  const out = OUT = G(0, SND.dull ? BQ('lowpass', SND.dull, 0.5, lim) : lim), wet = N(ConvolverNode, { buffer: ir }, out);
   const src = (playbackRate, ...to) => N(AudioBufferSourceNode, { buffer: nb, loop: true, playbackRate }, ...to);
   // rumble
   const rum = G(SND.rumble, out); src(1, BQ('lowpass', 150, 0.7, rum)); lfo(0.07, 0.11, rum.gain); lfo(0.113, 0.08, rum.gain);
@@ -32,7 +34,7 @@ function mkSound(ac) {
   SND.drone.forEach((f, i) => { const g = G(0.022 - i * 0.003, pad); N(OscillatorNode, { frequency: f }, g); N(OscillatorNode, { frequency: f + rr(0.03, 0.11) }, g); });
   // pooled voices: oscillator -> envelope -> pan -> dry + reverb
   const pool = (n, send, type) => Array.from({ length: n }, () => { const p = N(StereoPannerNode, {}, out, G(send, wet)), g = G(0, p); return { p, g, o: N(OscillatorNode, { type }, g) }; });
-  const bub = pool(4, 0.12), chime = pool(3, 1.2), call = pool(2, 2, 'triangle');
+  const bub = pool(4, 0.12), chime = pool(3, 1.2), call = pool(2, 2, 'triangle'), drip = SND.drips ? pool(3, 0.3) : 0, BHZ = SND.bubbleHz || [380, 1300];
   // one note: pitch glides f0 -> f1 over dur, level rises to vol in att then dies away
   const play = (vs, t, f0, f1, dur, vol, att) => {
     const v = vs.shift(), f = v.o.frequency, g = v.g.gain; vs.push(v);
@@ -41,7 +43,7 @@ function mkSound(ac) {
     g.setValueAtTime(0, t); g.linearRampToValueAtTime(vol, t + att); g.setTargetAtTime(0, t + att, (dur - att) / 5);
   };
   const NOTES = [0, 2, 5, 7, 9, 12, 14, 17, 19]; // D major pentatonic, in semitones above A4
-  let lt = ac.currentTime, tB = lt + 1.5, tC = lt + 5, tW = lt + 12, lx = F[CX], ly = F[CY], lz = F[CZ];
+  let lt = ac.currentTime, tB = lt + 1.5, tC = lt + 5, tW = lt + 12, tD = lt + 3, lx = F[CX], ly = F[CY], lz = F[CZ];
   out.gain.setTargetAtTime(VOL, lt, 1);
   return () => {
     const now = ac.currentTime, t = now + 0.05, dt = now - lt;
@@ -55,8 +57,13 @@ function mkSound(ac) {
     wash.gain.setTargetAtTime(SND.wash * (1 + 2.2 * s * s) * ws, t, 0.5);
     if (SND.bubbles && t > tB) { // a burst of 1-6 bubbles: short rising blips, smaller bubbles higher and shorter
       let tt = t;
-      for (let n = 1 + rnd() * rnd() * 6 | 0; n--;) { const f = rr(380, 1300); play(bub, tt, f, f * rr(1.4, 2.2), 0.05 + 40 / f, rr(0.03, 0.08), 0.006); tt += rr(0.07, 0.2); }
+      for (let n = 1 + rnd() * rnd() * 6 | 0; n--;) { const f = rr(BHZ[0], BHZ[1]); play(bub, tt, f, f * rr(1.4, 2.2), 0.05 + 40 / f, rr(0.03, 0.08), 0.006); tt += rr(0.07, 0.2); }
       tB = tt + rr(0.5, 5);
+    }
+    if (SND.drips && t > tD) { // a drop from above, now and then two or three after each other: one short high note that dies away
+      let tt = t; const k = SND.drips * (ERA.drips ? ERA.drips() : 1);
+      for (let n = 1 + rnd() * rnd() * 3 | 0; n--;) { const f = rr(650, 1250); play(drip, tt, f, f * rr(1.08, 1.25), 0.22, k * rr(0.03, 0.07), 0.004); tt += rr(0.18, 0.6); }
+      tD = tt + rr(1.5, 6);
     }
     if (SND.chimes && t > tC) { const f = 440 * pow(2, NOTES[rnd() * 9 | 0] / 12); play(chime, t, f, f, 5, rr(0.02, 0.04), 0.03); tC = t + rr(2.5, 9); }
     if (SND.calls && t > tW) { // a phrase of 2-3 slow glides

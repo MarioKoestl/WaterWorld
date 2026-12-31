@@ -65,7 +65,45 @@ a third of the 1,500 sea scorpions of the mud are in the water at any moment, in
 gathering place to another (`EUG` in `walkers_eurypterus.js`). Their shed skins have a mesh and a shader of their own
 (`walkers_eurypterus_husk.js`), and nothing on the mud lies in or on another: every animal and every skin has a room
 (`rooms()`, `euRoom()`), measured in 16 directions. No critic has seen that step. The head above the water and the
-green shore (step 8) come at the very end, when all eras are built (Mario, 2026-12-30). The files of `today`, in `source/eras/today/`:
+green shore (step 8) come at the very end, when all eras are built (Mario, 2026-12-30).
+
+`carboniferous` is built step by step as well (`docs/briefs/carboniferous-plan.md`). Step 1 is in: the place with
+nothing alive in it, a muddy bay of 50 m by 60 m under a swamp forest (floor with two tidal channels and a river mouth,
+brown water, golden-green shafts, the dark trees in the window, a tide that turns, gas from the mud, test poses and
+flight). Its floor is a formula alone (`cbFloor` in `floor.js`), and the ground that is drawn is made from it
+(`ground.js`), so it is right to 5 mm on steep banks too. Step 2 is in as well: the drowned forest. A fallen scale tree
+of 30 m, 62 stumps on their roots and 16 fallen branches (`scaletree.js` builds all wood from a table of bent pieces that
+melt into each other, `stumps.js` has the four forms, broken and as tall trunks, `wood.js` the one shader for it), and the leaves (`leaves.js`: on the
+mud, on the wood, sinking, hanging from the rafts; `cbPaint` in `water.js` paints the rest). All three kinds have failed
+the visual critic twice; the corrections after that were seen by no critic. Step 3 is in: the mud and the swarms. 4,272 sea
+anemones in 14 beds (`standing_essexella.js`: the shader makes the body, open or shut; `esTick` lets those near the diver
+pull in and open again) and 25 swarms of `belotelson`, 3,142 animals (`swimmers_belotelson.js`, on the paths of
+`SEA_WAYS` in `swimmers.js`: `beMove` says where each one is). Both have failed the critic twice as well, with
+corrections after that which no critic has seen. Step 4 is in: the fish. 400 young coelacanths (`rhabdoderma` in
+`swimmers_rhabdoderma.js`: they hover in 34 groups among the roots and stroke one fin after the other) and 250 young sharks
+(`bandringa` in `swimmers_bandringa.js`: 22 groups low over the mud, they sweep their long snout over it as they search), both
+built from the pieces of `fishKit` in `swimmers.js` and true to the measures in `docs/research/carboniferous/`. Their motion
+passes its checks, their look has failed the critic twice, with corrections after that which no critic has seen.
+Step 5 is in: the two with jointed armour, made of the pieces in `armour.js`. 60 sea scorpions (`adelophthalmus` in
+`swimmers_adelophthalmus.js`: they row, then glide) and 600 horseshoe crabs (`euproops` in `walkers_euproops.js`: they walk, feed, and
+130 of them now and then swim a short way on their back, land on it and roll over), most of the first and all of the second at the
+shore side and the river mouth, because their fossils come from there; 240 shed shields have a mesh and a see-through shader of their own
+(`walkers_euproops_shed.js`). Where a crab walks or a shield lies the litter is pressed flat (`cbPress` in `world.js`). Their motion
+passes its checks, their look has failed the critic twice, with corrections after that which no critic has seen.
+Step 6 is in: 120 Tully monsters (`tullimonstrum` in `swimmers_tullimonstrum.js`), large ones alone and small ones in loose groups on
+eleven ways of their own and three of `belotelson`. `tuMove` says what each one does; its trunk is bent in the shader so that the claw reaches a
+place on the mud that is worked out first (`tuArm`, `tuLine`). None swims at the river mouth, because no find comes from that side. Its motion
+passes its checks, its look has failed the critic twice, with corrections after that which no critic has seen.
+`tools/wood.mjs` measures every single animal against the wood, the anemones, the mud and each other: an animal of a
+later step is one more line in its list. Step 7 is in: the full bay. `belotelson` is now 4,003 animals in 33 swarms and
+`bandringa` 338 in 28 groups; 29 of the 62 stumps are trunks that go up through the surface (`CB_POLES` in `stumps.js`),
+which mirrors them (`cbMirror` in `water.js`); every test pose has 39 to 196 swimming animals in view on the mean of ten
+minutes. The bay as a whole has failed the critic twice; still open is first of all near wood without bark (the roots in
+the fourth test pose). The sixth test pose looks up at the window, where only the coelacanths swim. The page costs 8.0
+ms where `today` costs 8.7 (2560x1440, on a free card, 2026-12-31). Next is a step of its own: the paths of all animals
+in a buffer.
+
+The files of `today`, in `source/eras/today/`:
 
 | File | What's inside |
 |---|---|
@@ -119,6 +157,12 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
   a part of it is from its place at the most (`wide`): then those outside the picture are not handed to the card,
   which without it works out every one of them, also behind the camera (2 of 14 ms in the Silurian). A kind can
   carry the `id` of its exhibit, which only the tools read (`tools/map.mjs`).
+- **Shadows and drawing order can be the era's.** `ERA.shadow` says how many metres to each side the shadow map covers
+  (225 without it): a small sea gets finer shadows. A kind that stands still and has shaders of its own is in that map
+  with `shadow: 1`. `ERA.groundLast` draws the ground after the kinds, for an era where large things near the eye hide
+  much of it. A dear fragment shader is worked out for the hidden back of a thing too: ask `front_facing` early and
+  return something plain (with patterns left out where they do not show, that saved a third of the frame in the
+  Carboniferous).
 - **The world is deterministic.** Each generator system starts with `rseed(n)`. An extra `rnd()` call inside a
   system changes everything after it in that system. Give a new system its own `rseed`.
 - **No allocation per frame.** `frame()`, `render()`, `zoo()` and the era's `ERA.tick()` reuse preallocated arrays.
@@ -137,6 +181,9 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
   drawn triangles by squares of 0.75 m and asks only the few a ray can meet, so it is quick on a fine ground too. It
   makes that list for its first ray, and again for the first one after `T.ib` was replaced: put the finer mesh in
   place first.
+  Where the ground is a formula and nothing else, the whole mesh can be made from it: `cbGround` in the
+  Carboniferous's `ground.js` puts a point every 0.18 m, so a bank of 2.4 m is drawn to 5 mm, which the grid of
+  0.75 m cannot do. The density keeps the same formula, for the player.
 - **What makes a page slow to load** is what `makeWorld` asks some hundred thousand times (the Silurian took 29 s,
   then 8 s with the same world, and 10 s since step 7b). Ask a grid or a list by squares, not all things and not the floor's formula each time:
   `discs()` and `squares()` in the Silurian's `walkers_eurypterus.js` are there to copy. `main.js` asks for all render
@@ -173,8 +220,8 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
    | Name | What |
    |---|---|
    | `about.txt` | The sentences for the title menu, 70 words at most |
-   | `ERA` | `views` (the six test poses: position and look-at, the height counted from the sea floor; the player starts at the first, see "Poses" under Verification), `fly` (the 60 s camera path), `sun`, `expo`, `rays`, `top`, `bottom` and `edge` (how high, how deep and how far from the middle the player swims; `edge` is one number, or four for a box with round corners anywhere in the world: x and z of its middle, half its width, half its length), `load` (five loading texts), `sound` (the mood), `tick()` (its numbers in the uniform buffer, every frame) |
-   | `AIR`, `LIGHT` | WGSL: the constants for the colours of water and light, the drift and the size of the particles (`DRIFT`, `SNOWZ`: no flake larger than the smallest animal) and how far the haze looks ahead for its skylight (`SKYD`, `SKYO`), and four functions: the flecks of sunlight (`caus`, `caus2`), what the plane over the world shows (`above`), what lies over things before the haze (`veil`). A fifth is optional: `snowLit`, how much of the sun a drifting particle gets at a place (for particles that light up in the shafts; without it they get all of it). Optional too: `snowThin` in `LIGHT` (how much of a particle there is at a place, for water that is thick with them in one part and clear in another; it takes the place of the engine's fading under the surface, so it has to say that as well) and `rayPat` in `AIR` (how much of the sun comes through the surface at a place, for the shafts of light; plain arithmetic, because `AIR` is part of shaders that have no textures. It is told how far from the eye the place is, and with it the march of the shafts takes short steps near the eye and longer ones further off: let the pattern grow broad with the distance, or beams a metre wide fall through the long steps and show as a comb of stripes). Optional as well: the constant `RAYPH` in `AIR`, two numbers for the shafts of light (how bright one is from the side, and what is added looking towards the sun; without it the engine's .2 and 2) |
+   | `ERA` | `views` (the six test poses: position and look-at, the height counted from the sea floor; the player starts at the first, see "Poses" under Verification), `fly` (the 60 s camera path), `sun`, `expo`, `rays`, `top`, `bottom` and `edge` (how high, how deep and how far from the middle the player swims; `edge` is one number, or four for a box with round corners anywhere in the world: x and z of its middle, half its width, half its length), `load` (five loading texts), `sound` (the mood; optional in it: `bubbleHz`, the lowest and highest note of the bubbles, `drips`, how loud drops falling on the water are, times `ERA.drips()` if the era has that function, and `dull`, everything above this many Hz is taken away), `tick()` (its numbers in the uniform buffer, every frame) |
+   | `AIR`, `LIGHT` | WGSL: the constants for the colours of water and light, the drift and the size of the particles (`DRIFT`, `SNOWZ`: no flake larger than the smallest animal) and how far the haze looks ahead for its skylight (`SKYD`, `SKYO`), and four functions: the flecks of sunlight (`caus`, `caus2`), what the plane over the world shows (`above`), what lies over things before the haze (`veil`). A fifth is optional: `snowLit`, how much of the sun a drifting particle gets at a place (for particles that light up in the shafts; without it they get all of it). Optional too: `snowThin` in `LIGHT` (how much of a particle there is at a place, for water that is thick with them in one part and clear in another; it takes the place of the engine's fading under the surface, so it has to say that as well) and `rayPat` in `AIR` (how much of the sun comes through the surface at a place, for the shafts of light; plain arithmetic, because `AIR` is part of shaders that have no textures. It is told how far from the eye the place is, and with it the march of the shafts takes short steps near the eye and longer ones further off: let the pattern grow broad with the distance, or beams a metre wide fall through the long steps and show as a comb of stripes). For particles there are two more optional pieces: `snowGo(t)` in `AIR`, how far the water has carried them by a time, in place of the even drift (a tide), and `snowLong(a, t)` in `LIGHT`, which way a particle is long and how long, in metres (fibres of plants). Optional as well: the constant `RAYPH` in `AIR`, two numbers for the shafts of light (how bright one is from the side, and what is added looking towards the sun; without it the engine's .2 and 2) |
    | `FLOOR` | `prims` and `counts` (the rock masses), `wgsl` (the density function `dens`) |
    | `LOOK` | WGSL: `mats` (materials of solid things), `pal` and `types` (leaves), and optionally `move` (`standSway()`: how the water moves what stands and sways; or `standSway3()`, which also gets where the vertex is over its foot and may move it in all three directions, so that a stalk can bend as an arc and keep its length) and `leaf` (`leafSway()`: how the water moves a leaf, in place of the engine's own swaying) |
    | kinds | One `kind({...})` for everything that is drawn besides ground, leaves and sprites |
@@ -279,6 +326,9 @@ What else an animal can be (the Cambrian has an example of each: one file per an
   stops they are all put down. One function says what a walker does at a time (`hlMove`, `trMove`, in WGSL and
   again in JavaScript). `motion.mjs` asks the shader about every foot (`feet` in its `qaMotion`): that is the test
   for "no foot slides".
+- **The table of paths has a limit.** A shader of these eras can hold 2,048 points of all paths together (`SEA_P`; 32,768 bytes). The
+  Carboniferous has 2,029: a new path there means larger steps in an old one. The table is a constant in
+  every animal's shader and is half of the time that shader takes to compile (measured on 2026-12-31).
 - **Shared code.** The shaders of all animals of an era are one module. What several of them share goes with the
   first kind (`S_SEA`).
 

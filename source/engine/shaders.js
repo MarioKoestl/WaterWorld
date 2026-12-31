@@ -206,6 +206,13 @@ const SNOWWD = /const\s+SNOWW\s*=/.test(AIR) ? '' : /*wgsl*/`const SNOWW = .5;`;
 // nearly clear in another, or whose surface is so near that they have to reach up to it. It takes the place of the
 // engine's own fading out under the surface (between 1.5 m and 0.3 m under it), so it has to say that as well
 const SNOWTHIN = /fn\s+snowThin\s*\(/.test(LIGHT) ? 'snowThin(a, p)' : /*wgsl*/`ss(-.3, -1.5, p.y)`;
+// Two more an era may say, for water that goes one way and later the other (a tide) and for what is not round.
+// snowGo(t), in its AIR: how far the water has carried the particles by the time t, in metres, in place of the even
+// drift t * DRIFT. It is added before the particles are wrapped round the camera, so it may be as large as it likes
+const SNOWGO = /fn\s+snowGo\s*\(/.test(AIR), SNOWAT = SNOWGO ? 'snowGo(t)' : 't * DRIFT', SNOWMV = SNOWGO ? '(snowGo(t2) - snowGo(t))' : 'SNOWS * DRIFT';
+// snowLong(a, t), in its LIGHT: which way a particle is long, and how long, in metres (0: it is round), from its
+// four random numbers and the time: for a fibre that turns over as it drifts. Only with SNOWS above 0
+const SNOWLONG = /fn\s+snowLong\s*\(/.test(LIGHT) ? ' + snowLong(a, t)' : '';
 const S_B = S_G + /*wgsl*/`
 @group(0) @binding(0) var<uniform> g: G;
 @group(0) @binding(1) var sR: sampler;
@@ -260,6 +267,8 @@ fn qrot(q: vec4f, v: vec3f) -> vec3f { return v + 2. * cross(q.xyz, cross(q.xyz,
 // What a surface looks like is the era's: LOOK.mats is spliced into the fragment shader between the texture samples
 // and the lighting. The material number of an instance (i.m.x) is the era's too, except 0, the terrain, and 1, loose
 // rock, which the engine itself uses
+// How far over its own surface a thing asks the shadow map, in metres: less with a finer one (ERA.shadow, main.js)
+const SHOFF = ERA.shadow ? (0.35 * ERA.shadow / 225).toFixed(3) : '.35';
 // What the water does to what stands and sways (the last number of its instance below 0): the era may say it
 // itself with a standSway() of its own in LOOK.move (one current of a direction, a surge, a swell). Without one
 // what stands wobbles from its foot, in waves that run through all that stands near it. p is the vertex in the
@@ -320,7 +329,7 @@ ${LOOK.mats}
   let v1 = vol(i.wp + n0 * 1.5); let v2 = vol(i.wp + n0 * 4.5);
   let ao = (sat((v1.r - .5) * 8.) * .55 + sat((v2.r - .5) * 2.7) * .45) * vao * ss(.12, .6, hgt);
   let z = zone(i.wp);
-  let E = sunE(i.wp.y, z) * shadow9(i.wp + n0 * .35);
+  let E = sunE(i.wp.y, z) * shadow9(i.wp + n0 * ${SHOFF});
   let ndl = sat(dot(N, L));
   let am = (amb(i.wp, N, v1.g, z) + side(i.wp, N, sat((v2.r - .5) * 2.7), z)) * ao;
   let dl = E * ndl * (.10 + mix(vec3f(.33), ca, ss(.1, .45, dot(n0, L))) * 2.5);
@@ -529,7 +538,7 @@ fn quad(i: u32) -> vec2f { return vec2f(f32(i & 1u), f32(i >> 1u)) * 2. - 1.; }
   var o: VO; let q = quad(vi); let t = g.cam.w;
   let B = SNOWB;
   let wob = SNOWW * vec3f(sin(t * .3 + a.x * 60.), sin(t * .23 + a.y * 50.), cos(t * .27 + a.z * 70.));
-  var p = a.xyz * B + t * DRIFT + wob;
+  var p = a.xyz * B + ${SNOWAT} + wob;
   p = g.cam.xyz + (fract((p - g.cam.xyz) / B + .5) - .5) * B;
   let dr = snowDrift(a, p, t);
   p += dr;
@@ -541,8 +550,8 @@ fn quad(i: u32) -> vec2f { return vec2f(f32(i & 1u), f32(i >> 1u)) * 2. - 1.; }
   var hl = rad; var ax = vec2f(1., 0.);
   if (SNOWS > 0.) {
     let t2 = t + SNOWS;
-    let mv = SNOWS * DRIFT + SNOWW * vec3f(sin(t2 * .3 + a.x * 60.), sin(t2 * .23 + a.y * 50.), cos(t2 * .27 + a.z * 70.)) - wob;
-    let st = mv + snowDrift(a, p + mv, t2) - dr;
+    let mv = ${SNOWMV} + SNOWW * vec3f(sin(t2 * .3 + a.x * 60.), sin(t2 * .23 + a.y * 50.), cos(t2 * .27 + a.z * 70.)) - wob;
+    let st = mv + snowDrift(a, p + mv, t2) - dr${SNOWLONG};
     let s2 = vec2f(dot(st, g.right.xyz), dot(st, g.up.xyz));
     let sl = length(s2);
     if (sl > .00001) { ax = s2 / sl; hl = rad + sl * .5; }

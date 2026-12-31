@@ -67,9 +67,10 @@ const res = JSON.parse(await c.w(`(() => {
     const id = k.id || (k.solid ? '' : (k.vs || 'kind ' + i)); if (!id || (k.glass && !k.id)) return;
     of(id); cnt[id].kinds += k.n;
     const st = k.solid ? 12 : 8;
+    // (mv: it moves. A thing with shaders of its own may stand still, a fallen tree or a leaf: what moves, the zoo follows)
     // (where an animal is: its kind says it (where), or the zoo does, if it follows the animals of this list; if the
     // zoo follows only its groups, a swarm or a shoal, the animals are shared out evenly among the places of those)
-    const own = k.solid || k.where ? null : ZA.find((o) => o.list === data), groups = k.solid || k.where || own ? [] : ZA.filter((o) => ZK[o.k] === id);
+    const mv = !k.solid && ZA.some((o) => ZK[o.k] === id) ? 1 : 0, own = k.solid || k.where ? null : ZA.find((o) => o.list === data), groups = k.solid || k.where || own ? [] : ZA.filter((o) => ZK[o.k] === id);
     if (groups.length) {
       const G = []; for (const o of groups) for (let q = 0; q < o.list.length; q += 8) { o.at(o.list, q, 0); G.push([ZP[0] + ZP[3] / 2, ZP[1] + ZP[4] / 2, ZP[2] + ZP[5] / 2]); }
       for (let n = 0; n < k.n; n++) { const p = G[Math.floor(n * G.length / k.n)]; all.push([id, p[0], p[1], p[2], 1]); }
@@ -78,7 +79,7 @@ const res = JSON.parse(await c.w(`(() => {
     for (let o = 0; o < k.n * st; o += st) {
       let x = data[o], y = data[o + 1], z = data[o + 2];
       if (own) { own.at(data, o, 0); x = ZP[0] + ZP[3] / 2; y = ZP[1] + ZP[4] / 2; z = ZP[2] + ZP[5] / 2; } else if (!k.solid && k.where) { k.where(data, o); x = ZP[0]; y = ZP[1]; z = ZP[2]; }
-      all.push([id, x, y, z, k.solid ? 0 : 1]);
+      all.push([id, x, y, z, mv]);
     }
   });
   for (let i = 0; i < Wd.zoo.n; i++) { const id = ZK[Wd.zoo.data[i * ZN + 8] | 0]; of(id); cnt[id].places++; }
