@@ -103,6 +103,12 @@ the fourth test pose). The sixth test pose looks up at the window, where only th
 ms where `today` costs 8.7 (2560x1440, on a free card, 2026-12-31). Since step 8 the paths
 of all animals are in a buffer (`ERA.table`): the menu is there about 1.5 s sooner on a cold load.
 
+`permian` is built step by step too (`docs/briefs/permian-plan.md`). Step 1 is in: the place with nothing alive in it, a sea of 60 m by
+70 m at the rim of a deep basin (reef flat with mounds and sand, winding rim, a wall of 10 m, a slope down to 41 m; indigo water,
+strong sun, the dusty sky of a desert in the window, a weak current along the rim, test poses and flight). Its floor is a formula
+alone (`pmFloor` in `floor.js`), and the drawn ground is made from it (`ground.js`), in rows that follow the rim (`pmRimX`). The page
+costs 5.1 ms where `today` costs 8.7, and its menu is there after 2.8 s cold. Step 2 makes the body of the reef.
+
 The files of `today`, in `source/eras/today/`:
 
 | File | What's inside |

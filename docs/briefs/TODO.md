@@ -195,7 +195,9 @@ These change the engine. One Claude Code instance at a time, in this order.
   sooner with a cold shader cache. The plan asked for 2; Mario decided to keep it all the same ("Step 8. As built"). The world is as step 7 left it.
 - [ ] **15. The Permian.** `era-permian.md`, version 2 (2026-11-23): the same additions. Living ammonoids show no
   zigzag lines. Five stages, a stop after each. Mario, 2026-11-23.
-  **Next era to be built (Mario, 2026-12-31).** `permian-plan.md`: seven steps, one session each. Not started.
+  **Next era to be built (Mario, 2026-12-31).** `permian-plan.md`: seven steps, one session each.
+  Step 1 (the place: reef flat, rim, wall and slope, indigo water, light, current, test poses, flight; nothing alive yet) is handed over
+  (2026-12-31), not yet looked at by Mario ("Step 1. As built").
 - [ ] **16. The Triassic.** `era-triassic.md`, version 2 (2026-11-23): the same additions, and rules for the skin of
   large animals. Mixosaurus is the test animal: stop after it. Mario, 2026-11-23.
 - [ ] **17. The Jurassic.** `era-jurassic.md`, version 2 (2026-11-23): the same. Muraenosaurus (5.2 m) is the test

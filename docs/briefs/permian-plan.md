@@ -254,3 +254,73 @@ rules, without waiting for anyone. One hand-over at the end. Do not change Git s
 - Changes to the other eras.
 
 ## As built
+
+### Step 1. As built (Claude, 2026-12-31; handed over, not yet looked at by Mario)
+
+The place is in, with nothing alive and nothing standing in it. No critic has seen it: the check of this step names
+none. Reference pictures: `tools/out/poses/permian-step1-pose1..6.png`, as a fish 10 cm from the rock
+`permian-step1-fish2.png` (at pose 2) and `-fish3.png` (at pose 3), twelve frames and three runs of the flight in
+`tools/out/flight/p5-*.png`.
+
+**The folder.** `source/eras/permian/`: `about.txt`, `era.js`, `floor.js`, `ground.js`, `look.js`, `water.js`, `world.js`,
+`zoo.js`. It began as a copy of the Carboniferous's place. The Carboniferous's kinds, its paths and its helpers are not in
+it: each step copies what it needs from there. `ZOO` is empty until step 3, there is no `kind()` yet. Nothing had to
+be added to `eras.mjs`; the timeline of every page has the link. The engine is untouched.
+
+**The table of paths.** Nothing swims in this step, so there is no table yet. The first step with paths (step 5) hands
+it over as `ERA.table`, and its shaders read it at binding 9, as in the Carboniferous. It never was a constant here.
+
+**The place** (x runs from the flat out over the basin, z along the rim; all measures are estimates):
+
+- The reef flat: 5 to 9 m deep, with mounds of rock that reach up to about 3 m under the surface, and sand between them. The
+  field of the mounds is made of five waves from five sides (`pmMoundF`): two crossed waves gave a lattice.
+- The rim: a winding line round x = -5 (`pmRimX`), 3 to 4 m deep, with buttresses and bays (`pmLobe`).
+- The wall: 10 m down within 6 m, in ledges. Then a shoulder at 14 to 18 m, for the sea lilies of step 4, then steeper.
+  30 to 41 m deep at the edge of the sea (x = 30), and on down through the lower end of the world.
+- The sea: `SEA = [0, 0, 30, 35]`, 60 m by 70 m with round corners. The player swims between 0.5 and 38 m under the
+  surface. Along the rim and behind the flat the ground goes on until the haze has closed.
+
+**One floor for everything.** `pmFloor`, a formula in JavaScript and WGSL, is the density function, the floor of every
+shader and the drawn ground (`ground.js`, 227,755 points: 0.1 m apart on the wall, 0.22 m on the flat). The rows of that
+mesh follow the rim, so **step 2 can move its points sideways for what hangs over**; the density needs the same
+body then. `pmRock(x, z)` says where there is stone and where sand, `pmOut(x, z)` how far out from the rim a place is.
+`floor.mjs`: the twins are 0.0 mm apart, the drawn sand is at most 4.7 mm off at 40,413 places, 99 in 100 within
+3.0 mm.
+
+**Water and light** (`water.js`). One water, indigo to violet-blue, nearly black down the basin, about 45 m of sight. The
+sun stands over the basin, 39 degrees over the horizon in the air and 54 under water, so the wall has light and hard
+shadow. `ERA.shadow` is 80. The faults of the plan's list:
+
+- the comb at the horizon and the even bands: `rayPat` lets narrow beams run into broad patches from 9 m on and into
+  their mean from 30 m on; two fields of waves bend each other;
+- a white beam over a crest: the shafts are pale violet-blue and never white;
+- ruled stripes on the ground: the sand is mottled at four sizes, without ripple marks;
+- the mirror as a stain: with the true edge of the reef in it, the mirrored flat was a pale patch with a rim. It is one
+  calm tone now that goes over into the water along 15 m (`pmMirror`).
+
+One fault that is new: the net of light on the ground, at one strength everywhere, was a net of painted cells over the
+whole reef. It is strong only under the groups of shafts (`pmGroup`, the same for both) and fades with depth and distance.
+
+**The current.** Along the rim, towards +z and a little out: 5 cm/s on the mean, 2.8 to 7.2 with the gusts, a surge of 18 cm
+at the most (`FLOWJ`, `gustJ`, `gustSJ` and their twins). 9,000 specks.
+
+**Sound.** Surface wash, a low drone (37 and 55 Hz), some rumble. No bubbles, no calls.
+
+**Poses and flight.** The six of the plan, in its order. The flight is 150 m long, goes over the flat, over the rim, down in front of
+the wall, along the slope and back up, and keeps 1.1 m from the ground at the least.
+
+**Cost and loading** (RTX 2080 SUPER, 2560x1440, only programs of the desktop beside it). Smallest GPU time at 16 places of
+the flight, in turns with `today`: **5.1 ms on the mean of the places against 8.7**, at the dearest place 5.9 against
+13.2. That leaves about 3.6 ms for the reef and its life. `bench.mjs`: GPU 5.5 ms on the mean, 6.2 at the 99th percentile,
+6.6 at the most; frames 16.7 ms on the mean, 17.2 at the most (the screen's 60 Hz). The menu is there after **2.8 s cold, 2.2 s
+warm** (Carboniferous 8.7 and 5.5, `today` 7.2 and 6.6, in turns). 1.3 s of it is `makeWorld`, nearly all of that the ground.
+No new kinds, so nothing to say about their shaders. `permian.html`: 104.0 kB, 41.8 kB gzipped.
+
+**Checks.** `wgsl`, `floor`, `flow`, `ways` (nothing moves yet), `timeline`, `menu`, `nogpu` (all seven pages) and `accept` on
+the card (36 of 36) pass, and the console of the pages is empty. `accept --mock` fails in three places, the same three
+as for the Carboniferous (its stand-in floor); on the card they pass. The other six eras: the same shaders, the same worlds.
+
+**Seen and left.** A shaft close to the eye begins with a blunt end where it meets the surface (pose 6, lower right). In
+pose 6 the sky round the sun is nearly white.
+
+**Not verified.** The facts of `about.txt` (step 7). How it sounds.
