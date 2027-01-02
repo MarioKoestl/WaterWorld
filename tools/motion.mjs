@@ -26,6 +26,11 @@
 //           round is over when the tail has beaten for the length of the path
 //   drift   (optional) true: the animal swims in water that moves (a swarm that drifts). js then writes the place of
 //           that water into o[40..42], and rule 6 compares the beat with the speed through that water
+//   pace    (optional) (list, i, t): how fast the animal goes on the mean of one beat round that time (m/s), for one that
+//           swims in jets and wanders in its group: there a jet carries it now further and now less, and rule 6 asks
+//           whether its speed within each jet is that of the jet (against half its cruising speed at least: where it
+//           turns round in its wandering it all but stands)
+//   size    (optional) (list, i): how long its body is (metres), where that is not the seventh number of its instance
 //   ground  (optional) (x, z): the height of the sea floor there, for an animal that keeps to the floor and whose p.y
 //           is its height over it (its vertex shader adds the floor from a formula that JavaScript has no exact copy
 //           of). The depths of rule 2 are then those of the floor less that height; speeds and bends stay those of
@@ -48,7 +53,8 @@
 //   corners (list, i): the corners of its round
 //   keep    what the brief asks: length and depth (two numbers each, metres), far (metres from the middle of the
 //           world at most), bend (the path bends no tighter than this many body lengths), cruise (m/s, two numbers),
-//           beat (how far the speed over ground may be from the speed of the beat, as a part of 1) }
+//           beat (how far the speed over ground may be from the speed of the beat, as a part of 1), mates (true: rule 5
+//           asks only for two that stay near each other, within 30 body lengths on the mean: many groups far apart) }
 //
 // What it prints for each kind:
 //   - the shader against its JavaScript twin at 3000 times for every animal (the largest difference of the pose);
@@ -237,12 +243,12 @@ const page = async (O) => {
     const qa = ZOO[id].qaMotion; if (!qa || (O.only.length && !O.only.includes(id))) continue;
     const L = qa.list ? qa.list() : movers(id)[0].list, n = L.length / 8, o = new Float64Array(64), o2 = new Float64Array(64), NC = qa.clocks.length;
     const K = { id, n, fn: qa.fn, clocks: qa.clocks, keep: qa.keep, parts: PARTS, animals: [], seams: [] };
-    const run = await runner(qa.fn);
+    const run = await runner(qa.fn), sizeOf = qa.size || ((l, i) => l[i + 6]);
 
     // -- rule 2 and rule 6: one round of every animal, 60 times a second
     const dt = 1 / 60; let span = 0;
     for (let a = 0; a < n; a++) {
-      const i = a * 8, sz = L[i + 6], len = qa.len(L, i), vc = qa.cruise(L, i), sp = [], cr = [];
+      const i = a * 8, sz = sizeOf(L, i), len = qa.len(L, i), vc = qa.cruise(L, i), sp = [], cr = [];
       let yLo = 1e9, yHi = -1e9, far = 0, diff = 0, diffAt = 0, bend = 1e9, bendAt = 0, round = -1, bd0 = 0;
       let ax = 0, ay = 0, az = 0, ab = 0, bx = 0, by = 0, bz = 0, bb = 0, bAmp = 0, bPlain = false, wa = [0, 0, 0], wb = [0, 0, 0];
       const whole = qa.round ? qa.round(L, i) : 0;
@@ -254,7 +260,7 @@ const page = async (O) => {
         if (!k) bd0 = d;
         if (k > 1) {
           // (the sample before this one, from its two neighbours)
-          const vx = (x - ax) / (2 * dt), vy = (y - ay) / (2 * dt), vz = (z - az) / (2 * dt), v = Math.hypot(vx, vy, vz), vb = (d - ab) / (2 * dt);
+          const vx = (x - ax) / (2 * dt), vy = (y - ay) / (2 * dt), vz = (z - az) / (2 * dt), v = Math.hypot(vx, vy, vz), vb = (d - ab) / (2 * dt) * (qa.pace ? qa.pace(L, i, t - dt) / vc : 1);
           const gx = (x - 2 * bx + ax) / (dt * dt), gy = (y - 2 * by + ay) / (dt * dt), gz = (z - 2 * bz + az) / (dt * dt);
           const kap = Math.hypot(vy * gz - vz * gy, vz * gx - vx * gz, vx * gy - vy * gx) / (v * v * v);
           sp.push(v); if (bPlain) cr.push(v);
@@ -262,7 +268,7 @@ const page = async (O) => {
           // (rule 6: through the water it swims in, where that moves)
           const vw = qa.drift ? Math.hypot(vx - (w[0] - wa[0]) / (2 * dt), vy - (w[1] - wa[1]) / (2 * dt), vz - (w[2] - wa[2]) / (2 * dt)) : v;
           // (against a twentieth of its cruising speed at least: one that turns on the spot has none)
-          if (bAmp > 0.3) { const e = Math.abs(vw - vb) / Math.max(vw, 0.05 * vc); if (e > diff) { diff = e; diffAt = t - dt; } }
+          if (bAmp > 0.3) { const e = Math.abs(vw - vb) / Math.max(vw, (qa.pace ? 0.5 : 0.05) * vc); if (e > diff) { diff = e; diffAt = t - dt; } }
           if (1 / (kap * sz) < bend) { bend = 1 / (kap * sz); bendAt = t - dt; }
         }
         const yw = qa.ground ? y + qa.ground(x, z) : y;
@@ -312,16 +318,16 @@ const page = async (O) => {
       for (let a = 0; a < n; a++) {
         const near = new Float32Array(N).fill(1e9);
         for (let b = 0; b < n; b++) if (b !== a) {
-          let lo = 1e9, hi = -1e9, dm = 1e9;
+          let lo = 1e9, hi = -1e9, dm = 1e9, far = 0;
           for (let k = 0; k < N; k++) {
             const p = (a * N + k) * 3, q = (b * N + k) * 3, d = Math.hypot(P[p] - P[q], P[p + 1] - P[q + 1], P[p + 2] - P[q + 2]);
-            if (d < near[k]) near[k] = d; if (d < dm) dm = d;
+            if (d < near[k]) near[k] = d; if (d < dm) dm = d; far += d / N;
             if (d < least) { least = d; pair = [a, b, k * 0.25]; }
             const e = B[a * N + k] - B[b * N + k]; if (e < lo) lo = e; if (e > hi) hi = e;
           }
-          if (b > a && hi - lo < alike && (n <= 200 || dm < 30 * L[a * 8 + 6])) { alike = hi - lo; alikePair = [a, b]; }
+          if (b > a && hi - lo < alike && (qa.keep && qa.keep.mates ? far < 30 * sizeOf(L, a * 8) : n <= 200 || dm < 30 * sizeOf(L, a * 8))) { alike = hi - lo; alikePair = [a, b]; }
         }
-        for (let k = 0; k < N; k++) nn.push(near[k] / L[a * 8 + 6]);
+        for (let k = 0; k < N; k++) nn.push(near[k] / sizeOf(L, a * 8));
       }
       nn.sort((p, q) => p - q);
       K.near = { least, pair, bl: [nn[0], pct(nn, 0.05), pct(nn, 0.5), pct(nn, 0.95), nn[nn.length - 1]] }; K.alike = { beats: alike, pair: alikePair }; K.span = span;
@@ -334,7 +340,7 @@ const page = async (O) => {
       const G = await run(inp), w = { bl: 0, dg: 0, blPart: 0, dgPart: 0 }, T = { bl: 0, dg: 0, blPart: 0, dgPart: 0, blAt: null, dgAt: null };
       for (let a = 0; a < n; a++) for (let k = 0; k < M; k++) {
         const b = a * M + k, t = inp[b * 12 + 8]; qa.js(L, a * 8, t, o);
-        apart(qa, L[a * 8 + 6], G, b * 14, o, 0, w);
+        apart(qa, sizeOf(L, a * 8), G, b * 14, o, 0, w);
         if (w.bl > T.bl) { T.bl = w.bl; T.blPart = w.blPart; T.blAt = [a, t]; }
         if (w.dg > T.dg) { T.dg = w.dg; T.dgPart = w.dgPart; T.dgAt = [a, t]; }
       }

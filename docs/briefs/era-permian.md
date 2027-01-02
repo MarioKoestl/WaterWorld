@@ -93,14 +93,14 @@ Sizes in metres, one unit is one metre. The reef life is small: this world asks 
 | Id | What | Size | Shape | Movement | Where and how many |
 |---|---|---|---|---|---|
 | `helicoprion` | Helicoprion | 7 | a large, shark-like fish with a blunt head. In the middle of its lower jaw stands a spiral of teeth, of which the top third shows as an upright saw. No teeth in the upper jaw | cruises along the slope on wide paths; the jaw closes slowly | 2 |
-| `sponge` | reef sponges | 0.1 to 0.5 | stony sponges like strings of beads, cups and fingers, in pale colours, with crusts between them | none | thousands, they are the reef rim |
-| `coneshell` | cone-shaped lamp shells | 0.03 to 0.06 | a small stone cone fixed by its tip, with a flat lid, crowded like a honeycomb of cups | lids slightly open | thousands, in clusters on the rim |
-| `productid` | spiny lamp shells | 0.03 to 0.08 | a deep bowl-shaped shell with a flatter lid, long thin spines pointing down and outwards | none | hundreds, on mud and sand |
-| `fusulinid` | fusulinids | 0.005 to 0.01 | grains like rice or small spindles, forming the sand | none | sand patches on the flat |
-| `bryozoan` | lace moss animals | fans 0.05 to 0.15 | upright fans and funnels of fine stony mesh | none | hundreds |
-| `crinoid` | sea lilies | 0.3 to 0.8 high | a stalk with a crown of feathery arms | sway | meadows on the upper slope |
-| `ammonoid` | ammonoids | shell 0.03 to 0.1 across | a coiled shell, smooth or finely ribbed, head and arms in its opening; the zigzag lines only on worn dead shells | swim in short jerks | 4 groups of about 30 |
-| `cooperoceras` | the spiny nautilus Cooperoceras | shell about 0.12 across | a loosely coiled shell with two rows of long curved spines | swims slowly, alone | about 15 |
+| `sponge` | reef sponges | 0.05 to 0.5 | stony sponges like strings of beads, tubes, plates and fingers, a few balls on the sand, in pale colours, with crusts between them | none | thousands, they are the reef rim |
+| `coneshell` | cone-shaped lamp shells | 0.02 to 0.05 | a small stone cup on stony roots, a thin lid sunk in it behind a fence of spines or a grille, crowded like a honeycomb of cups | each lid open at an angle of its own; now and then one snaps shut and opens again slowly | thousands, in clusters on the rim |
+| `productid` | spiny lamp shells | 0.01 to 0.08 | a deep bowl-shaped shell with a lid sunk in it like a dish, lying in the floor up to its rim; long thin spines go out and down into the mud | none | thousands: in beds on the mud and at the foot of the mounds; on the sand of the flat single halves |
+| `fusulinid` | fusulinids | 0.006 to 0.011 | grains like rice or small spindles, forming the sand | none | sand patches on the flat |
+| `bryozoan` | lace moss animals | 0.03 to 0.2 | frills, funnels and fans of fine stony lace, lattices of flat straps, feathers, lumps and crusts, honeycombs | none | the first builders of the reef: on all stone the sponges leave bare |
+| `crinoid` | sea lilies | 0.15 to 0.4 high | a stalk with a crown of ten feathery arms; a rare one with forty and a ring of spines | sway | meadows on gravel, on the slope and round the mounds, never on fine mud |
+| `ammonoid` | ammonoids | shell 0.01 to 0.13 across | three kinds: a thick smooth wheel, a thin disc with two keels, a small ball with fine threads; head and arms in the opening; the zigzag lines only on worn dead shells | swim in short jerks, shell first | 40 groups, 1,540 in all |
+| `cooperoceras` | the spiny nautilus Cooperoceras | shell about 0.12 across | an open coil whose turns only touch, a hole in its middle, two rows of hollow spines that curve backward, the last ones worn | swims slowly, alone, close over the floor | 120 |
 | `trilobite` | one of the last trilobites | about 0.03 | a small oval shield in three parts | walks on the reef rock | about 40, hard to find on purpose |
 | `reef` | the reef | no `size` | the rim and the slope | | a backdrop |
 | `sea` | the open sea | no `size` | the dark water over the basin | | a backdrop, named when the player looks out into the basin |
@@ -156,13 +156,13 @@ them.
   sea lilies are all listed for the Glass Mountains. Which kinds, their shapes and sizes: not verified here. Take
   them from the plates above (lamp shells) and from a museum page with a scale (the others) before modelling.
 - **`ammonoid`.** The zigzag lines are where the inner walls meet the shell from inside. A living animal does not
-  show them: its shell is smooth or finely ribbed. Only worn, empty shells on the floor show the lines (L10). Which
-  kinds lived here: not verified.
-- **`cooperoceras`.** Cooperoceras texanum. A loosely coiled shell whose turns do not cover each other, flat on the
+  show them: its shell is smooth or finely ribbed. Only worn, empty shells on the floor show the lines (L10), and not on the
+  last part of the shell, where the animal lived. Kinds of this place: Perrinites, Eumedlicottia, Agathiceras.
+- **`cooperoceras`.** Cooperoceras texanum. An open coil whose turns touch but do not cover each other (not "loosely coiled"), flat on the
   sides and on the outer edge, with wavy ribs when grown. Along each outer corner a row of long, hollow spines, far
   apart, curving backward. The spines are longest in mid-life and worn on the last third of the shell: it lived
-  close to the floor. Its size is uncertain: one page gives about 10 cm, a museum model is called life-sized at
-  30 cm. Keep 0.12 until the first description (Miller 1945) is read.
+  close to the floor. Its size: 116 mm, measured on the best picture of a fossil, so 0.12 holds. One page gives about 10 cm,
+  a museum model is called life-sized at 30 cm. The first description (Miller 1945) could not be opened.
 - **`helicoprion`.** Only the tooth spiral and pieces of jaw and skull are known; nothing of the body. The jaw is
   sourced: one spiral of more than 130 teeth that fills the whole lower jaw, no teeth above. The body is an estimate
   after its relatives: a plain large shark shape. Say so on no card. Dark small eyes, matte skin, the mouth a dark
@@ -184,44 +184,44 @@ const ZOO = {
     text: 'A spiral of teeth like the blade of a circular saw. For a hundred years nobody knew where on the animal it belonged: on the snout, the back, the tail? Scans of a fossil with jaw cartilage settled it in 2013. The spiral fills the lower jaw. New teeth grow in at the back, and old ones are never shed.',
   },
   sponge: {
-    name: 'Reef sponges', sub: 'the builders of this reef', size: 0.5,
-    facts: [['Size', '10 to 50 cm'], ['Skeleton', 'lime, in chambers like beads'], ['Helped by', 'crusts of algae and microbes']],
-    text: 'This reef is not built by corals. Its frame is made of sponges with a skeleton of lime, shaped like strings of beads, cups and fingers, and of crusts that glue everything together. Reefs like this ring the inland sea for millions of years. One of them is a mountain range today, the Guadalupe Mountains.',
+    name: 'Reef sponges', sub: 'builders of this reef, with the moss animals', size: 0.5,
+    facts: [['Size', '5 to 50 cm'], ['Skeleton', 'mostly lime, in chambers'], ['Held together by', 'layers of algae']],
+    text: 'This reef is not built by corals. Its frame is made of moss animals, fine as lace, and of sponges shaped like strings of beads, plates and tubes. Layers of algae bind it all together. Most of the sponges have a skeleton of lime. Reefs grow around this inland sea for millions of years. Part of a later one is a mountain range today, the Guadalupe Mountains.',
   },
   coneshell: {
-    name: 'Cone shells', sub: 'lamp shells that grow like corals', size: 0.06,
-    facts: [['Height', '3 to 6 cm'], ['Lower shell', 'a cone, cemented to the reef'], ['Upper shell', 'a lid']],
-    text: 'They look like small corals and are lamp shells. The lower half of the shell has grown into a cone that is fixed to the reef, and the upper half sits on it like a lid. Crowded together they build whole patches of reef. They exist only in the Permian and vanish at its end.',
+    name: 'Cone shells', sub: 'lamp shells that grow like corals', size: 0.05,
+    facts: [['Height', '2 to 5 cm'], ['Lower shell', 'a cone on stony roots'], ['Upper shell', 'a lid inside the cup']],
+    text: 'They look like small corals and are lamp shells. The lower half of the shell is a cone, tied to the reef by stony roots. The upper half is a thin lid, sunk in the cup behind a fence of spines. Crowded together they build whole patches of reef. None survives the end of the Permian.',
   },
   productid: {
-    name: 'Spiny lamp shells', sub: 'productids · on stilts in the mud', size: 0.08,
-    facts: [['Width', '3 to 8 cm'], ['Spines', 'long, thin and hollow'], ['Lamp shells in the Permian', 'richer than ever']],
-    text: 'A lamp shell that rests on the soft floor like a bowl. Long, hollow spines keep it from sinking, as snowshoes would. Lamp shells are at their richest in this era, and the rocks of this reef have given up hundreds of kinds. At the end of the Permian almost all of them disappear.',
+    name: 'Spiny lamp shells', sub: 'productids · sunk in mud and sand', size: 0.08,
+    facts: [['Width', '1 to 8 cm'], ['Spines', 'hollow, up to 7 cm long'], ['In the Permian', 'richer than ever']],
+    text: 'A lamp shell that lies in the soft floor like a bowl, partly sunk in it. Long, hollow spines hold it there and keep it from sinking deeper, as snowshoes would. Spiny lamp shells are at their richest in this era, and the rocks of this reef have given up hundreds of kinds of lamp shells. At the end of the Permian almost all of them disappear.',
   },
   fusulinid: {
-    name: 'Fusulinids', sub: 'single cells the size of a rice grain', size: 0.01,
-    facts: [['Length', '5 to 10 mm'], ['Each one', 'a single cell in a shell'], ['Their shells', 'build whole beds of limestone']],
-    text: 'The pale grains on the floor are not sand. Each is the shell of one single cell, coiled like a tiny roll of paper and as large as a grain of rice: a giant among single cells. They lived in such numbers that their shells built thick beds of rock. None survives the end of the Permian.',
+    name: 'Fusulinids', sub: 'single cells the size of a rice grain', size: 0.011,
+    facts: [['Length', '6 to 11 mm'], ['Each one', 'a single cell in a shell'], ['Their shells', 'build whole beds of limestone']],
+    text: 'The pale grains on the floor are not stone. Each is the shell of one single cell, coiled like a roll of paper and as large as a grain of rice: a giant among single cells. They lived in such numbers that their shells built whole beds of rock. None survives the end of the Permian.',
   },
   bryozoan: {
-    name: 'Lace moss animals', sub: 'colonies like fans of lace', size: 0.15,
-    facts: [['Fan', '5 to 15 cm'], ['Each animal', 'smaller than a millimetre'], ['Food', 'sieved from the water']],
-    text: 'A fan of stony lace, finer than any net. In each rib lived a row of tiny animals with crowns of tentacles. Together they drew water through the holes of the mesh and sieved their food out of it. Fans like this stand all over the reef, turned across the current.',
+    name: 'Lace moss animals', sub: 'colonies like stony lace, builders of the reef', size: 0.2,
+    facts: [['Colony', '3 to 20 cm'], ['Each animal', 'smaller than a millimetre'], ['Food', 'sieved from the water']],
+    text: 'Stony lace, with holes finer than a millimetre. Each rib held two or more rows of tiny animals with crowns of tentacles. Together they drew water through the mesh and sieved out their food. Others grew as ribbons, feathers and lumps. Grown together, they built much of this reef.',
   },
   crinoid: {
-    name: 'Sea lilies', sub: 'the last great gardens', size: 0.8,
-    facts: [['Height', '30 to 80 cm'], ['In the seas for', '200 million years by now'], ['At the end of the Permian', 'nearly all die out']],
-    text: 'Sea lilies have filled the seas for 200 million years, and this is one of their last great gardens. At the end of the Permian nearly all of them die out. The sea lilies of every later sea, and the feather stars of today, descend from the few that came through.',
+    name: 'Sea lilies', sub: 'gardens on their own gravel', size: 0.4,
+    facts: [['Height', 'about 15 to 40 cm'], ['In the seas for', '200 million years by now'], ['At the end of the Permian', 'nearly all die out']],
+    text: 'Sea lilies have filled the seas for 200 million years. They are animals. Here they stand beside the reef, on gravel made of the stems of their dead. At the end of the Permian nearly all of them die out. The sea lilies of every later sea, and the feather stars of today, descend from the few that came through.',
   },
   ammonoid: {
-    name: 'Ammonoid', sub: 'a relative of the squid in a coiled shell', size: 0.1,
-    facts: [['Shell', '3 to 10 cm across'], ['Pattern', 'where inner walls meet the shell'], ['Used for', 'telling the age of rocks']],
-    text: 'The zigzag lines on the shell mark where the walls between its chambers meet the outside. From era to era the pattern grows more folded, and geologists read the age of a rock from it. The great dying at the end of the Permian leaves only a few of their lines alive.',
+    name: 'Ammonoids', sub: 'relatives of squid, in a coiled shell', size: 0.13,
+    facts: [['Shell', '1 to 13 cm across'], ['Zigzag lines', 'only on worn, empty shells'], ['Used for', 'telling the age of rocks']],
+    text: 'The animal lives in the last part of its coiled shell. The chambers behind it hold gas and carry it. It squirts water from a tube and swims shell first, in short jerks. Worn, empty shells show zigzag lines: there the inner walls meet the shell. Nobody has ever found its arms, so ten is a guess.',
   },
   cooperoceras: {
     name: 'Spiny nautilus', sub: 'Cooperoceras texanum · a nautilus with horns', size: 0.12,
-    facts: [['Shell', 'about 12 cm across'], ['Spines', 'two rows, long and curved'], ['Found', 'in the Glass Mountains of Texas']],
-    text: 'A relative of the nautilus whose loosely coiled shell carries two rows of long, curved spines. Nobody knows what they were for. Perhaps they made it hard to swallow. The fossil shells of this reef have turned to quartz, so acid can free them from the limestone with every spine intact.',
+    facts: [['Shell', 'about 12 cm across'], ['Spines', 'two rows, hollow, about 5 cm long'], ['Found', 'in the Glass Mountains of Texas']],
+    text: 'A relative of the nautilus. Long, hollow spines stand out to both sides of its shell and curve backward. Nobody knows what they were for; perhaps they kept enemies away. On grown shells the last spines are worn down. They probably scraped along the sea floor, so this animal swam very close to it.',
   },
   trilobite: {
     name: 'One of the last trilobites', sub: 'the end of a long line', size: 0.03,
@@ -294,13 +294,22 @@ Quotations are word for word from the page named. Everything else in this brief 
 
 **Not checked yet** (from Claude's knowledge; check before the text ships, and put the source next to the entry):
 
-- **Place.** The moment "about 280 million years ago"; sponges, not corals, as the builders of this rim; the depth
-  of the basin, the desert, the salt.
+- **Place.** The moment "about 280 million years ago". (Checked 2027-01-01, `docs/research/permian/reef.md`: the inland sea, the desert,
+  the salt; the depth is printed for a later time only, 300 to 730 m. The builders of this rim: no corals, but the sources name moss animals first,
+  then sponges and algae. The card `sponge` says so since step 3 of `permian-plan.md`.)
 - `helicoprion`: that the Texas find is from the Glass Mountains region; the body.
-- `sponge`, `coneshell` (richthofenids), `productid`: shapes, sizes, the spines as snowshoes.
-- `fusulinid`: single cells, sizes, rock-building, extinction at the end of the Permian.
-- `bryozoan`, `crinoid`, `ammonoid`: all facts.
-- `cooperoceras`: its size.
+- `sponge`, `coneshell`: checked 2027-01-01 (`docs/research/permian/sponge.md`, `coneshell.md`): five sponges (Girtyocoelia, Heliospongia,
+  Guadalupia, Stylopegma, Defordia) and two cone shells (Hercosia, Hercosestria); their rows and cards are corrected above.
+- `productid`: checked 2027-01-01 (`docs/research/permian/productid.md`): three kinds (Peniculauris, Echinauris, Yakovlevia), sunk in the floor and not
+  on stilts; the spines as snowshoes are right. Its row and card are corrected above.
+- `fusulinid`: checked 2027-01-01 (`docs/research/permian/fusulinid.md`); the sizes and two sentences of its card are corrected above.
+- `bryozoan`, `crinoid`: checked 2027-01-01 (`docs/research/permian/bryozoan.md`, `crinoid.md`): more forms than fans, and no source for a side they
+  turned to the current; sea lilies of 15 to 40 cm on gravel, and not the last great gardens. Their rows and cards are corrected above.
+- `ammonoid`: checked 2027-01-01 (`docs/research/permian/ammonoid.md`): three kinds of this place, up to 13 cm; that the pattern "grows more folded
+  from era to era" and how many lines came through the great dying was not checked, so the card no longer says it.
+- `cooperoceras`: checked 2027-01-01 (`docs/research/permian/cooperoceras.md`): 116 mm measured on the best picture; its turns touch, and its spines
+  were not all whole. Miller 1945, which named it, could not be opened. Its row and card are corrected above. No colour of it is known: the bands it had in step 5
+  had no source and are out; its head follows measures of the living nautilus (step 5b).
 - `trilobite`: which kinds lived here.
 
 ## Zoo reach to start with

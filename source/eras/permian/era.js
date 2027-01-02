@@ -67,6 +67,8 @@ const ERA = {
   sun: [0.46, 0.8, 0.36], expo: 0.76, rays: 0.6,
   // the shadow map covers this sea and what one sees beyond its edge: 4 cm to a point of it, so that the shadows are hard
   shadow: 80,
+  // the ground is drawn twice, its depth first: the wall stands in front of much other rock, and the shader of the stone is dear
+  groundDepth: 1,
   // how high and how deep the player can swim, and how far: the sea above (the engine takes four numbers as a box
   // with round corners)
   top: -0.5, bottom: -38, edge: SEA,
@@ -88,10 +90,13 @@ const ERA = {
   tick() {
     let d = (-F[CY] - 8) / 26; d = d < 0 ? 0 : d > 1 ? 1 : d;
     UB[U_ZONE] = 0;
+    fuTick();
     UB[U_EXPO] = ERA.expo * (1 + 0.45 * d);
   },
   // For tools/floor.mjs: the floor of the formula against the floor that is drawn. fn: the function of the shaders, twin: the
   // same in JavaScript, box: where to look (x and z from, x and z to): the sea and a little beyond it, where: the
   // sand of the flat. keep: how far the two may be apart there, in metres
+  // the picture of the heap of shells, seen from above (fusulinid.js)
+  skin: { size: 2048, data: () => { const p = FU_PIC; FU_PIC = null; return p; } },
   qaFloor: { fn: 'pmFloor', twin: (x, z) => pmFloor(x, z), box: [-32, -37, 32, 37], keep: 0.005, where: (x, z) => pmOut(x, z) < -5 && pmRock(x, z) < 0.05 },
 };

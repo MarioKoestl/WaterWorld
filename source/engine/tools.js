@@ -36,8 +36,12 @@
 //   glass    1: it is see-through. It is drawn after everything solid and laid over it, far ones first: for that
 //            the first three floats of its instances have to say about where each one is
 //   shadow   1: it is in the shadow map, for a thing with shaders of its own that stands still (a tree). The map is
-//            drawn once, before the first picture, with its vertex shader and the scene time 0
-//   makeWorld sets its instances: k.data, a Float32Array with eight floats each
+//            drawn once, before the first picture, with its vertex shader (or with vsh, if it names one) and the scene time 0
+//   cells    for one that stands still, of which there are thousands: as above, its instances are sorted by cells and only
+//            those of the cells in the picture are drawn. lod, lodFrom and far then go by the distance of a cell
+//   from     with cells and without lod: it is drawn only from this distance on. For a third, still simpler mesh, a kind of
+//            its own that is given the same list
+//   makeWorld sets its instances: k.data, a Float32Array with eight floats each; or, with cells, adds them to k.at (one list)
 const KINDS = [];
 const kind = (k) => { KINDS.push(k); return k; };
 // where in the frame's uniform buffer the era's tick() writes: the share of its second water at the camera, the exposure
@@ -85,7 +89,7 @@ function makeTools(D, T, flyPts, views) {
   const leaf = (L, x, y, z, len, yaw, tilt, wid, hA, type, s1, s2, bend) => { L[cellOf(x, z)].push(x, y, z, len, yaw, tilt, wid, hA, type, s1, s2, bend); };
   const glint = (...a) => { glints.push(...a); };
   // every solid kind of the era gets its store: one list, or one list per culling cell
-  for (const k of KINDS) if (k.solid) k.at = k.cells ? Array.from({ length: nCells * k.cells * k.cells }, () => []) : [];
+  for (const k of KINDS) if (!k.solid && k.cells) k.at = []; else if (k.solid) k.at = k.cells ? Array.from({ length: nCells * k.cells * k.cells }, () => []) : [];
   // Zoo places (zoo.js): where the exhibits are that stay where they are. place() takes the id of the ZOO entry, the
   // two ends of a line, the reach around it and the radius of the thing itself. It calls no rnd(). A long line is cut
   // into pieces short enough for each to be found from the culling cell of its middle and that cell's eight neighbours
@@ -151,35 +155,50 @@ function makeTools(D, T, flyPts, views) {
   };
   // The triangles of the drawn terrain by the squares of the density grid (0.75 m of the plan) that they reach into,
   // so that a ray asks the few it can meet: rayAt: where the list of a square begins in rayTri. Made for the first
-  // ray, and again for the first one after an era has put a mesh of its own in the place of the terrain
-  let rayIb = null, rayAt, rayTri;
-  const binX = (x) => clamp(floor((x - OX) / VS), 0, NX - 1), binZ = (z) => clamp(floor((z - OZ) / VS), 0, NZ - 1);
+  // ray, and again for the first one after an era has put a mesh of its own in the place of the terrain. Such a mesh can have thousands of
+  // triangles in a square: with T.rays = 3 a square is cut into 3 by 3 of them. rayLo, rayHi: from where to where each one of the list reaches in height, side by
+  // side with it: most of them lie above or below a ray, and are passed over without a look at their corners
+  let rayIb = null, rayAt, rayTri, rayLo, rayHi, RS = VS, RX = NX, RZ = NZ;
+  const binX = (x) => clamp(floor((x - OX) / RS), 0, RX - 1), binZ = (z) => clamp(floor((z - OZ) / RS), 0, RZ - 1);
   const rayBins = () => {
-    const { wp, ib } = T, n = ib.length / 3, box = new Uint16Array(n * 4), at = new Uint32Array(NX * NZ + 1);
+    const r = T.rays || 1; RS = VS / r; RX = NX * r; RZ = NZ * r;
+    const { wp, ib } = T, n = ib.length / 3, box = new Uint16Array(n * 4), at = new Uint32Array(RX * RZ + 1);
     for (let t = 0; t < n; t++) {
       const a = ib[t * 3] * 3, b = ib[t * 3 + 1] * 3, c = ib[t * 3 + 2] * 3, o = t * 4;
       // (a hair wider than it is: a ray that runs along an edge between two squares must not fall between them)
       const i0 = box[o] = binX(min(wp[a], wp[b], wp[c]) - 1e-6), i1 = box[o + 1] = binX(max(wp[a], wp[b], wp[c]) + 1e-6);
       const j0 = box[o + 2] = binZ(min(wp[a + 2], wp[b + 2], wp[c + 2]) - 1e-6), j1 = box[o + 3] = binZ(max(wp[a + 2], wp[b + 2], wp[c + 2]) + 1e-6);
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) at[i + NX * j + 1]++;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) at[i + RX * j + 1]++;
     }
-    for (let k = 0; k < NX * NZ; k++) at[k + 1] += at[k];
-    const list = new Uint32Array(at[NX * NZ]), fill = at.slice();
-    for (let t = 0; t < n; t++) for (let o = t * 4, j = box[o + 2]; j <= box[o + 3]; j++) for (let i = box[o]; i <= box[o + 1]; i++) list[fill[i + NX * j]++] = t * 3;
-    rayIb = ib; rayAt = at; rayTri = list;
+    for (let k = 0; k < RX * RZ; k++) at[k + 1] += at[k];
+    const list = new Uint32Array(at[RX * RZ]), lo = new Float32Array(list.length), hi = new Float32Array(list.length), fill = at.slice();
+    for (let t = 0; t < n; t++) {
+      const ya = wp[ib[t * 3] * 3 + 1], yb = wp[ib[t * 3 + 1] * 3 + 1], yc = wp[ib[t * 3 + 2] * 3 + 1], l = min(ya, yb, yc), h = max(ya, yb, yc);
+      for (let o = t * 4, j = box[o + 2]; j <= box[o + 3]; j++) for (let i = box[o]; i <= box[o + 1]; i++) { const k = fill[i + RX * j]++; list[k] = t * 3; lo[k] = l; hi[k] = h; }
+    }
+    rayIb = ib; rayAt = at; rayTri = list; rayLo = lo; rayHi = hi;
   };
   // How far a ray from x, y, z along the unit vector d goes before it meets the terrain as it is drawn (its
   // triangles), up to len; -1 if it meets none. On rough rock the drawn surface and the one in the density field (Dw,
-  // snap, gyExact) can be centimetres apart: for something small that has to sit on the rock the player sees
+  // snap, gyExact) can be centimetres apart: for something small that has to sit on the rock the player sees.
+  // hitDrawn.tri: where in T.ib the triangle begins that the last ray met
   const hitDrawn = (x, y, z, dx, dy, dz, len) => {
     if (rayIb !== T.ib) rayBins();
     const { wp, ib } = T, ex = x + dx * len, ez = z + dz * len;
     const i0 = binX(min(x, ex)), i1 = binX(max(x, ex)), j0 = binZ(min(z, ez)), j1 = binZ(max(z, ez));
-    let best = len + 1;
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      for (let n = rayAt[i + NX * j]; n < rayAt[i + NX * j + 1]; n++) {
-        // (Moeller-Trumbore)
+    let best = len + 1; const h = hypot(dx, dz), flat = h > 1e-4, sx = dx < 0 ? -1 : 1, sz = dz < 0 ? -1 : 1;
+    // (the near squares first)
+    for (let j = sz > 0 ? j0 : j1; j >= j0 && j <= j1; j += sz) for (let i = sx > 0 ? i0 : i1; i >= i0 && i <= i1; i += sx) {
+      const cx = OX + (i + 0.5) * RS - x, cz = OZ + (j + 0.5) * RS - z;
+      // (a square that the ray goes past: further from its line, seen from above, than half a diagonal)
+      if (abs(cx * dz - cz * dx) > 0.72 * RS * h + 1e-5) continue;
+      // (the piece of the ray that is over this square: nothing to ask where it begins behind what was met already, and no triangle that lies above or below it)
+      let t0 = 0, t1 = len; if (flat) { const m = (cx * dx + cz * dz) / (h * h), r = 0.72 * RS / h; t0 = max(0, m - r); t1 = min(len, m + r); if (t0 > best || t1 < 0 || t0 > len) continue; }
+      const y0 = y + dy * t0, y1 = y + dy * t1, ylo = min(y0, y1) - 1e-5, yhi = max(y0, y1) + 1e-5;
+      for (let n = rayAt[i + RX * j], to = rayAt[i + RX * j + 1]; n < to; n++) {
+        if (rayHi[n] < ylo || rayLo[n] > yhi) continue;
         const q = rayTri[n], a = ib[q] * 3, b = ib[q + 1] * 3, e = ib[q + 2] * 3;
+        // (Moeller-Trumbore)
         const e1x = wp[b] - wp[a], e1y = wp[b + 1] - wp[a + 1], e1z = wp[b + 2] - wp[a + 2], e2x = wp[e] - wp[a], e2y = wp[e + 1] - wp[a + 1], e2z = wp[e + 2] - wp[a + 2];
         const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
         if (det > -1e-12 && det < 1e-12) continue;
@@ -188,7 +207,7 @@ function makeTools(D, T, flyPts, views) {
         const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, v = (dx * qx + dy * qy + dz * qz) * inv;
         if (v < 0 || u + v > 1) continue;
         const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
-        if (t >= 0 && t < best) best = t;
+        if (t >= 0 && t < best) { best = t; hitDrawn.tri = q; }
       }
     }
     return best <= len ? best : -1;
@@ -199,7 +218,22 @@ function makeTools(D, T, flyPts, views) {
   // gm, the ground map: 512 x 512 times four bytes over the 384 m of the world. Its third byte is the share of the
   // era's second water (see zone() in shaders.js), the other three are for the era's materials. Empty unless the era
   // fills one and puts it here
-  const W = { D, T, flyPts, views, Dw, cellOf, big, small, leaf, glint, place, backdrop, piece, rel, bubbles, shade, floorsAt, grad, snap, pickV, tangent, nearFly, nearPose, gy, gyExact, hitDrawn, snow, gm: new Uint8Array(512 * 512 * 4) };
+  // What keeps the player out of the rock (CG in main.js) comes from the density, on its grid of 0.75 m. Where a finer ground that an era has put in
+  // the place of the engine's stands out of that, keepOut lifts it, just so far that none of the n points (x, y, z each) in wp does
+  const keepOut = (wp, n) => {
+    const E = [0, 0, 0, 0, 0, 0, 0, 0];
+    for (let v = 0; v < n * 3; v += 3) {
+      const x = (wp[v] - OX) / VS - CO, y = (wp[v + 1] - OY) / VS, z = (wp[v + 2] - OZ) / VS - CO, X = floor(x), Y = floor(y), Z = floor(z), u = x - X, t = y - Y, w = z - Z;
+      if (min(X, Y, Z) < 0 || max(X, Z) > CN * 4 - 2 || Y > NY - 2) continue;
+      let s = 0;
+      for (let a = 0; a < 8; a++) {
+        const i = X + (a & 1), j = Y + (a >> 1 & 1), k = Z + (a >> 2), b = CI[(i >> 2) + CN * ((j >> 2) + NY / 4 * (k >> 2))], o = E[a] = b > 1 ? b * 64 - 128 + (i & 3) + 4 * (j & 3) + 16 * (k & 3) : -1;
+        s += (o < 0 ? b * 254 - 127 : CG[o]) * (a & 1 ? u : 1 - u) * (a & 2 ? t : 1 - t) * (a & 4 ? w : 1 - w);
+      }
+      if (s < 0) for (const o of E) if (o >= 0) CG[o] = min(127, CG[o] + Math.ceil(-s));
+    }
+  };
+  const W = { D, T, flyPts, views, Dw, cellOf, big, small, leaf, glint, place, backdrop, piece, rel, bubbles, shade, floorsAt, grad, snap, pickV, tangent, nearFly, nearPose, gy, gyExact, hitDrawn, keepOut, snow, gm: new Uint8Array(512 * 512 * 4) };
   // after makeWorld: everything packed the way the graphics card gets it
   W.finish = () => {
     // --- pack leaves (36 bytes: 8 floats + 4 unorm8), sorted by culling cell
@@ -245,6 +279,15 @@ function makeTools(D, T, flyPts, views) {
       for (let c = 0; c < nCells; c++) { const a = L[c]; for (let i = 0; i < a.length; i += 12) { for (let j = 0; j < 12; j++) data[k++] = a[i + j]; lo[c] = min(lo[c], a[i + 1] - 3); hi[c] = max(hi[c], a[i + 1] + 3); } }
       return { data, n, start, lo, hi };
     };
+    // (the same for a kind with shaders of its own, from its one list of eight floats each)
+    const pack8 = (L, m) => {
+      const nc = nCells * m * m, n = L.length / 8, start = new Uint32Array(nc + 1), lo = new Float32Array(nc).fill(1e9), hi = new Float32Array(nc).fill(-1e9), at = new Uint32Array(n), data = new Float32Array(n * 8);
+      for (let i = 0; i < n; i++) { const c = at[i] = cellOf(L[i * 8], L[i * 8 + 2], m), y = L[i * 8 + 1]; start[c + 1]++; lo[c] = min(lo[c], y - 1); hi[c] = max(hi[c], y + 1); }
+      for (let c = 0; c < nc; c++) start[c + 1] += start[c];
+      const fill = start.slice(); for (let i = 0; i < n; i++) { const o = fill[at[i]]++ * 8; for (let j = 0; j < 8; j++) data[o + j] = L[i * 8 + j]; }
+      return { data, n, start, lo, hi };
+    };
+    for (const k of KINDS) if (!k.solid && k.cells) { Object.assign(k, pack8(k.at, k.cells)); k.at = 0; }
     for (const k of KINDS) if (k.solid) { if (k.cells) Object.assign(k, packC(k.at)); else { k.data = new Float32Array(k.at); k.n = k.at.length / 12; } k.at = 0; }
     // zoo places sorted by culling cell, ZN floats each (zoo.js). ext: how far outside its cell a place of that cell
     // can still be within reach, so a search can leave out the cells that are too far away

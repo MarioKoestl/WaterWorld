@@ -79,6 +79,10 @@ const WT = new Float32Array(4), uboW = device.createBuffer({ size: 16, usage: BU
 // constant (the compiler works on it once for every shader): ERA.table, a Float32Array, four numbers to a point, 4,096
 // points at the most. A shader that reads it declares it itself, at binding 9: @group(0) @binding(9) var<uniform>
 const table = ERA.table && buf(ERA.table, BU.UNIFORM);
+// And it may have one picture of its own, for a pattern that is drawn by its makeWorld and too fine for a formula: ERA.skin, { size, data }: size points
+// to a side (a power of two), and a function that returns its bytes, four to a point, once the world is built. It repeats, and the finer mips are made
+// here. A shader that reads it declares it itself, at binding 10: @group(0) @binding(10) var ...: texture_2d<f32>
+const skinN = ERA.skin && Math.log2(ERA.skin.size) + 1, tSkin = ERA.skin && tex(ERA.skin.size, ERA.skin.size, 'rgba8unorm', TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING | TU.COPY_DST, { mips: skinN });
 const VF = SS.VERTEX | SS.FRAGMENT;
 const bgl0 = device.createBindGroupLayout({ entries: [
   { binding: 0, visibility: VF, buffer: {} },
@@ -86,12 +90,12 @@ const bgl0 = device.createBindGroupLayout({ entries: [
   { binding: 4, visibility: VF, texture: { sampleType: 'depth' } },
   { binding: 5, visibility: VF, texture: {} }, { binding: 6, visibility: VF, texture: {} },
   { binding: 7, visibility: VF, texture: { viewDimension: '3d' } }, { binding: 8, visibility: VF, texture: {} },
-  ...(table ? [{ binding: 9, visibility: VF, buffer: {} }] : [])] });
+  ...(table ? [{ binding: 9, visibility: VF, buffer: {} }] : []), ...(tSkin ? [{ binding: 10, visibility: VF, texture: {} }] : [])] });
 const mkBG0 = (u, sh) => device.createBindGroup({ layout: bgl0, entries: [
   { binding: 0, resource: { buffer: u } }, { binding: 1, resource: sRep }, { binding: 2, resource: sClamp }, { binding: 3, resource: sCmp },
   { binding: 4, resource: sh.createView() }, { binding: 5, resource: tWater.createView() }, { binding: 6, resource: tDetail.createView() },
   { binding: 7, resource: tVol.createView() }, { binding: 8, resource: tMap.createView() },
-  ...(table ? [{ binding: 9, resource: { buffer: table } }] : [])] });
+  ...(table ? [{ binding: 9, resource: { buffer: table } }] : []), ...(tSkin ? [{ binding: 10, resource: tSkin.createView() }] : [])] });
 const bg0 = mkBG0(ubo, tShadow), bg0s = mkBG0(uboS, tDummy);
 const pl0 = device.createPipelineLayout({ bindGroupLayouts: [bgl0] });
 
@@ -116,9 +120,9 @@ const ibSnow = { arrayStride: 16, stepMode: 'instance', attributes: [A(0, 0, 'fl
 // (these three give promises: see PIPES below)
 const scenePipe = (m, vsE, fsE, buffers, o = {}) => device.createRenderPipelineAsync({ layout: pl0,
   vertex: { module: m, entryPoint: vsE, buffers, constants: o.constants },
-  fragment: { module: m, entryPoint: fsE, targets: [{ format: HDR, blend: o.blend }] },
+  fragment: { module: m, entryPoint: fsE, targets: [{ format: HDR, blend: o.blend, writeMask: o.mask }] },
   primitive: { topology: o.strip ? 'triangle-strip' : 'triangle-list', cullMode: o.cull || 'none' },
-  depthStencil: { format: DEPTH, depthWriteEnabled: !o.blend, depthCompare: 'greater' }, multisample: { count: AA } });
+  depthStencil: { format: DEPTH, depthWriteEnabled: !o.blend, depthCompare: o.same ? 'greater-equal' : 'greater' }, multisample: { count: AA } });
 const shadowPipe = (m, vsE, buffers, o = {}) => device.createRenderPipelineAsync({ layout: pl0,
   vertex: { module: m, entryPoint: vsE, buffers, constants: o.constants },
   primitive: { topology: o.strip ? 'triangle-strip' : 'triangle-list', cullMode: o.cull || 'none' },
@@ -134,7 +138,7 @@ const ADD = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor:
 // side in the meantime. One after the other they took it 7 s on a first visit (it keeps them for the next one),
 // and everything the graphics card was given after them had to wait
 const PIPES = Promise.all([
-  scenePipe(mSolid, 'vs', 'fs', [vbSolid, ibSolid], { cull: 'back' }),
+  scenePipe(mSolid, 'vs', 'fs', [vbSolid, ibSolid], { cull: 'back', same: ERA.groundDepth }),
   scenePipe(mSolid, 'vs', 'fs', [vbSolid, ibSolid]),
   scenePipe(mLeaf, 'vs', 'fs', [ibLeaf], { strip: true, constants: { ROWS: 9 } }),
   scenePipe(mLeaf, 'vs', 'fs', [ibLeaf], { strip: true, constants: { ROWS: 5 } }),
@@ -146,12 +150,15 @@ const PIPES = Promise.all([
   scenePipe(mLeaf, 'vsGl', 'fsGl', [ibBub], { strip: true, blend: ADD, constants: { ROWS: 7 } }),
   shadowPipe(mSolid, 'vs', [vbSolid, ibSolid]), shadowPipe(mSolid, 'vs', [vbSolid, ibSolid], { cull: 'front' }),
   shadowPipe(mLeaf, 'vs', [ibLeaf], { strip: true, constants: { ROWS: 3 } }),
-  fullPipe(mod(W_WATER), HDR), fullPipe(mod(W_RBLUR), HDR), fullPipe(mod(W_RAYS), HDR), fullPipe(mod(W_POST), FMT)]);
+  fullPipe(mod(W_WATER), HDR), fullPipe(mod(W_RBLUR), HDR), fullPipe(mod(W_RAYS), HDR), fullPipe(mod(W_POST), FMT),
+  ERA.groundDepth ? scenePipe(mSolid, 'vs', 'fsNo', [vbSolid, ibSolid], { cull: 'back', mask: 0 }) : 0]);
 // what the era draws (KINDS in tools.js): solid things share one pipeline, each animal has its own shaders. A
-// see-through animal (glass) is laid over what is behind it and leaves the depth as it is: GLASS lists those
-const PIPEK = Promise.all(KINDS.map((k) => (k.solid ? 0 : scenePipe(mAnim, k.vs, k.fs, [vbSolid, ibAnim], k.glass ? { blend: OVER } : {}))));
+// see-through animal (glass) is laid over what is behind it and leaves the depth as it is: GLASS lists those.
+// (kinds with the same two shaders share one: each asked for by itself is compiled by itself on a first visit, and an era can have a hundred such kinds)
+const once = (m, key, f) => { if (!m.has(key)) m.set(key, f()); return m.get(key); }, PIPE1 = new Map(), PIPE2 = new Map();
+const PIPEK = Promise.all(KINDS.map((k) => (k.solid ? 0 : once(PIPE1, k.vs + ' ' + k.fs + (k.glass ? ' glass' : ''), () => scenePipe(mAnim, k.vs, k.fs, [vbSolid, ibAnim], k.glass ? { blend: OVER } : {})))));
 // (and for those of them that stand still and cast a shadow, the one that draws them into the shadow map)
-const PIPESH = Promise.all(KINDS.map((k) => (k.solid || !k.shadow ? 0 : shadowPipe(mAnim, k.vs, [vbSolid, ibAnim]))));
+const PIPESH = Promise.all(KINDS.map((k) => (k.solid || !k.shadow ? 0 : once(PIPE2, k.vsh || k.vs, () => shadowPipe(mAnim, k.vsh || k.vs, [vbSolid, ibAnim])))));
 const GLASS = KINDS.filter((k) => k.glass);
 
 const waterViews = [0, 1, 2, 3, 4].map((m) => tWater.createView({ baseMipLevel: m, mipLevelCount: 1 }));
@@ -283,11 +290,12 @@ for (const m of meshes) { m.v0 = nV; m.i0 = nI; nV += m.nv; nI += m.ib.length; }
 const allV = new Uint8Array(nV * 16), allI = new Uint32Array(nI);
 for (const m of meshes) { allV.set(new Uint8Array(m.vb), m.v0 * 16); allI.set(m.ib, m.i0); }
 const vbMesh = buf(allV, BU.VERTEX), ibMesh = buf(allI, BU.INDEX);
-const vbTerrain = buf(new Uint8Array(T.vb), BU.VERTEX), ibTerrain = buf(T.ib, BU.INDEX);
+const vbTerrain = buf(new Uint8Array(T.vb), BU.VERTEX), ibTerrain = T.far ? device.createBuffer({ size: T.ib.byteLength + T.far.ib.byteLength, usage: BU.INDEX | BU.COPY_DST }) : buf(T.ib, BU.INDEX);
+if (T.far) { Q.writeBuffer(ibTerrain, 0, T.ib); Q.writeBuffer(ibTerrain, T.ib.byteLength, T.far.ib); }
 // the one instance the terrain is drawn with: where it is, not turned
 const ibOne = buf(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0]), BU.VERTEX);
 // each kind has its instances in a buffer of its own (an animal: eight floats each, a solid thing: twelve)
-for (const k of KINDS) { if (!k.solid) k.n = k.data.length / 8; if (k.n) k.buf = buf(k.data, BU.VERTEX); }
+for (const k of KINDS) { if (!k.solid && !k.cells) k.n = k.data.length / 8; if (k.n) k.buf = buf(k.data, BU.VERTEX); }
 // A see-through kind is drawn far to near, so that what is nearer lies over what is further away: render() puts its
 // instances in that order in every frame. For that the first three floats of such an instance have to say (about)
 // where the animal is. ord: the order, kept from frame to frame. far: how far each one is. out: the instances in order
@@ -296,7 +304,7 @@ for (const k of GLASS) { k.ord = new Uint16Array(k.n); for (let i = 0; i < k.n; 
 // first three floats from the camera (or of the place its `where` gives), from lodFrom metres on the simpler mesh
 // is drawn. out: near ones at the
 // front of the buffer, far ones behind
-const ALOD = KINDS.filter((k) => !k.solid && !k.glass && k.lm);
+const ALOD = KINDS.filter((k) => !k.solid && !k.glass && !k.cells && k.lm);
 for (const k of ALOD) { k.out = new Float32Array(k.n * 8); k.nNear = k.n; k.nFar0 = k.n; }
 const ibBig = buf(new Uint8Array(Wd.big.buf), BU.VERTEX), ibBigF = buf(new Uint8Array(Wd.bigF.buf), BU.VERTEX), ibSmall = buf(new Uint8Array(Wd.small.buf), BU.VERTEX);
 const ibBubbles = buf(Wd.bubbles, BU.VERTEX), ibSnowB = buf(Wd.snow, BU.VERTEX);
@@ -306,7 +314,7 @@ Q.writeTexture({ texture: tVol }, Wd.volD, { bytesPerRow: NX, rowsPerImage: NY /
 Q.writeTexture({ texture: tMap }, Wd.gm, { bytesPerRow: 2048 }, [512, 512]);
 
 // ---------------------------------------------------------------- the pipelines are there (asked for in PIPES above)
-const [pTerrain, pSolid, pLeaf, pLeaf5, pLeafS, pLeafF, pSurf, pBack, pBub, pSnow, pGl, pSolidSh, pTerrSh, pLeafSh, pWater, pRB, pRays, pPost] = await PIPES;
+const [pTerrain, pSolid, pLeaf, pLeaf5, pLeafS, pLeafF, pSurf, pBack, pBub, pSnow, pGl, pSolidSh, pTerrSh, pLeafSh, pWater, pRB, pRays, pPost, pDepth] = await PIPES;
 (await PIPEK).forEach((p, i) => { KINDS[i].pipe = p || pSolid; });
 (await PIPESH).forEach((p, i) => { KINDS[i].sh = p; });
 const bgWater = device.createBindGroup({ layout: pWater.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: uboW } }] });
@@ -317,9 +325,10 @@ const bgWater = device.createBindGroup({ layout: pWater.getBindGroupLayout(0), e
   const e = device.createCommandEncoder();
   let r = e.beginRenderPass({ colorAttachments: [colorAtt(tDetail.createView({ baseMipLevel: 0, mipLevelCount: 1 }), true)] });
   r.setPipeline(p); r.draw(3); r.end();
-  for (let i = 1; i < 11; i++) {
-    r = e.beginRenderPass({ colorAttachments: [colorAtt(tDetail.createView({ baseMipLevel: i, mipLevelCount: 1 }), true)] });
-    r.setPipeline(pMip8); r.setBindGroup(0, blitBG(tDetail.createView({ baseMipLevel: i - 1, mipLevelCount: 1 }))); r.draw(3); r.end();
+  if (tSkin) Q.writeTexture({ texture: tSkin }, ERA.skin.data(), { bytesPerRow: ERA.skin.size * 4 }, [ERA.skin.size, ERA.skin.size]);
+  for (const [t, n] of [[tDetail, 11], [tSkin, skinN]]) for (let i = 1; t && i < n; i++) {
+    r = e.beginRenderPass({ colorAttachments: [colorAtt(t.createView({ baseMipLevel: i, mipLevelCount: 1 }), true)] });
+    r.setPipeline(pMip8); r.setBindGroup(0, blitBG(t.createView({ baseMipLevel: i - 1, mipLevelCount: 1 }))); r.draw(3); r.end();
   }
   r = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tShadow.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } });
   r.setBindGroup(0, bg0s);
@@ -338,6 +347,7 @@ const bgWater = device.createBindGroup({ layout: pWater.getBindGroupLayout(0), e
 for (const o of [Wd.big, Wd.bigF, Wd.small]) o.buf = o.data = 0;
 for (const k of KINDS) if (k.solid) k.data = 0;
 Wd.glints = Wd.volD = Wd.gm = T.vb = T.ib = T.wp = T.wn = 0;
+if (T.far) T.far.ib = 0;
 
 // ---------------------------------------------------------------- render targets (rebuilt on resize)
 // The scene is drawn at `pix` pixels and scaled up to the window. frame() tunes it and the draw distance scale `det`
@@ -436,10 +446,11 @@ function drawCells(r, start, lo, hi, mar, indexed, verts, minD, maxD) {
   }
 }
 // The same for a kind with finer cells (`cells` of kind() above 1, tools.js): n times finer each way than the culling
-// grid. Only the cells within maxD of the camera are looked at, and a cell with nothing in it does not end a run
+// grid. Only the cells within maxD of the camera are looked at, and a cell with nothing in it does not end a run.
+// mesh 1: the ground itself (drawGround), whose cells hold pairs of triangles
 function drawFine(r, k, mesh, minD, maxD) {
   const cx = F[CX], cy = F[CY], cz = F[CZ], fx = F[FX], fy = F[FY], fz = F[FZ], rx = F[RX], rz = F[RZ], ux = F[UX], uy = F[UY], uz = F[UZ];
-  const G = CELLS * k.cells, cw = CELLW / k.cells, start = k.start, lo = k.lo, hi = k.hi, mar = 1, tx = TANH * W / H, hw = cw * 0.5, ex = hw + mar, min2 = minD * minD * det * det, max2 = maxD * maxD * det * det, R = maxD * det;
+  const G = CELLS * k.cells, cw = CELLW / k.cells, start = k.start, lo = k.lo, hi = k.hi, tri = mesh === 1, ds = tri ? 1 : det, mar = tri ? 1.5 : 1, tx = TANH * W / H, hw = cw * 0.5, ex = hw + mar, min2 = minD * minD * ds * ds, max2 = maxD * maxD * ds * ds, R = maxD * ds;
   let x0 = floor((cx - R - OX) / cw) | 0, x1 = floor((cx + R - OX) / cw) | 0, z0 = floor((cz - R - OZ) / cw) | 0, z1 = floor((cz + R - OZ) / cw) | 0;
   x0 = x0 < 0 ? 0 : x0; z0 = z0 < 0 ? 0 : z0; x1 = x1 > G - 1 ? G - 1 : x1; z1 = z1 > G - 1 ? G - 1 : z1;
   for (let rw = z0; rw <= z1; rw++) {
@@ -453,14 +464,20 @@ function drawFine(r, k, mesh, minD, maxD) {
         const lim = px * fx + py * fy + pz * fz + ex * abs(fx) + ey * abs(fy) + ex * abs(fz);
         if (lim >= 0 && abs(px * rx + pz * rz) - ex * (abs(rx) + abs(rz)) <= lim * tx) v = abs(px * ux + py * uy + pz * uz) - ex * (abs(ux) + abs(uz)) - ey * abs(uy) <= lim * TANH;
       }
-      if (v) { if (run < 0) run = c; end = c + 1; } else if (run >= 0) { r.drawIndexed(mesh.ib.length, start[end] - start[run], mesh.i0, mesh.v0, start[run]); run = -1; }
+      if (v) { if (run < 0) run = c; end = c + 1; } else if (run >= 0) { if (tri) r.drawIndexed((start[end] - start[run]) * 6, 1, start[run] * 6, 0, 0); else r.drawIndexed(mesh.ib.length, start[end] - start[run], mesh.i0, mesh.v0, start[run]); run = -1; }
     }
-    if (run >= 0) r.drawIndexed(mesh.ib.length, start[end] - start[run], mesh.i0, mesh.v0, start[run]);
+    if (run >= 0) { if (tri) r.drawIndexed((start[end] - start[run]) * 6, 1, start[run] * 6, 0, 0); else r.drawIndexed(mesh.ib.length, start[end] - start[run], mesh.i0, mesh.v0, start[run]); }
   }
 }
-function drawGround(r) {
-  r.setPipeline(pTerrain); r.setVertexBuffer(0, vbTerrain); r.setVertexBuffer(1, ibOne); r.setIndexBuffer(ibTerrain, 'uint32');
-  drawCells(r, T.start, T.lo, T.hi, 1.5, 1, 0, 0, 240);
+// The ground. An era that makes its own mesh of it may sort it into finer cells (T.cells: that many times finer each way), so that less of it is drawn
+// that is outside the picture, and hand over a second, simpler list of triangles for what is further off than T.lodFrom metres (T.far, with cells of its
+// own: ib, cells, start, lo, hi; its `start` counts on from the end of T.ib).
+// ERA.groundDepth draws it twice: before the kinds only how near it is, after them its colour, and that is worked out only for what nothing hides. It pays
+// where much of the ground lies behind other ground or under what stands on it, and its shader is dear (a wall seen from close by: 4 of 16 ms)
+function drawGround(r, pipe) {
+  r.setVertexBuffer(0, vbTerrain); r.setVertexBuffer(1, ibOne); r.setIndexBuffer(ibTerrain, 'uint32'); r.setPipeline(pipe);
+  if (!T.cells) drawCells(r, T.start, T.lo, T.hi, 1.5, 1, 0, 0, 240);
+  else if (T.far) { drawFine(r, T, 1, 0, T.lodFrom); drawFine(r, T.far, 1, T.lodFrom, 240); } else drawFine(r, T, 1, 0, 240);
 }
 function render() {
   // camera basis (right vector is horizontal)
@@ -525,7 +542,7 @@ function render() {
   r.setBindGroup(0, bg0);
   // (an era whose kinds hide much of the ground, large ones near the eye, may have the ground drawn after them:
   // ERA.groundLast. What lies behind them is not worked out then)
-  if (!ERA.groundLast) drawGround(r);
+  if (pDepth) drawGround(r, pDepth); else if (!ERA.groundLast) drawGround(r, pTerrain);
   // What the era draws, in its order (KINDS in tools.js). A kind is all drawn at once, or by culling cell up to its
   // distance, with its simpler mesh from lodFrom on. Nothing here knows what the kinds are, and nothing is allocated
   r.setVertexBuffer(0, vbMesh); r.setIndexBuffer(ibMesh, 'uint32');
@@ -537,11 +554,11 @@ function render() {
       if (k.lm) { if (k.nNear) r.drawIndexed(k.m.ib.length, k.nNear, k.m.i0, k.m.v0, 0); if (k.n - k.nFar0) r.drawIndexed(k.lm.ib.length, k.n - k.nFar0, k.lm.i0, k.lm.v0, k.nFar0); }
       else r.drawIndexed(k.m.ib.length, k.n, k.m.i0, k.m.v0, 0);
     }
-    else if (k.cells > 1) { if (k.lod) { drawFine(r, k, k.m, 0, k.lodFrom); drawFine(r, k, k.lm, k.lodFrom, k.far); } else drawFine(r, k, k.m, 0, k.far); }
+    else if (k.cells > 1) { if (k.lod) { drawFine(r, k, k.m, 0, k.lodFrom); drawFine(r, k, k.lm, k.lodFrom, k.far); } else drawFine(r, k, k.m, k.from || 0, k.far); }
     else if (k.lod) { drawCells(r, k.start, k.lo, k.hi, 3, k.m, 0, 0, k.lodFrom); drawCells(r, k.start, k.lo, k.hi, 3, k.lm, 0, k.lodFrom, k.far); }
     else drawCells(r, k.start, k.lo, k.hi, 3, k.m, 0, 0, k.far);
   }
-  if (ERA.groundLast) { drawGround(r); r.setIndexBuffer(ibMesh, 'uint32'); }
+  if (pDepth || ERA.groundLast) { drawGround(r, pTerrain); r.setIndexBuffer(ibMesh, 'uint32'); }
   // leaves: 9-row blades up close, 5 rows mid-range, a decimated set far away
   r.setPipeline(pLeaf); r.setVertexBuffer(0, ibBig); drawCells(r, Wd.big.start, Wd.big.lo, Wd.big.hi, 5, false, 18, 0, 24);
   r.setPipeline(pLeaf5); drawCells(r, Wd.big.start, Wd.big.lo, Wd.big.hi, 5, false, 10, 24, 58);

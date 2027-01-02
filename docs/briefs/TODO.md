@@ -196,15 +196,28 @@ These change the engine. One Claude Code instance at a time, in this order.
 - [ ] **15. The Permian.** `era-permian.md`, version 2 (2026-11-23): the same additions. Living ammonoids show no
   zigzag lines. Five stages, a stop after each. Mario, 2026-11-23.
   **Next era to be built (Mario, 2026-12-31).** `permian-plan.md`: seven steps, one session each.
-  Step 1 (the place: reef flat, rim, wall and slope, indigo water, light, current, test poses, flight; nothing alive yet) is handed over
-  (2026-12-31), not yet looked at by Mario ("Step 1. As built").
+  Step 1 (the place: reef flat, rim, wall and slope, indigo water, light, current, test poses, flight; nothing alive yet) is
+  done; Mario looked at it on 2027-01-01 ("Step 1. As built").
+  Step 2 (the reef as ground, with overhangs, holes, blocks and stones, and the sand of fusulinids) is done; Mario
+  looked at it on 2027-01-01 ("Step 2. As built").
+  Step 3 (the builders: 30,000 sponges of five forms, 10,500 cone shells, their dead) is done; Mario looked at it on
+  2027-01-01 ("Step 3. As built").
+  Step 4 (123,000 moss animals of seven forms on the bare stone, 980 sea lilies on their gravel, 3,350 spiny lamp shells and halves) is done;
+  Mario looked at it on 2027-01-01 ("Step 4. As built").
+  Step 5 (the page 1.2 ms cheaper than `today` before anything swam; 1,540 ammonoids of three forms in 40 groups, 120 spiny nautiluses, 926 empty shells) is handed over
+  (2027-01-01): all three failed the visual critic twice ("Step 5. As built"). Mario looked at it the same day and asked for a repair of the two that swim; that is done
+  and handed over, not yet looked at by Mario: both failed the critic's one round, and the corrections after it were seen by no critic ("Step 5b. As built").
 - [ ] **16. The Triassic.** `era-triassic.md`, version 2 (2026-11-23): the same additions, and rules for the skin of
   large animals. Mixosaurus is the test animal: stop after it. Mario, 2026-11-23.
 - [ ] **17. The Jurassic.** `era-jurassic.md`, version 2 (2026-11-23): the same. Muraenosaurus (5.2 m) is the test
   animal: stop after it. Mario, 2026-11-23.
+  **To be built after the Permian (Mario, 2027-01-02).** `jurassic-plan.md`: eight steps, no stop after the
+  test animal. Built in one run with the end of the Permian and the Cretaceous: `run-permian-to-cretaceous.md`.
 - [ ] **18. The remaining eras.** Version 2 (2026-11-23) of `era-cretaceous.md`, `era-paleogene.md`, `era-neogene.md`,
   `era-ediacaran.md`, `era-proterozoic.md`, `era-archean.md`, `era-hadean.md`: the same additions. Test animals:
   Tylosaurus, Dorudon, the small baleen whale. One era per session, five stages each. Mario, 2026-11-23.
+  **The Cretaceous is built after the Jurassic (Mario, 2027-01-02).** `cretaceous-plan.md`: eight steps, in the
+  same run (`run-permian-to-cretaceous.md`).
 - [ ] **19. The quality gate.** `quality-gate.md` and `.claude/agents/visual-critic.md`: every kind is judged by a
   separate critic against a living model. First: rebuild `orthocones` and `endoceras` of the Ordovician after
   Nautilus (`era-ordovician.md`), then put its other kinds through the gate. Mario, 2026-11-24.

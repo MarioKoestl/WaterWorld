@@ -95,7 +95,7 @@ eleven ways of their own and three of `belotelson`. `tuMove` says what each one 
 place on the mud that is worked out first (`tuArm`, `tuLine`). None swims at the river mouth, because no find comes from that side. Its motion
 passes its checks, its look has failed the critic twice, with corrections after that which no critic has seen.
 `tools/wood.mjs` measures every single animal against the wood, the anemones, the mud and each other: an animal of a
-later step is one more line in its list. Step 7 is in: the full bay. `belotelson` is now 4,003 animals in 33 swarms and
+later step is one more line in its list (the Permian has a list of its own there, `REEF`). Step 7 is in: the full bay. `belotelson` is now 4,003 animals in 33 swarms and
 `bandringa` 338 in 28 groups; 29 of the 62 stumps are trunks that go up through the surface (`CB_POLES` in `stumps.js`),
 which mirrors them (`cbMirror` in `water.js`); every test pose has 39 to 196 swimming animals in view on the mean of ten
 minutes. The bay as a whole has failed the critic twice; still open is first of all near wood without bark (the roots in
@@ -106,8 +106,26 @@ of all animals are in a buffer (`ERA.table`): the menu is there about 1.5 s soon
 `permian` is built step by step too (`docs/briefs/permian-plan.md`). Step 1 is in: the place with nothing alive in it, a sea of 60 m by
 70 m at the rim of a deep basin (reef flat with mounds and sand, winding rim, a wall of 10 m, a slope down to 41 m; indigo water,
 strong sun, the dusty sky of a desert in the window, a weak current along the rim, test poses and flight). Its floor is a formula
-alone (`pmFloor` in `floor.js`), and the drawn ground is made from it (`ground.js`), in rows that follow the rim (`pmRimX`). The page
-costs 5.1 ms where `today` costs 8.7, and its menu is there after 2.8 s cold. Step 2 makes the body of the reef.
+alone (`pmFloor` in `floor.js`), and the drawn ground is made from it (`ground.js`), in rows that follow the rim (`pmRimX`). Step 2 is in: the
+reef as ground. `pmTier` pushes the wall out into overhangs, `pmGround` moves the points of the mesh into the rock (heads, creases, 46 holes) and cuts its
+edges finer where it bends (`PG_MORE`: how near that is to its limit), `reef_bits.js` has the lobes of crust and the stones that lie on it. The sand
+is a heap of fusulinids (`fusulinid.js`): one tile, made at load, drawn as bodies round the eye and as a picture further off. Both have failed the visual critic
+twice, with corrections after that which no critic has seen. Step 3 is in: the builders. 30,000 sponges of five forms
+(`sponge.js`: beads, tubes, plates, fingers, balls) and 10,500 cone shells in 290 clusters (`coneshell.js`), all set on the very triangle of the drawn ground they stand
+on, their foot moved onto its slope by the shader, and every side of a broad foot tested to be in the stone (`sunk` in `world.js`). Both have failed the critic
+twice as well, with corrections after that which no critic has seen. Step 4 is in: what stands on the
+reef. 123,000 moss animals of seven forms cover the stone between the sponges (`bryozoan.js`: the mesh gives a wall of lace its form, the shader cuts the holes),
+980 sea lilies of two kinds sway on gravel made of their own stems (`crinoid.js`, `pmGrav` in `floor.js`), and 2,350 spiny lamp shells lie sunk in mud and sand
+with 1,000 single halves (`productid.js`). Where each may stand follows its finds: no sea lily on mud or on a mound, hardly a living shell on clean sand. All three
+have failed the critic twice, with corrections after that which no critic has seen. Step 5 is in: the shells that swim.
+1,540 ammonoids of three forms in 40 loose groups (`swimmers_ammonoid.js`: `amMove` says where each one is, all of it on its own time, which its jets push on), 120 spiny
+nautiluses alone close over the floor (`swimmers_cooperoceras.js`), and 926 empty shells with a mesh and a shader of their own, the only ones that show the zigzag lines
+(`swimmers_ammonoid_empty.js`). The paths (`SEA_WAYS` in `swimmers.js`) lie at their real height and not over the floor, because the wall hangs over. Their motion passes its checks
+and none touches the reef or another (`tools/wood.mjs permian`); their look has failed the critic twice, with corrections after that which no critic has seen.
+Step 5b is in: a repair of the two that swim. The head of the nautilus is built from measures of the living one (hood, eye, sheaths and funnel as one wedge), its shell has no bands any more, and
+the arms of the ammonoids are soft (`shLimb` bends each along its whole length; `ARMS` in `tools/wood.mjs` is its twin: change one, change the other). Both failed the critic's one round, with corrections after that which no critic has seen.
+Before step 5 the moss animals and sponges were made cheaper, unseen: 8.2 ms against 9.4 of `today` with everything in it
+(smallest times while a game held half of the card; another run 8.15 against 8.93). Its menu is there after about 12 s cold.
 
 The files of `today`, in `source/eras/today/`:
 
@@ -168,7 +186,17 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
   with `shadow: 1`. `ERA.groundLast` draws the ground after the kinds, for an era where large things near the eye hide
   much of it. A dear fragment shader is worked out for the hidden back of a thing too: ask `front_facing` early and
   return something plain (with patterns left out where they do not show, that saved a third of the frame in the
-  Carboniferous).
+  Carboniferous). `ERA.groundDepth` draws the ground twice, its depth first, so that its shader is worked out only for what
+  one sees: for an era whose ground hides much of itself (a wall from close by: 4 of 16 ms in the Permian). The depth comes before
+  the kinds and the colour after them, so the ground under a dense growth costs nothing either.
+- **A dense ground and a dense growth can be drawn in parts.** `T.cells` cuts the ground into finer cells, `T.far` with `T.lodFrom` hands over a simpler list of
+  triangles for what is further off. A kind with shaders of its own that stands still may say `cells` too, and `from`: it is then drawn only from that
+  distance on, so a far mesh can be a kind of its own with the same list (give both the same `cells`). The Permian's `world.js` has all of it. What stands by the
+  hundred thousand wants its farthest mesh at 24 to 48 triangles, from where it is some twenty pixels wide: that took a million triangles out of a frame there, unseen.
+  Where a whole thing is some fifty pixels wide, its light can be worked out at the points of its mesh and not at each pixel (`bryozoan.js`): that halved what the moss animals cost. A kind whose
+  vertex shader does such work names a plain one for the shadow map (`vsh`).
+- **A ground finer than the density also has to stop the player.** `W.keepOut(wp, n)` lifts the field the player is kept out by,
+  until none of the n drawn points stands out of it. The Permian calls it after it has put its mesh in place.
 - **The world is deterministic.** Each generator system starts with `rseed(n)`. An extra `rnd()` call inside a
   system changes everything after it in that system. Give a new system its own `rseed`.
 - **No allocation per frame.** `frame()`, `render()`, `zoo()` and the era's `ERA.tick()` reuse preallocated arrays.
@@ -191,14 +219,21 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
   Carboniferous's `ground.js` puts a point every 0.18 m, so a bank of 2.4 m is drawn to 5 mm, which the grid of
   0.75 m cannot do. The density keeps the same formula, for the player.
 - **What makes a page slow to load** is what `makeWorld` asks some hundred thousand times (the Silurian took 29 s,
-  then 8 s with the same world, and 10 s since step 7b). Ask a grid or a list by squares, not all things and not the floor's formula each time:
+  then 8 s with the same world, and 10 s since step 7b). Ask a grid or a list by squares, not all things and not the floor's formula each time, and ask the cheap question first:
   `discs()` and `squares()` in the Silurian's `walkers_eurypterus.js` are there to copy. `main.js` asks for all render
-  pipelines at once (`PIPES`, `PIPEK`) and waits for them after the world is built: a new pipeline belongs there.
+  pipelines at once (`PIPES`, `PIPEK`) and waits for them after the world is built: a new pipeline belongs there. Kinds with the same
+  two shaders share one (`once`).
+- **Four traps of the Permian's reef** (its `look.js`, `bryozoan.js`, `productid.js`). A relief laid on from three sides is stretched on a face that looks between two of
+  them, and a low sun makes long dark streaks of it: `pmRel` takes seven sides. Holes finer than a pixel are cut with `sample_mask` (how many samples of a pixel
+  are stone), so nothing flickers; where they cannot be told apart any more they are dark pits, or the wall looks like a veil. The drawn ground has no hollow
+  under a shell that lies in it and would fill its dish: the shader of the shell works out where the line of sight enters the ground and writes the depth
+  of the inside in front of it (`frag_depth`). And the fourth number of a point of a `Mesh` holds -1 to 1 only.
 - **The height of the ground at load time:** `W.gy(x, z)` is that of the nearest column of the density grid (0.75 m),
   so on a slope it is a few centimetres off. For anything small that stands on the ground or keeps just above it
   use `W.gyExact(x, z)`, which finds the surface in the density field between the grid points: on smooth mud that
   is the drawn ground to a millimetre or two, on rough ground near rock up to a few centimetres off. There, ask the
-  drawn triangles: `W.hitDrawn(x, y, z, dx, dy, dz, len)` says how far a ray goes before it meets them (the
+  drawn triangles: `W.hitDrawn(x, y, z, dx, dy, dz, len)` says how far a ray goes before it meets them, and `W.hitDrawn.tri` which
+  triangle that was; with hundreds of thousands of rays on a fine ground set `T.rays` (7 in the Permian), which makes its squares smaller (the
   Cambrian's sponges sit on the rock that way, its walkers measure the ground on them too). `gy` stays as it is: the
   world of `today` is built with it.
 - **One unit is one metre, in every era** (`docs/briefs/scale.md`). Everything alive has its real size: as large as
@@ -226,10 +261,10 @@ eras. Only the dev pages have `1` to `6`: they jump to the six test poses (see "
    | Name | What |
    |---|---|
    | `about.txt` | The sentences for the title menu, 70 words at most |
-   | `ERA` | `views` (the six test poses: position and look-at, the height counted from the sea floor; the player starts at the first, see "Poses" under Verification), `fly` (the 60 s camera path), `sun`, `expo`, `rays`, `top`, `bottom` and `edge` (how high, how deep and how far from the middle the player swims; `edge` is one number, or four for a box with round corners anywhere in the world: x and z of its middle, half its width, half its length), `load` (five loading texts), `sound` (the mood; optional in it: `bubbleHz`, the lowest and highest note of the bubbles, `drips`, how loud drops falling on the water are, times `ERA.drips()` if the era has that function, and `dull`, everything above this many Hz is taken away), `tick()` (its numbers in the uniform buffer, every frame). Optional: `table`, a `Float32Array` with four numbers to a point that many shaders of the era read (the paths of its animals); a shader that reads it declares it at binding 9 (`SEA_P` in the Carboniferous) |
+   | `ERA` | `views` (the six test poses: position and look-at, the height counted from the sea floor; the player starts at the first, see "Poses" under Verification), `fly` (the 60 s camera path), `sun`, `expo`, `rays`, `top`, `bottom` and `edge` (how high, how deep and how far from the middle the player swims; `edge` is one number, or four for a box with round corners anywhere in the world: x and z of its middle, half its width, half its length), `load` (five loading texts), `sound` (the mood; optional in it: `bubbleHz`, the lowest and highest note of the bubbles, `drips`, how loud drops falling on the water are, times `ERA.drips()` if the era has that function, and `dull`, everything above this many Hz is taken away), `tick()` (its numbers in the uniform buffer, every frame). Optional: `table`, a `Float32Array` with four numbers to a point that many shaders of the era read (the paths of its animals); a shader that reads it declares it at binding 9 (`SEA_P` in the Carboniferous). Optional: `skin`, `{ size, data() }`, one picture of four bytes to a point that `makeWorld` has made, for a pattern too fine for a formula; the engine makes its smaller sizes, and `LOOK` reads it at binding 10 (the heap of shells in the Permian). Optional: `groundDepth` (see "Shadows and drawing order") |
    | `AIR`, `LIGHT` | WGSL: the constants for the colours of water and light, the drift and the size of the particles (`DRIFT`, `SNOWZ`: no flake larger than the smallest animal) and how far the haze looks ahead for its skylight (`SKYD`, `SKYO`), and four functions: the flecks of sunlight (`caus`, `caus2`), what the plane over the world shows (`above`), what lies over things before the haze (`veil`). A fifth is optional: `snowLit`, how much of the sun a drifting particle gets at a place (for particles that light up in the shafts; without it they get all of it). Optional too: `snowThin` in `LIGHT` (how much of a particle there is at a place, for water that is thick with them in one part and clear in another; it takes the place of the engine's fading under the surface, so it has to say that as well) and `rayPat` in `AIR` (how much of the sun comes through the surface at a place, for the shafts of light; plain arithmetic, because `AIR` is part of shaders that have no textures. It is told how far from the eye the place is, and with it the march of the shafts takes short steps near the eye and longer ones further off: let the pattern grow broad with the distance, or beams a metre wide fall through the long steps and show as a comb of stripes). For particles there are two more optional pieces: `snowGo(t)` in `AIR`, how far the water has carried them by a time, in place of the even drift (a tide), and `snowLong(a, t)` in `LIGHT`, which way a particle is long and how long, in metres (fibres of plants). Optional as well: the constant `RAYPH` in `AIR`, two numbers for the shafts of light (how bright one is from the side, and what is added looking towards the sun; without it the engine's .2 and 2) |
    | `FLOOR` | `prims` and `counts` (the rock masses), `wgsl` (the density function `dens`) |
-   | `LOOK` | WGSL: `mats` (materials of solid things), `pal` and `types` (leaves), and optionally `move` (`standSway()`: how the water moves what stands and sways; or `standSway3()`, which also gets where the vertex is over its foot and may move it in all three directions, so that a stalk can bend as an arc and keep its length) and `leaf` (`leafSway()`: how the water moves a leaf, in place of the engine's own swaying) |
+   | `LOOK` | WGSL: `mats` (materials of solid things), `pal` and `types` (leaves), and optionally `move` (`standSway()`: how the water moves what stands and sways; or `standSway3()`, which also gets where the vertex is over its foot and may move it in all three directions, so that a stalk can bend as an arc and keep its length) and `leaf` (`leafSway()`: how the water moves a leaf, in place of the engine's own swaying) and `vert` (statements at the end of the vertex shader of solid things) |
    | kinds | One `kind({...})` for everything that is drawn besides ground, leaves and sprites |
    | `makeWorld(W)` | Scatters the world with the engine's tools `W`, gives the animals their instances, registers the zoo places |
    | `ZOO` | The zoo texts, with their sources as comments. Each entry has a `size`: the largest measure of the exhibit in metres, the same number as its first fact row. The card shows it as a bar next to a bar for the diver (`You · 1.8 m`), or for the diver's hand (`Your hand · 19 cm`) when it is below 0.3. An entry without `size` (a wall) shows no picture |

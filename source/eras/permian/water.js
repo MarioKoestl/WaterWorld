@@ -108,10 +108,12 @@ const SKYO = .8;
 // grey and a darker grey-brown for what is weathered
 const SAND0 = vec3f(.385, .335, .262);
 const SAND1 = vec3f(.52, .465, .375);
-const MUDC = vec3f(.235, .225, .215);
-const ROCK0 = vec3f(.47, .40, .29);
-const ROCK1 = vec3f(.37, .35, .32);
-const ROCK2 = vec3f(.235, .20, .155);
+const MUDC = vec3f(.20, .178, .155);
+const ROCK0 = vec3f(.66, .58, .45);
+const ROCK1 = vec3f(.475, .47, .45);
+const ROCK2 = vec3f(.27, .215, .155);
+// what comes back from the pale floor onto everything
+const BACK = vec3f(.085, .088, .115);
 `;
 // LIGHT: the functions of the light (and the floor of this world in WGSL, PM_WGSL of floor.js, for all of them and
 // for every shader of an animal).
@@ -120,7 +122,7 @@ const ROCK2 = vec3f(.235, .20, .155);
 //   snowDrift     they go with the gusts of the current
 //   above         the surface seen from below: the dusty sky through the window overhead, round it the mirror image of what is below
 //   veil          nothing
-const LIGHT = PM_WGSL + /*wgsl*/`
+const LIGHT = PM_WGSL + PM_SKIN + PM_GRAIN + /*wgsl*/`
 // The net of light: sharp over the reef, wider and softer the deeper it falls (a coarser level of the water texture), gone
 // at 25 m. It is thrown along the sun (cuv). Two nets of different size over each other, or one sees the tile
 fn pmNet(q: vec2f, dp: f32) -> f32 {
@@ -152,13 +154,6 @@ fn snowLit(p: vec3f) -> f32 { return .35 + 1.3 * min(rayPat(cuv(p), g.cam.w, dis
 // the specks go with the water: ahead of the mean current and behind it by the surge of the gust (a bounded shift, a speck
 // has no memory)
 fn snowDrift(a: vec4f, p: vec3f, t: f32) -> vec3f { let s = gustS(p.xz, t); return vec3f(DRIFT.x * s, 0., DRIFT.z * s); }
-// a random number for a cell of the ground, from whole numbers: a cell of some millimetres is the ten thousandth from the middle of the
-// world, too far for a hash made of a sine
-fn pmHash(c: vec3i) -> f32 {
-  var n = (bitcast<u32>(c.x) * 73856093u) ^ (bitcast<u32>(c.y) * 19349663u) ^ (bitcast<u32>(c.z) * 83492791u);
-  n = (n ^ (n >> 13u)) * 1274126177u;
-  return f32((n ^ (n >> 16u)) & 65535u) / 65535.;
-}
 // ---- the surface from below
 // The sun as it stands in the air: in the direction the light comes from under water (g.sun), as much lower as a flat surface
 // bends it: 39 degrees over the horizon

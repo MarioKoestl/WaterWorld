@@ -299,7 +299,7 @@ struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f, @location(1) n
   w.y += sin(g.cam.w * .3 + i.c.y * 40.) * max(i.c.w, 0.);
   if (i.c.w < 0.) { ${MOVE3 ? 'w += standSway3(i.p * sc, w - i.a.xyz, i.a, i.c, i.n.w, g.cam.w);' : 'let sw = standSway(i.p * sc, i.a, i.c, i.n.w, g.cam.w); w.x += sw.x; w.z += sw.y;'} }
   o.cp = g.vp * vec4f(w, 1.); o.wp = w; o.n = qrot(i.b, i.n.xyz); o.op = i.p * i.a.w + i.c.y * 37.; o.on = i.n.xyz;
-  o.m = i.c; o.q = i.b; o.ao = i.n.w;
+  o.m = i.c; o.q = i.b; o.ao = i.n.w;${LOOK.vert || ''}
   return o;
 }
 struct TP { h: f32, c: f32, n: vec3f };
@@ -313,7 +313,7 @@ fn tri(p: vec3f, n: vec3f, s: f32) -> TP {
   o.n = vec3f(0., a.y, a.x) * w.x + vec3f(b.x, 0., b.y) * w.y + vec3f(c.x, c.y, 0.) * w.z;
   return o;
 }
-@fragment fn fs(i: VO, @builtin(front_facing) ff: bool) -> @location(0) vec4f {
+${ERA.groundDepth ? '@fragment fn fsNo() {}' : ''}@fragment fn fs(i: VO, @builtin(front_facing) ff: bool) -> @location(0) vec4f {
   let mat = i32(i.m.x + .5); let sd = i.m.y; let fl_ = select(-1., 1., ff);
   let on = normalize(i.on) * fl_; let n0 = normalize(i.n) * fl_;
   let dist = length(i.wp - g.cam.xyz);
